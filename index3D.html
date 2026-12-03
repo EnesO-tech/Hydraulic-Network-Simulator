@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='22';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+window.BOHEME_V='23';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0;(function next(){if(i>=c.length)return;var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V;l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -393,7 +393,7 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <div style="margin-top:16px;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;font-size:14px;">Pipes – actual state, required size and recommended standard tube</h3>
 <div id="isoHint" style="color:#888;font-size:12px;margin-top:6px;">Press Solve first, then the pipe list appears here.</div>
-<div style="color:#888;font-size:11px;margin-top:6px;">d<sub>min</sub> = 100/3·√(Q/(π·U<sub>max</sub>)) with Q in m³/h. Recommended = smallest ISO 8575 tube of the selected class with ID ≥ d<sub>min</sub>. Required wall t<sub>req</sub> = p·d<sub>m</sub>/(2·R<sub>p0.2</sub>/S), d<sub>m</sub> = (OD+ID)/2 (Barlow). R01 and R03 belong to the pump model and are excluded from sizing.</div>
+<div style="color:#888;font-size:11px;margin-top:6px;">d<sub>min</sub> = 100/3·√(Q/(π·U<sub>max</sub>)) with Q in m³/h. Recommended = smallest ISO 8575 tube of the selected class with ID ≥ d<sub>min</sub>. Required wall t<sub>req</sub> = max( p·d<sub>m</sub>/(2·R<sub>p0.2</sub>/S) ; 3.0·p·d<sub>m</sub>/(2·R<sub>m</sub>) ), d<sub>m</sub> = (OD+ID)/2 (Barlow) – the second term is the ultimate pressure of tubes in CS 25.1435 / 14 CFR 25.1435 (3.0 × design operating pressure without rupture); hover a value to see which one governs. R01 and R03 belong to the pump model and are excluded from sizing.</div>
 <div style="overflow:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:11px;font-family:Consolas,monospace;white-space:nowrap;">
 <thead><tr style="background:#0f3460;color:#fff;">
 <th style="padding:5px 6px;text-align:left;">Pipe</th><th style="padding:5px 6px;">Line</th><th style="padding:5px 6px;">L m</th>
@@ -1000,7 +1000,8 @@ function isoMatch(idmm,opt){
   }
   return best;
 }
-function isoTreq(pPa,od,id,mat,sf){ const dm=(od+id)/2/1000; return pPa*dm/(2*mat.rp*1e6/sf)*1000; }
+function isoTreq(pPa,od,id,mat,sf){ const dm=(od+id)/2/1000; return Math.max(pPa*dm/(2*mat.rp*1e6/sf), 3.0*pPa*dm/(2*mat.rm*1e6))*1000; }
+function isoTgov(pPa,od,id,mat,sf){ const dm=(od+id)/2/1000; return pPa*dm/(2*mat.rp*1e6/sf) >= 3.0*pPa*dm/(2*mat.rm*1e6) ? 'proof: '+sf+'·DOP at Rp0.2' : 'ultimate: 3.0·DOP at Rm (CS/14 CFR 25.1435 tubes)'; }
 function isoRecommend(dmin,opt){
   let best=null;
   for(const d in opt.wt){ const od=ISO_OD[d], wt=opt.wt[d], id=od-2*wt;
@@ -1080,7 +1081,7 @@ function isoUpdate(){
       <td style="${td}background:#16213e;color:${fit?'#e0e0e0':'#e94560'};">${idmm.toFixed(1)}</td>
       <td style="${td}background:#16213e;text-align:center;">${m.dash}</td>
       <td style="${td}background:#16213e;">${m.wt.toFixed(2)}</td>
-      <td style="${td}background:#16213e;color:${okWall?'#4caf50':'#e94560'};font-weight:bold;">${treq.toFixed(2)}</td>
+      <td style="${td}background:#16213e;color:${okWall?'#4caf50':'#e94560'};font-weight:bold;" title="governing: ${isoTgov(pdes,m.od,m.id,mat,sf)}">${treq.toFixed(2)}</td>
       <td style="${td}background:#1a2a1a;">${dmin.toFixed(1)}</td>
       <td style="${td}background:#1a2a1a;text-align:center;color:#ffdd44;">${rec.dash}${rec.overflow?'!':''}</td>
       <td style="${td}background:#1a2a1a;">${rec.od.toFixed(2)}×${rec.wt.toFixed(2)}</td>
@@ -1115,7 +1116,7 @@ function isoUpdate(){
   else { sum.style.cssText+='background:#2a1a1a;border:1px solid #e94560;color:#e94560;'; const p=[];
     if(low) p.push(`${low} consumer(s) below ${(pminPct*100).toFixed(0)} % rated power → increase the lines feeding them`);
     if(warnU) p.push(`${warnU} pipe(s) above U max → see recommended dash`);
-    if(warnW) p.push(`${warnW} pipe(s) wall thinner than Barlow minimum → thicker tube / other class`);
+    if(warnW) p.push(`${warnW} pipe(s) wall thinner than the proof/ultimate minimum → thicker tube / other class`);
     sum.innerHTML='⚠ '+p.join(' · '); }
 }
 setTimeout(isoInit,150);

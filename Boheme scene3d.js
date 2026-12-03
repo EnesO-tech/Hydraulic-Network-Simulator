@@ -674,6 +674,7 @@
     cv.addEventListener('pointerleave', () => { st.tip.style.display = 'none'; if (st.S.state.tool !== 'select') ghostCells([]); });
     cv.addEventListener('pointerup', e => {
       const S = st.S, t = S.state.tool;
+      if (st.paint && typeof S.finishWire === 'function') { const cells = st.paint.cells, ax = st.paint.axis || 'v'; st.paint = null; ghostCells([]); S.finishWire(cells, ax); return; }
       if (st.paint) {
         const wch = st.paint.axis === 'h' ? '-' : 'I';
         const ops = st.paint.cells.filter(([r, c]) => !(typeof D !== 'undefined' && D[r + ',' + c])).map(([r, c]) => [r + ',' + c, wch]);
@@ -713,13 +714,16 @@
       const tok = S.parseTok(t), kk = S.kindKey(tok.name), rr = !S.state.stale && S.resultFor(tok.name);
       h = `<b>${tok.name}</b> <small>${S.KIND[kk] ? S.KIND[kk].title : ''}</small>`;
       const dI = S.KIND[kk] ? S.KIND[kk].fields.findIndex(f => f[0] === 'd') : -1;
-      if (dI >= 0 && /^(R|RZ|RR)$/.test(kk)) h += `<div class="g"><span>Inner diameter d</span><b>${fmt(Number(S.fieldValues(kk, tok)[dI]), 1)} mm</b></div>`;
-      if (rr) h += `<div class="g"><span>Volume flow</span><b>${fmt(Math.abs(Number(rr.q)))} m³/h</b><span>Velocity</span><b>${fmt(Math.abs(Number(rr.u)))} m/s</b><span>Pressure drop</span><b>${fmt(Number(rr.dp), 3)} bar</b><span>Reynolds</span><b>${fmt(Number(rr.reD), 0)} (${S.regime(Number(rr.reD))})</b><span>Power</span><b>${fmt(Number(rr.pow))} kW</b><span>Direction</span><b>${Number(rr.q) >= 0 ? rr.n1 + ' → ' + rr.n2 : rr.n2 + ' → ' + rr.n1}</b></div>`;
+      const fv = S.KIND[kk] ? S.fieldValues(kk, tok) : [], fi = id => S.KIND[kk] ? S.KIND[kk].fields.findIndex(f => f[0] === id) : -1;
+      const rows = typeof window.bohemeTipRows === 'function' ? window.bohemeTipRows(tok.name, kk, rr || null, (S.state.results && S.state.results.nodes) || [], fi('L') >= 0 ? Number(fv[fi('L')]) : NaN, dI >= 0 ? Number(fv[dI]) : NaN) : [];
+      if (rows.length) h += '<div class="g">' + rows.map(r => `<span>${r[0]}</span><b>${r[1]}</b>`).join('') + '</div>';
+      if (rr) {}
       else if (S.KIND[kk]) { const v = S.fieldValues(kk, tok); h += '<div class="g">' + S.KIND[kk].fields.map((f, i) => `<span>${f[1]}</span><b>${fmt(v[i], 3)} ${f[2] === '–' ? '' : f[2]}</b>`).join('') + '</div>'; }
     } else if (S.isNodeText(t)) {
       const p = t.split(/\s+/);
       const rr = !S.state.stale && S.state.results && (S.state.results.nodes || []).find(n => String(n.id).trim().toUpperCase() === p[0].toUpperCase());
-      h = `<b>${p[0]}</b> <small>${p[0][0].toUpperCase() === 'S' ? 'reservoir' : /^nr/i.test(p[0]) ? 'pressure set-point' : 'node'}</small>` + (rr ? `<div class="g"><span>Total pressure</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Static</span><b>${fmt(Number(rr.pstat), 3)} bar</b><span>Elevation</span><b>${fmt(Number(rr.z), 2)} m</b></div>` : '');
+      const ni = typeof window.bohemeNodeInfo === 'function' ? window.bohemeNodeInfo(p[0]) : null;
+      h = `<b>${p[0]}</b> <small>${p[0][0].toUpperCase() === 'S' ? 'reservoir' : /^nr/i.test(p[0]) ? 'pressure set-point' : 'node'}</small>` + (ni && ni.desc ? `<div style="margin-top:2px">${ni.desc}</div>` : '') + (rr ? `<div class="g"><span>Total pressure</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Static</span><b>${fmt(Number(rr.pstat), 3)} bar</b><span>Elevation</span><b>${fmt(Number(rr.z), 2)} m</b></div>` : '');
     } else h = `<b>Connection</b> <small>${t}</small>`;
     const rc = st.wrap.getBoundingClientRect();
     st.tip.innerHTML = h;

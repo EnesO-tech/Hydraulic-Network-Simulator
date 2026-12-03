@@ -1,29 +1,29 @@
 {
- "info": "A320 hydraulic node coordinates, calibrated to the STL model and verified inside the hull. x=span (positive=starboard), y=height (positive=up), z=longitudinal (positive=nose, negative=tail). Reservoir S omitted. Coordinates affect only the 3D visualization; hydraulic topology and physics stay in the solver.",
+ "info": "A320 hydraulic node coordinates, calibrated to the STL model and verified inside the hull (generalised winding number). Node positions are placed so that every pipe R has a 3D route length within ±25 % of its schematic length. x=span (positive=starboard), y=height (positive=up), z=longitudinal (positive=nose, negative=tail). Coordinates affect only the 3D visualization; hydraulic topology and physics stay in the solver.",
  "nodes": [
   {
    "id": "N01",
-   "x": 0.9333,
-   "y": -1.0,
-   "z": 0.5128,
-   "desc": "EDP Upm1 suction side (engine 1, accessory gearbox)",
-   "loc": "Engine 1 nacelle (left)"
+   "x": 0.2936,
+   "y": -0.6328,
+   "z": 0.9817,
+   "desc": "EDP Upm1 suction port – fed by the 0.5 m suction pipe R01 from the green reservoir. The pump itself is engine-driven: the red Upm1 line runs through the pylon to engine 1 and back",
+   "loc": "Main landing gear bay, next to the green reservoir"
   },
   {
    "id": "N02",
-   "x": 1.0133,
-   "y": -1.0,
-   "z": 0.6923,
-   "desc": "EDP Upm1 pressure side, ~206 bar (engine 1)",
-   "loc": "Engine 1 nacelle (left)"
+   "x": 0.0531,
+   "y": -0.83,
+   "z": 0.7926,
+   "desc": "EDP Upm1 delivery, ~206 bar – end of the Upm1 line coming back from engine 1; feeds R03 (0.5 m) and the PTU motor",
+   "loc": "Main landing gear bay, green pressure manifold"
   },
   {
    "id": "N03",
-   "x": -0.0,
-   "y": -0.1,
-   "z": 0.706,
-   "desc": "Distributor after pump (after R03)",
-   "loc": "Fuselage center, main distributor"
+   "x": 0.0348,
+   "y": -0.8129,
+   "z": 0.7816,
+   "desc": "Distributor after pump (0.5 m after N02 via R03)",
+   "loc": "Main landing gear bay, green pressure manifold"
   },
   {
    "id": "N04",
@@ -35,121 +35,121 @@
   },
   {
    "id": "N05",
-   "x": 0.8,
-   "y": -0.45,
-   "z": 0.109,
+   "x": 0.7452,
+   "y": -0.4624,
+   "z": 0.1256,
    "desc": "Left wing inner branch (before Spoiler 1)",
    "loc": "Left wing root"
   },
   {
    "id": "N06",
-   "x": 1.333,
-   "y": -0.325,
-   "z": -0.038,
+   "x": 1.6634,
+   "y": -0.2547,
+   "z": -0.153,
    "desc": "Left wing return node",
    "loc": "Left wing inner"
   },
   {
    "id": "N07",
-   "x": 2.4,
-   "y": -0.1,
-   "z": -0.416,
+   "x": 2.1245,
+   "y": -0.1579,
+   "z": -0.3176,
    "desc": "Aileron Left inlet (before UAL)",
    "loc": "Left wing center"
   },
   {
    "id": "N08",
-   "x": 2.6,
-   "y": -0.045,
-   "z": -0.493,
+   "x": 2.4047,
+   "y": -0.0882,
+   "z": -0.437,
    "desc": "Aileron Left outlet (after UAL)",
    "loc": "Left wing center"
   },
   {
    "id": "N09",
-   "x": 2.067,
-   "y": -0.163,
-   "z": -0.296,
+   "x": 1.934,
+   "y": -0.1922,
+   "z": -0.3018,
    "desc": "Spoiler 5 Left outlet (after U5L)",
    "loc": "Left wing inner-center"
   },
   {
    "id": "N10",
-   "x": 1.733,
-   "y": -0.233,
-   "z": -0.178,
+   "x": 0.7998,
+   "y": -0.419,
+   "z": -0.136,
    "desc": "Spoiler 1 Left outlet (after U1L)",
    "loc": "Left wing root"
   },
   {
    "id": "N11",
-   "x": 0.16,
-   "y": 0.1,
-   "z": -0.769,
-   "desc": "Distributor center-left (fuselage)",
-   "loc": "Fuselage center left"
+   "x": -0.0001,
+   "y": 0.5094,
+   "z": -2.2849,
+   "desc": "Tail distributor – end of the 18 m pressure trunk R11 from N04",
+   "loc": "Tail cone, below the fin"
   },
   {
    "id": "N12",
-   "x": 0.16,
-   "y": -0.15,
-   "z": -1.025,
-   "desc": "Distributor center (fuselage)",
-   "loc": "Fuselage center"
+   "x": 0.0021,
+   "y": 0.0026,
+   "z": -2.342,
+   "desc": "Tail distributor for THS and elevator",
+   "loc": "Tail cone"
   },
   {
    "id": "N13",
-   "x": 0.08,
-   "y": -0.175,
-   "z": -2.564,
+   "x": 0.0846,
+   "y": -0.1856,
+   "z": -2.5772,
    "desc": "Trimmable Horizontal Stabilizer THS (before UTS)",
    "loc": "Tail, horizontal stabilizer center"
   },
   {
    "id": "N14",
-   "x": 0.4,
-   "y": 0.1,
-   "z": -2.628,
+   "x": 0.2647,
+   "y": 0.0669,
+   "z": -2.5308,
    "desc": "Elevator Left inlet (before ULE)",
    "loc": "Tail, left elevator"
   },
   {
    "id": "N15",
-   "x": -0.4,
-   "y": 0.1,
-   "z": -2.628,
+   "x": -0.0535,
+   "y": 0.4909,
+   "z": -2.5975,
    "desc": "Yaw Damper inlet (before UYD)",
    "loc": "Tail, before rudder"
   },
   {
    "id": "N16",
-   "x": -0.0,
-   "y": 1.475,
-   "z": -2.628,
+   "x": -0.0414,
+   "y": 1.0275,
+   "z": -2.5928,
    "desc": "Rudder Upper inlet (before URU)",
    "loc": "Vertical stabilizer top"
   },
   {
    "id": "N17",
-   "x": -0.0,
-   "y": 2.1,
-   "z": -2.884,
+   "x": -0.0264,
+   "y": 1.2361,
+   "z": -2.8251,
    "desc": "Rudder Upper outlet (after URU)",
    "loc": "Vertical stabilizer top"
   },
   {
    "id": "N18",
-   "x": -0.4,
-   "y": 0.1,
-   "z": -2.756,
+   "x": -0.0108,
+   "y": 0.8865,
+   "z": -2.8189,
    "desc": "Yaw Damper outlet (after UYD)",
    "loc": "Tail, after rudder"
   },
   {
    "id": "N19",
-   "x": 0.733,
-   "y": 0.2,
-   "z": -2.794,
+   "x": 0.6225,
+   "y": 0.1687,
+   "z": -2.7928,
    "desc": "Elevator Left outlet (after ULE)",
    "loc": "Tail, left elevator"
   },
@@ -163,163 +163,163 @@
   },
   {
    "id": "N21",
-   "x": -0.827,
-   "y": 0.275,
-   "z": -2.884,
-   "desc": "Distributor center-right (fuselage)",
-   "loc": "Fuselage center right"
+   "x": 0.2966,
+   "y": 0.0763,
+   "z": -2.7893,
+   "desc": "Tail return collector (elevator, THS)",
+   "loc": "Tail cone"
   },
   {
    "id": "N22",
-   "x": -0.16,
-   "y": -0.1,
-   "z": -1.602,
-   "desc": "Return center-right",
-   "loc": "Fuselage center right"
+   "x": 0.0001,
+   "y": 0.4038,
+   "z": -2.8227,
+   "desc": "Tail return node – start of the 18 m return trunk R22 to N36",
+   "loc": "Tail cone, below the fin"
   },
   {
    "id": "N23",
-   "x": -0.187,
-   "y": -0.15,
-   "z": -1.025,
-   "desc": "Right side distributor",
-   "loc": "Fuselage right"
+   "x": 0.3317,
+   "y": -0.2609,
+   "z": -0.5486,
+   "desc": "Distributor for the flap and slat drives",
+   "loc": "Wing centre box (fuselage)"
   },
   {
    "id": "N24",
-   "x": -0.187,
-   "y": -0.45,
-   "z": -1.218,
-   "desc": "Flaps inlet (before UFL)",
-   "loc": "Fuselage center, under wing"
+   "x": 0.2336,
+   "y": -0.2967,
+   "z": -0.6752,
+   "desc": "Flaps PCU inlet (before UFL) – the flap power control unit sits in the fuselage and drives the flaps through torque shafts",
+   "loc": "Wing centre box, flap PCU"
   },
   {
    "id": "N25",
-   "x": -0.187,
-   "y": -0.55,
-   "z": -1.41,
-   "desc": "Flaps outlet (after UFL)",
-   "loc": "Fuselage center, under wing"
+   "x": -0.0239,
+   "y": -0.5491,
+   "z": -0.7872,
+   "desc": "Flaps PCU outlet (after UFL)",
+   "loc": "Wing centre box, flap PCU"
   },
   {
    "id": "N26",
-   "x": 1.333,
-   "y": -0.325,
-   "z": 0.218,
-   "desc": "Slats Left inlet (before USL)",
-   "loc": "Left wing leading edge"
+   "x": 0.1636,
+   "y": -0.4458,
+   "z": -0.1998,
+   "desc": "Slats PCU inlet (before USL) – the slat power control unit sits in the fuselage and drives the slats through torque shafts",
+   "loc": "Wing centre box, slat PCU"
   },
   {
    "id": "N27",
-   "x": 2.067,
-   "y": -0.163,
-   "z": -0.135,
-   "desc": "Slats Left outlet (after USL)",
-   "loc": "Left wing leading edge"
+   "x": 0.2477,
+   "y": -0.5042,
+   "z": -0.2987,
+   "desc": "Slats PCU outlet (after USL)",
+   "loc": "Wing centre box, slat PCU"
   },
   {
    "id": "N28",
-   "x": 0.027,
-   "y": -0.45,
-   "z": -1.602,
-   "desc": "Right side tail distributor",
-   "loc": "Fuselage right rear"
+   "x": 0.0164,
+   "y": -0.5489,
+   "z": -0.6331,
+   "desc": "Return collector flaps/slats",
+   "loc": "Wing centre box"
   },
   {
    "id": "N29",
-   "x": -0.16,
-   "y": 0.1,
-   "z": -0.769,
+   "x": 0.0502,
+   "y": -0.0543,
+   "z": -0.6748,
    "desc": "Right side after RLF",
-   "loc": "Fuselage right"
+   "loc": "Wing centre box"
   },
   {
    "id": "N30",
-   "x": -0.8,
-   "y": -0.45,
-   "z": 0.109,
+   "x": -0.7452,
+   "y": -0.4624,
+   "z": 0.1256,
    "desc": "Right wing branch (before Spoiler 1R)",
    "loc": "Right wing root"
   },
   {
    "id": "N31",
-   "x": -1.333,
-   "y": -0.325,
-   "z": -0.038,
+   "x": -1.6634,
+   "y": -0.2547,
+   "z": -0.153,
    "desc": "Right wing return",
    "loc": "Right wing inner"
   },
   {
    "id": "N32",
-   "x": -2.4,
-   "y": -0.1,
-   "z": -0.416,
+   "x": -2.1245,
+   "y": -0.1579,
+   "z": -0.3176,
    "desc": "Aileron Right inlet (before UAR)",
    "loc": "Right wing center"
   },
   {
    "id": "N33",
-   "x": -2.6,
-   "y": -0.045,
-   "z": -0.493,
+   "x": -2.4037,
+   "y": -0.0884,
+   "z": -0.4367,
    "desc": "Aileron Right outlet (after UAR)",
    "loc": "Right wing center"
   },
   {
    "id": "N34",
-   "x": -2.067,
-   "y": -0.163,
-   "z": -0.296,
+   "x": -1.9328,
+   "y": -0.1926,
+   "z": -0.3018,
    "desc": "Spoiler 5 Right outlet (after U5R)",
    "loc": "Right wing inner-center"
   },
   {
    "id": "N35",
-   "x": -1.733,
-   "y": -0.233,
-   "z": -0.178,
+   "x": -0.802,
+   "y": -0.4511,
+   "z": -0.126,
    "desc": "Spoiler 1 Right outlet (after U1R)",
    "loc": "Right wing root"
   },
   {
    "id": "N36",
-   "x": -0.0,
-   "y": -0.65,
-   "z": -1.41,
-   "desc": "Return manifold node 2",
-   "loc": "Fuselage bottom"
+   "x": -0.002,
+   "y": -0.4772,
+   "z": -0.3186,
+   "desc": "Return manifold node 2 – collects both wings, the tail trunk and the high-lift drives",
+   "loc": "Fuselage bottom, wing centre"
   },
   {
    "id": "N37",
-   "x": 0.133,
-   "y": 0.1,
-   "z": 0.513,
-   "desc": "Distributor after R04 (center)",
-   "loc": "Fuselage center"
+   "x": -0.0173,
+   "y": 0.4746,
+   "z": -0.0518,
+   "desc": "Distributor after R04 (8 m from N03)",
+   "loc": "Fuselage centre, forward of the wing box"
   },
   {
    "id": "N38",
-   "x": 0.187,
-   "y": -0.55,
-   "z": -1.218,
-   "desc": "Return before reservoir",
-   "loc": "Fuselage bottom, near tank"
+   "x": 0.2091,
+   "y": -0.5485,
+   "z": -0.2474,
+   "desc": "Return before reservoir (8 m return R29 to S)",
+   "loc": "Fuselage bottom, wing centre"
   },
   {
    "id": "N39",
-   "x": -0.16,
-   "y": -0.65,
-   "z": 0.129,
-   "desc": "PTU motor return",
-   "loc": "Fuselage bottom center (PTU)"
+   "x": 0.2258,
+   "y": -0.5954,
+   "z": 0.7042,
+   "desc": "PTU motor outlet (green return) – motor and pump share one shaft",
+   "loc": "Main landing gear bay, PTU"
   },
   {
    "id": "N40",
-   "x": 0.2,
-   "y": -0.7,
-   "z": -0.064,
-   "desc": "PTU System B inlet",
-   "loc": "Fuselage bottom center (PTU)"
+   "x": 0.3126,
+   "y": -0.6918,
+   "z": 0.0845,
+   "desc": "PTU System B inlet (pump side)",
+   "loc": "Main landing gear bay, PTU"
   },
   {
    "id": "N41",
@@ -331,26 +331,26 @@
   },
   {
    "id": "N42",
-   "x": 0.107,
-   "y": -0.8,
-   "z": -0.448,
+   "x": 0.1079,
+   "y": -0.7983,
+   "z": -0.4413,
    "desc": "PTU System B after actuator",
    "loc": "Fuselage bottom center (PTU)"
   },
   {
    "id": "S",
-   "x": 0.233,
-   "y": -0.537,
-   "z": 1.04,
+   "x": 0.2379,
+   "y": -0.5464,
+   "z": 1.0199,
    "desc": "Green reservoir (bootstrap/bleed-air pressurised, ~3.5 bar = 50 psi; hydraulically the ground node S)",
    "loc": "Main landing gear bay area, next to pump suction N01",
    "kind": "reservoir"
   },
   {
    "id": "S_Y",
-   "x": 0.149,
-   "y": -0.717,
-   "z": -0.128,
+   "x": 0.1479,
+   "y": -0.7172,
+   "z": -0.1295,
    "desc": "Yellow reservoir (PTU circuit B; 3D display only – same ground node S in the solver)",
    "loc": "Next to PTU circuit B",
    "kind": "reservoir"
@@ -364,24 +364,24 @@
    "type": "R",
    "via": [
     [
-     1.0,
-     -0.7,
-     0.3846
+     0.0495,
+     -0.8266,
+     0.7904
     ],
     [
-     1.0,
-     -0.5375,
-     0.1154
+     0.0658,
+     -0.8266,
+     0.7654
     ],
     [
-     0.1067,
-     -0.5375,
-     0.1154
+     0.0547,
+     -0.8163,
+     0.7587
     ],
     [
-     0.0533,
-     -0.3,
-     0.4487
+     0.0385,
+     -0.8163,
+     0.7838
     ]
    ]
   },
@@ -389,19 +389,70 @@
    "name": "R048",
    "from": "N03",
    "to": "N37",
-   "type": "R"
+   "type": "R",
+   "via": [
+    [
+     0.0244,
+     -0.5554,
+     0.6149
+    ],
+    [
+     0.1501,
+     -0.5554,
+     0.6076
+    ],
+    [
+     0.1188,
+     0.2171,
+     0.1076
+    ],
+    [
+     -0.0069,
+     0.2171,
+     0.1149
+    ]
+   ]
   },
   {
    "name": "R055",
    "from": "N05",
    "to": "N04",
-   "type": "R"
+   "type": "R",
+   "via": [
+    [
+     -0.0089,
+     -0.4569,
+     0.3366
+    ]
+   ]
   },
   {
    "name": "R067",
    "from": "N06",
    "to": "N05",
-   "type": "R"
+   "type": "R",
+   "via": [
+    [
+     1.4797,
+     -0.2963,
+     -0.0973
+    ],
+    [
+     1.4467,
+     -0.2963,
+     -0.1981
+    ],
+    [
+     0.8957,
+     -0.4209,
+     -0.0309
+    ],
+    [
+     0.9288,
+     -0.4209,
+     0.0699
+    ]
+   ]
   },
   {
    "name": "R07",
@@ -419,7 +470,14 @@
    "name": "R09",
    "from": "N09",
    "to": "N10",
-   "type": "R"
+   "type": "R",
+   "via": [
+    [
+     0.9498,
+     -0.389,
+     -0.1318
+    ]
+   ]
   },
   {
    "name": "R10",
@@ -428,99 +486,14 @@
    "type": "R",
    "via": [
     [
-     1.6533,
-     -0.25,
-     -0.1795
+     0.338,
+     -0.5372,
+     -0.1586
     ],
     [
-     1.5733,
-     -0.25,
-     -0.1026
-    ],
-    [
-     1.52,
-     -0.3,
-     -0.0769
-    ],
-    [
-     1.3067,
-     -0.3,
-     -0.0769
-    ],
-    [
-     1.28,
-     -0.35,
-     -0.0513
-    ],
-    [
-     1.0667,
-     -0.35,
-     -0.0513
-    ],
-    [
-     1.04,
-     -0.4,
-     -0.0513
-    ],
-    [
-     0.8533,
-     -0.4,
-     -0.0513
-    ],
-    [
-     0.8267,
-     -0.45,
-     -0.0513
-    ],
-    [
-     0.6667,
-     -0.45,
-     -0.0513
-    ],
-    [
-     0.64,
-     -0.5,
-     -0.0513
-    ],
-    [
-     0.4533,
-     -0.5,
-     -0.0513
-    ],
-    [
-     0.4267,
-     -0.55,
-     -0.0769
-    ],
-    [
-     0.3733,
-     -0.55,
-     -0.0769
-    ],
-    [
-     0.16,
-     -0.55,
-     -0.2821
-    ],
-    [
-     0.08,
-     -0.4,
-     -0.359
-    ],
-    [
-     0.0267,
-     -0.4,
-     -0.4359
-    ],
-    [
-     0.0267,
-     -0.4,
-     -1.2821
-    ],
-    [
-     0.0,
-     -0.45,
-     -1.3077
+     0.318,
+     -0.5372,
+     -0.1586
     ]
    ]
   },
@@ -534,79 +507,69 @@
    "name": "R122",
    "from": "N11",
    "to": "N12",
-   "type": "R"
+   "type": "R",
+   "via": [
+    [
+     0.0003,
+     0.4081,
+     -2.2963
+    ],
+    [
+     -0.0312,
+     0.4076,
+     -2.2964
+    ],
+    [
+     -0.0298,
+     0.1035,
+     -2.3306
+    ],
+    [
+     0.0017,
+     0.104,
+     -2.3306
+    ]
+   ]
   },
   {
    "name": "R132",
    "from": "N12",
    "to": "N13",
-   "type": "R"
+   "type": "R",
+   "via": [
+    [
+     0.0186,
+     -0.035,
+     -2.389
+    ],
+    [
+     0.0483,
+     -0.035,
+     -2.3794
+    ],
+    [
+     0.0978,
+     -0.1479,
+     -2.5205
+    ],
+    [
+     0.0681,
+     -0.1479,
+     -2.5302
+    ]
+   ]
   },
   {
    "name": "R142",
    "from": "N12",
    "to": "N14",
-   "type": "R",
-   "via": [
-    [
-     0.08,
-     -0.15,
-     -1.1026
-    ],
-    [
-     0.0533,
-     -0.1,
-     -1.1282
-    ],
-    [
-     0.0533,
-     -0.05,
-     -2.2821
-    ],
-    [
-     0.08,
-     0.0,
-     -2.3077
-    ],
-    [
-     0.3733,
-     0.05,
-     -2.5897
-    ]
-   ]
+   "type": "R"
   },
   {
    "name": "R152",
    "from": "N11",
    "to": "N15",
-   "type": "R",
-   "via": [
-    [
-     0.1067,
-     0.0,
-     -0.8205
-    ],
-    [
-     0.0,
-     0.0,
-     -0.9231
-    ],
-    [
-     0.0,
-     0.0,
-     -2.2308
-    ],
-    [
-     -0.0533,
-     0.05,
-     -2.2821
-    ],
-    [
-     -0.3467,
-     0.05,
-     -2.5641
-    ]
-   ]
+   "type": "R"
   },
   {
    "name": "R162",
@@ -615,19 +578,29 @@
    "type": "R",
    "via": [
     [
-     -0.3467,
-     0.05,
-     -2.6154
+     -0.0515,
+     0.5729,
+     -2.5955
     ],
     [
-     -0.16,
-     0.05,
-     -2.6154
+     -0.0515,
+     0.5705,
+     -2.5702
     ],
     [
-     0.0,
-     0.35,
-     -2.6154
+     -0.0455,
+     0.8165,
+     -2.5642
+    ],
+    [
+     -0.0455,
+     0.8189,
+     -2.5895
+    ],
+    [
+     -0.0435,
+     0.9009,
+     -2.5875
     ]
    ]
   },
@@ -638,34 +611,24 @@
    "type": "R",
    "via": [
     [
-     -0.3467,
-     0.05,
-     -2.7436
+     -0.0139,
+     0.9565,
+     -2.8201
     ],
     [
-     -0.1333,
-     0.05,
-     -2.7436
+     0.0058,
+     0.9548,
+     -2.891
     ],
     [
-     0.0,
-     0.3,
-     -2.6923
+     -0.0036,
+     1.1646,
+     -2.8947
     ],
     [
-     0.0,
-     1.55,
-     -2.6923
-    ],
-    [
-     0.0,
-     1.75,
-     -2.7692
-    ],
-    [
-     0.0,
-     1.9,
-     -2.7692
+     -0.0233,
+     1.1662,
+     -2.8238
     ]
    ]
   },
@@ -676,19 +639,24 @@
    "type": "R",
    "via": [
     [
-     -0.08,
-     0.0,
-     -1.6667
+     -0.0021,
+     0.5003,
+     -2.8219
     ],
     [
-     -0.08,
-     0.0,
-     -2.4359
+     0.0085,
+     0.5,
+     -2.7838
     ],
     [
-     -0.3467,
-     0.05,
-     -2.6923
+     0.002,
+     0.7897,
+     -2.7816
+    ],
+    [
+     -0.0086,
+     0.79,
+     -2.8197
     ]
    ]
   },
@@ -699,49 +667,14 @@
    "type": "R",
    "via": [
     [
-     -0.7467,
-     0.25,
-     -2.8718
+     0.1701,
+     0.0463,
+     -2.7927
     ],
     [
-     -0.72,
-     0.2,
-     -2.8462
-    ],
-    [
-     -0.64,
-     0.2,
-     -2.8205
-    ],
-    [
-     -0.6133,
-     0.15,
-     -2.7949
-    ],
-    [
-     -0.48,
-     0.15,
-     -2.6667
-    ],
-    [
-     -0.3733,
-     0.05,
-     -2.5641
-    ],
-    [
-     -0.1333,
-     0.05,
-     -2.3333
-    ],
-    [
-     -0.1067,
-     0.0,
-     -2.3077
-    ],
-    [
-     -0.1067,
-     0.0,
-     -1.641
+     -0.0099,
+     0.3663,
+     -2.8327
     ]
    ]
   },
@@ -749,79 +682,7 @@
    "name": "R202",
    "from": "N21",
    "to": "N19",
-   "type": "R",
-   "via": [
-    [
-     -0.7467,
-     0.25,
-     -2.8718
-    ],
-    [
-     -0.72,
-     0.2,
-     -2.8462
-    ],
-    [
-     -0.64,
-     0.2,
-     -2.8205
-    ],
-    [
-     -0.5867,
-     0.15,
-     -2.7692
-    ],
-    [
-     -0.5333,
-     0.15,
-     -2.7692
-    ],
-    [
-     -0.48,
-     0.1,
-     -2.7179
-    ],
-    [
-     -0.3733,
-     0.1,
-     -2.7179
-    ],
-    [
-     -0.3467,
-     0.05,
-     -2.7179
-    ],
-    [
-     0.3467,
-     0.05,
-     -2.7179
-    ],
-    [
-     0.3733,
-     0.1,
-     -2.7179
-    ],
-    [
-     0.48,
-     0.1,
-     -2.7179
-    ],
-    [
-     0.5067,
-     0.15,
-     -2.7436
-    ],
-    [
-     0.5867,
-     0.15,
-     -2.7436
-    ],
-    [
-     0.6133,
-     0.2,
-     -2.7692
-    ]
-   ]
+   "type": "R"
   },
   {
    "name": "R212",
@@ -830,39 +691,9 @@
    "type": "R",
    "via": [
     [
-     -0.7467,
-     0.25,
-     -2.8718
-    ],
-    [
-     -0.72,
-     0.2,
-     -2.8462
-    ],
-    [
-     -0.64,
-     0.2,
-     -2.8205
-    ],
-    [
-     -0.5867,
-     0.15,
-     -2.7692
-    ],
-    [
-     -0.48,
-     0.15,
-     -2.7692
-    ],
-    [
-     -0.3467,
-     0.05,
-     -2.7692
-    ],
-    [
-     -0.1067,
-     0.05,
-     -2.7692
+     0.17,
+     0.0463,
+     -2.814
     ]
    ]
   },
@@ -897,69 +728,24 @@
    "type": "R",
    "via": [
     [
-     -0.0267,
-     -0.15,
-     -0.8718
+     0.2981,
+     -0.2979,
+     -0.4789
     ],
     [
-     0.0,
-     -0.2,
-     -0.8462
+     0.2538,
+     -0.2979,
+     -0.4986
     ],
     [
-     0.0,
-     -0.2,
-     -0.4103
+     0.1529,
+     -0.4088,
+     -0.2893
     ],
     [
-     0.1867,
-     -0.55,
-     -0.2308
-    ],
-    [
-     0.48,
-     -0.55,
-     0.0513
-    ],
-    [
-     0.5067,
-     -0.5,
-     0.0769
-    ],
-    [
-     0.56,
-     -0.5,
-     0.1282
-    ],
-    [
-     0.6933,
-     -0.5,
-     0.1282
-    ],
-    [
-     0.72,
-     -0.45,
-     0.1538
-    ],
-    [
-     0.96,
-     -0.45,
-     0.1538
-    ],
-    [
-     1.0133,
-     -0.35,
-     0.2051
-    ],
-    [
-     1.28,
-     -0.35,
-     0.2051
-    ],
-    [
-     1.3067,
-     -0.3,
-     0.2308
+     0.1972,
+     -0.4088,
+     -0.2695
     ]
    ]
   },
@@ -970,94 +756,24 @@
    "type": "R",
    "via": [
     [
-     0.0267,
-     -0.35,
-     -1.5385
+     0.0627,
+     -0.54,
+     -0.5663
     ],
     [
-     0.0267,
-     -0.35,
-     -0.4103
+     0.0247,
+     -0.54,
+     -0.542
     ],
     [
-     0.0533,
-     -0.35,
-     -0.3846
+     0.1635,
+     -0.5132,
+     -0.3413
     ],
     [
-     0.16,
-     -0.55,
-     -0.2821
-    ],
-    [
-     0.3467,
-     -0.55,
-     -0.1026
-    ],
-    [
-     0.4267,
-     -0.55,
-     -0.0769
-    ],
-    [
-     0.4533,
-     -0.5,
-     -0.0513
-    ],
-    [
-     0.8533,
-     -0.45,
-     -0.0513
-    ],
-    [
-     0.88,
-     -0.4,
-     -0.0513
-    ],
-    [
-     1.04,
-     -0.4,
-     -0.0513
-    ],
-    [
-     1.0667,
-     -0.35,
-     -0.0513
-    ],
-    [
-     1.3067,
-     -0.35,
-     -0.0513
-    ],
-    [
-     1.3333,
-     -0.3,
-     -0.0769
-    ],
-    [
-     1.5467,
-     -0.3,
-     -0.0769
-    ],
-    [
-     1.5733,
-     -0.25,
-     -0.1026
-    ],
-    [
-     1.76,
-     -0.25,
-     -0.1026
-    ],
-    [
-     1.7867,
-     -0.2,
-     -0.1282
-    ],
-    [
-     2.0533,
-     -0.2,
-     -0.1282
+     0.2015,
+     -0.5132,
+     -0.3656
     ]
    ]
   },
@@ -1077,7 +793,29 @@
    "name": "R317",
    "from": "N31",
    "to": "N30",
-   "type": "R"
+   "type": "R",
+   "via": [
+    [
+     -1.4797,
+     -0.2963,
+     -0.0973
+    ],
+    [
+     -1.5128,
+     -0.2963,
+     0.0035
+    ],
+    [
+     -0.9619,
+     -0.4209,
+     0.1707
+    ],
+    [
+     -0.9288,
+     -0.4209,
+     0.0699
+    ]
+   ]
   },
   {
    "name": "R323",
@@ -1095,7 +833,14 @@
    "name": "R347",
    "from": "N34",
    "to": "N35",
-   "type": "R"
+   "type": "R",
+   "via": [
+    [
+     -1.0228,
+     -0.3811,
+     -0.1518
+    ]
+   ]
   },
   {
    "name": "R355",
@@ -1104,99 +849,9 @@
    "type": "R",
    "via": [
     [
-     -1.6533,
-     -0.25,
-     -0.1795
-    ],
-    [
-     -1.5733,
-     -0.25,
-     -0.1026
-    ],
-    [
-     -1.52,
-     -0.3,
-     -0.0769
-    ],
-    [
-     -1.3067,
-     -0.3,
-     -0.0769
-    ],
-    [
-     -1.28,
-     -0.35,
-     -0.0513
-    ],
-    [
-     -1.0667,
-     -0.35,
-     -0.0513
-    ],
-    [
-     -1.04,
-     -0.4,
-     -0.0513
-    ],
-    [
-     -0.8533,
-     -0.4,
-     -0.0513
-    ],
-    [
-     -0.8267,
-     -0.45,
-     -0.0513
-    ],
-    [
-     -0.6667,
-     -0.45,
-     -0.0513
-    ],
-    [
-     -0.64,
-     -0.5,
-     -0.0513
-    ],
-    [
-     -0.4533,
-     -0.5,
-     -0.0513
-    ],
-    [
-     -0.4267,
-     -0.55,
-     -0.0769
-    ],
-    [
-     -0.3733,
-     -0.55,
-     -0.0769
-    ],
-    [
-     -0.16,
-     -0.55,
-     -0.2821
-    ],
-    [
-     -0.0533,
-     -0.4,
-     -0.3846
-    ],
-    [
-     -0.0267,
-     -0.4,
-     -0.4359
-    ],
-    [
-     -0.0267,
-     -0.4,
-     -1.2821
-    ],
-    [
-     0.0,
-     -0.45,
-     -1.3077
+     -0.322,
+     -0.5172,
+     -0.1186
     ]
    ]
   },
@@ -1300,30 +955,65 @@
    "name": "Upm1",
    "from": "N02",
    "to": "N01",
-   "type": "Upm"
+   "type": "Upm",
+   "via": [
+    [
+     0.4,
+     -0.59,
+     0.66
+    ],
+    [
+     0.92,
+     -0.41,
+     0.54
+    ],
+    [
+     0.94,
+     -0.43,
+     0.56
+    ],
+    [
+     1.0133,
+     -1.0,
+     0.6923
+    ],
+    [
+     0.9333,
+     -1.0,
+     0.5128
+    ],
+    [
+     0.94,
+     -0.49,
+     0.56
+    ],
+    [
+     0.94,
+     -0.43,
+     0.56
+    ],
+    [
+     0.92,
+     -0.41,
+     0.54
+    ],
+    [
+     0.4,
+     -0.55,
+     0.8
+    ],
+    [
+     0.36,
+     -0.57,
+     0.84
+    ]
+   ]
   },
   {
    "name": "Upt1a",
    "from": "N02",
    "to": "N39",
-   "type": "Upt",
-   "via": [
-    [
-     1.04,
-     -0.7,
-     0.3846
-    ],
-    [
-     1.04,
-     -0.5375,
-     0.0513
-    ],
-    [
-     0.0533,
-     -0.5375,
-     0.0513
-    ]
-   ]
+   "type": "Upt"
   },
   {
    "name": "Upt1b",
@@ -1338,24 +1028,9 @@
    "type": "R",
    "via": [
     [
-     0.16,
-     -0.55,
-     0.9615
-    ],
-    [
-     0.16,
-     -0.55,
-     0.1795
-    ],
-    [
-     0.9333,
-     -0.5375,
-     0.1795
-    ],
-    [
-     0.9333,
-     -0.7,
-     0.359
+     0.262,
+     -0.6193,
+     1.0034
     ]
    ]
   },
@@ -1381,7 +1056,29 @@
    "name": "R40",
    "from": "S_Y",
    "to": "N40",
-   "type": "R"
+   "type": "R",
+   "via": [
+    [
+     0.1808,
+     -0.7121,
+     -0.0867
+    ],
+    [
+     0.1557,
+     -0.7121,
+     -0.0689
+    ],
+    [
+     0.2546,
+     -0.6969,
+     0.0596
+    ],
+    [
+     0.2797,
+     -0.6969,
+     0.0417
+    ]
+   ]
   },
   {
    "name": "R41",
@@ -1390,5 +1087,5 @@
    "type": "R"
   }
  ],
- "routing_note": "via = invisible 3D-only waypoints (routed through hull interior); not part of the hydraulic model"
+ "routing_note": "via = invisible 3D-only waypoints routed through the hull interior; for pipes R they also bring the route length to the schematic length (±25 %). Not part of the hydraulic model."
 }

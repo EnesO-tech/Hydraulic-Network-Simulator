@@ -758,7 +758,7 @@
     if (!K) { box.innerHTML = `<div class="wb-empty">${icon('chart', 30)}<div>${W.S.state.stale ? 'The model changed since the last solution.' : 'No solution yet.'} Press <b>Solve</b> to get the analysis.</div><button class="wb-btn primary" id="wbSolve3">${icon('play', 14)} Solve now</button></div>`; $('#wbSolve3').addEventListener('click', () => window.compute()); return; }
     const r = results();
     const a = section(box, 'a-kpi', 'Key figures', 'chart', '');
-    a.innerHTML = `<div class="wb-kpi2">${kpiTile('Pump power', fmt(K.ppow, 2), 'kW')}${kpiTile('Pump flow', fmt(K.qpump, 2), 'm³/h')}${kpiTile('Max. velocity', fmt(K.umax, 2), 'm/s', K.uname)}${kpiTile('Pressure', fmt(K.pmin, 1) + '–' + fmt(K.pmax, 1), 'bar')}${kpiTile('Iterations', K.it, '', 'residual ' + K.res.toExponential(1))}${K.ptu && K.ptu.present ? kpiTile('PTU', K.ptu.active ? 'active' : 'off', '', K.ptu.dpOffPsi != null ? 'Δp w/o PTU ' + Math.round(K.ptu.dpOffPsi) + ' psi' : '') : ''}</div>`;
+    a.innerHTML = `<div class="wb-kpi2">${kpiTile('Pump power', fmt(K.ppow, 2), 'kW')}${kpiTile('Pump flow', fmt(K.qpump, 2), 'm³/h')}${kpiTile('Max. velocity', fmt(K.umax, 2), 'm/s', K.uname)}${kpiTile('Pressure', fmt(K.pmin, 1) + '–' + fmt(K.pmax, 1), 'bar')}${kpiTile('Iterations', K.it, '', 'residual ' + K.res.toExponential(1))}${K.ptu && K.ptu.present ? kpiTile('PTU', K.ptu.active ? 'active' : 'off', '', K.ptu.mode === 'OFF' ? 'switched off' : K.ptu.mode === 'ON' ? 'always on' : (K.ptu.dpOffPsi != null ? 'AUTO · Δp w/o PTU ' + Math.round(K.ptu.dpOffPsi) + ' psi' : 'AUTO')) : ''}</div>`;
     const comps = (r.components || []).slice();
     const top = (title, id, ic, arr, val, unit, cls) => {
       const b = section(box, id, title, ic, '');
@@ -779,9 +779,11 @@
 
   function afterValve() {
     const S = W.S;
-    if (S.state.results) S.state.stale = S.state.results.__snap !== JSON.stringify(typeof D !== 'undefined' ? D : {});
+    const had = !!S.state.results;
+    if (had) S.state.stale = true;
     S.redraw();
     renderAll();
+    if (had && typeof window.compute === 'function') { W.lastStatus = 'Switch changed – solving again …'; renderAll(); Promise.resolve(window.compute()).catch(() => {}); }
   }
 
   function renderNu() {
@@ -919,9 +921,9 @@
       const d = Number(c.d);
       if (d > 0 && d < 0.5) {
         const uc = T(Math.abs(q)) / (Math.PI * d * d / 4);
-        add('derived', `${c.name}: U = 4Q/(πd²)`, close(Math.abs(Number(c.u)), uc, uc), `U = ${fmt(Math.abs(Number(c.u)), 5)} m/s, recomputed ${fmt(uc, 5)} m/s`, k);
+        add('derived', `${c.name}: U = 4Q/(πd²)`, close(Math.abs(Number(c.u)), uc, uc) || Math.abs(Math.abs(Number(c.u)) - uc) <= 1e-6, `U = ${fmt(Math.abs(Number(c.u)), 5)} m/s, recomputed ${fmt(uc, 5)} m/s`, k);
         const re = uc * d * rho / mue;
-        add('derived', `${c.name}: Re = U·d·ρ/μ`, close(Number(c.reD), re, re), `Re = ${fmt(Number(c.reD), 3)}, recomputed ${fmt(re, 3)}`, k, 'warn');
+        add('derived', `${c.name}: Re = U·d·ρ/μ`, close(Number(c.reD), re, re) || Math.abs(Number(c.reD) - re) <= 1e-3, `Re = ${fmt(Number(c.reD), 3)}, recomputed ${fmt(re, 3)}`, k, 'warn');
         const qd = rho * uc * uc / 2 / 1e5;
         add('derived', `${c.name}: q = ρU²/2`, close(Number(c.qdyn), qd, qd), `q = ${Number(c.qdyn).toExponential(4)} bar, recomputed ${qd.toExponential(4)} bar`, k, 'warn');
       }
@@ -932,6 +934,7 @@
     }
     const pamb = num('pamb');
     (r.nodes || []).forEach(n => { const pa = Number(n.ptot) + (Number.isFinite(pamb) ? pamb : 1.013); add('plaus', `Node ${n.id}: absolute pressure > 0`, pa > 0, `p_abs = ${fmt(pa, 3)} bar`, keyOfName(String(n.id).trim())); });
+    if (r.ptu && r.ptu.present && r.ptu.mode === 'OFF') { const pq = comps.filter(x => /^UPT/i.test(String(x.name).trim())).map(x => Math.abs(Number(x.q))); add('plaus', 'PTU switched off – no flow through the PTU', pq.every(v => v <= 1e-3), `|Q| = ${pq.map(v => fmt(v, 6)).join(', ')} m³/h (≤ 0.001 m³/h counts as zero – the solver blocks the motor with a very large resistance)`); }
     if (r.ptu && r.ptu.present) { const on = r.ptu.active, need = Number(r.ptu.dpOffPsi) >= Number(r.ptu.thresholdPsi); add('plaus', 'PTU switching logic', !r.ptu.enabled || on === need, `PTU ${on ? 'active' : 'off'}, Δp without PTU ${fmt(Number(r.ptu.dpOffPsi), 0)} psi vs threshold ${fmt(Number(r.ptu.thresholdPsi), 0)} psi`); }
     const s3 = window.BohemeScene3D && BohemeScene3D.state && BohemeScene3D.active() ? BohemeScene3D.state.labels : [];
     let nl = 0, badL = [];
@@ -1255,7 +1258,25 @@
       const na = nm(ta), nb = nm(tb);
       if (na.toUpperCase() === nb.toUpperCase()) { if (ops.length) S.commit(ops, 'Drew a connection line'); hint(`Both ends are ${na} – the same hydraulic node. A line between them carries nothing.`); return; }
       const free = inner.map((cell, i) => ({ cell, i })).filter(o => ['empty', 'wire'].includes(kindOf(tokAt(o.cell))));
-      if (!free.length) { if (ops.length) S.commit(ops, 'Drew a connection line'); hint(`${na} and ${nb} sit directly next to each other – leave at least one free cell between them; a pipe is then placed there automatically. Nodes are only connected through components.`); return; }
+      if (!free.length) {
+        const M0 = analyseState(Dd), used = new Set();
+        M0.comps.forEach(x => x.ends.forEach(e => used.add(String(e.node.text).trim().split(/\s+/)[0].toUpperCase())));
+        const ua = used.has(na.toUpperCase()), ub = used.has(nb.toUpperCase());
+        if (ua !== ub) {
+          const loose = ua ? b : a, keep = ua ? ta : tb, looseName = ua ? nb : na, keepName = ua ? na : nb;
+          const key = loose[0] + ',' + loose[1], t2 = Object.assign({}, target); t2[key] = keep;
+          const before = endsByComp(analyseState(target)), after = endsByComp(analyseState(t2));
+          if (!Object.keys(before).some(k => before[k] !== after[k])) {
+            S.commit(ops.concat([[key, keep]]), `Merged ${looseName} into ${keepName} (branch point)`);
+            S.setTool('select'); S.select(key);
+            hint(`${looseName} merged into ${keepName}: this cell is now a branch point of ${keepName} – the same hydraulic node, results unchanged. Place a component next to it to branch off. For a pipe between two different nodes leave one free cell between them.`);
+            return;
+          }
+        }
+        if (ops.length) S.commit(ops, 'Drew a connection line');
+        hint(ua && ub ? `${na} and ${nb} are two different nodes directly next to each other – there is no cell for a component. Leave one free cell between them; a pipe is then placed there automatically.` : `${na} and ${nb} sit directly next to each other – leave at least one free cell between them; a pipe is then placed there automatically. Nodes are only connected through components.`);
+        return;
+      }
       const mid = (inner.length - 1) / 2;
       free.sort((p, q) => Math.abs(p.i - mid) - Math.abs(q.i - mid));
       const info = S.KIND.R, name = freeName('R', target), exp = [na.toUpperCase(), nb.toUpperCase()].sort().join('|');

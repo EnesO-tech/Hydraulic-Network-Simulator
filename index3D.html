@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='18';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+window.BOHEME_V='20';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0;(function next(){if(i>=c.length)return;var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V;l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -128,6 +128,8 @@ td.c.custom-color{color:#fff}
 #viewer3d{flex:2;position:relative;background:#0a0a1a;min-height:300px}
 #three-container{width:100%;height:100%}
 .viewer-hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.6);color:#666;padding:3px 14px;border-radius:12px;font-size:12px;pointer-events:none}
+.grid-tip{position:fixed;pointer-events:none;display:none;min-width:220px;max-width:360px;padding:6px 10px;background:#ffffe1;border:1px solid #767676;color:#111;font:12.5px "Segoe UI",Tahoma,sans-serif;box-shadow:2px 2px 5px rgba(0,0,0,.2);z-index:9999}
+.grid-tip small{color:#555}.grid-tip .g{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin-top:3px}.grid-tip .g span{color:#444}.grid-tip .g b{text-align:right;font-weight:600}
 #node3dTooltip{position:absolute;pointer-events:none;background:rgba(15,15,31,0.92);border:1px solid #e94560;border-radius:6px;padding:6px 12px;font-size:12px;color:#fff;display:none;z-index:100;white-space:nowrap;font-family:Consolas,monospace;box-shadow:0 2px 12px rgba(0,0,0,0.5)}
 #node3dTooltip .tt-id{color:#ffdd44;font-weight:bold;font-size:14px}
 #node3dTooltip .tt-desc{color:#aab3cc;font-size:11px;margin-top:2px}
@@ -1145,7 +1147,68 @@ let jsonNodeBase = {}, userNodeOverrides = [], pickMeshes = [];
 const PICK_RADIUS = 0.03;
 let PICK_MAT = null;
 const COMP_KIND_LABEL = {R:'Pipe',RZ:'Fitting / orifice (ζ)',RK:'Valve (kv)',RR:'Pressure regulator',RL:'Linear resistance (laminar)',U:'Consumer – actuator',UCP:'Centrifugal pump',UPR:'Pressure regulator (universal)',UCV:'Check valve',UPT:'PTU',UPM:'Engine-driven pump (pressure-compensated)',P:'Pump (fixed flow)'};
-const COMP_ROLE = {U1L:'Spoiler 1 left',U1R:'Spoiler 1 right',U5L:'Spoiler 5 left',U5R:'Spoiler 5 right',UAL:'Aileron left',UAR:'Aileron right',UFL:'Flaps PCU',USL:'Slats PCU',ULE:'Elevator left',URU:'Rudder',UTS:'Trimmable horizontal stabilizer (THS)',UYD:'Yaw damper',UPM1:'Engine-driven pump, engine 1',UPT1A:'PTU motor (drives the shaft)',UPT1B:'PTU pump (system B side)',UCV1:'Check valve to reservoir',RL_F:'Linear restrictor RL_F',RL_F1:'Linear restrictor RL_F'};
+const COMP_ROLE = {U1L:'Spoiler 1 left',U1R:'Spoiler 1 right',U5L:'Spoiler 5 left',U5R:'Spoiler 5 right',UAL:'Aileron left',UAR:'Aileron right',UFL:'Flaps PCU',USL:'Slats PCU',ULE:'Elevator left',URU:'Rudder',UTS:'Trimmable horizontal stabilizer (THS)',UYD:'Yaw damper',UPM1:'Engine-driven pump, engine 1',UPT1A:'PTU motor (drives the shaft)',UPT1B:'PTU pump (system B side)',UCV1:'System relief valve to reservoir – opens at 241 bar (≈ 3500 psi)',RL_F:'Linear restrictor to the high-lift drives',RL_F1:'Linear restrictor to the high-lift drives',RZ04:'Pressure-line losses – filter / fittings (ζ = 100)',RZ29:'Return-line losses – filter / fittings (ζ = 100)',RZ40:'System B consumers, lumped as one orifice'};
+function bohemeRouteLength(name){
+const d=latestNetworkData;if(!d||!Array.isArray(d.components)||typeof sceneToMetres!=='function')return NaN;
+const f=sceneToMetres();if(!f)return NaN;
+const c=d.components.find(x=>String(x.name).trim().toUpperCase()===String(name).trim().toUpperCase());if(!c)return NaN;
+const k1=resolveNodeKey(c.n1,c.n2,c.name),k2=resolveNodeKey(c.n2,c.n1,c.name);if(!nodePositions[k1]||!nodePositions[k2])return NaN;
+const pts=pipePoints3D(k1,k2);let L=0;for(let i=0;i<pts.length-1;i++)L+=pts[i].distanceTo(pts[i+1]);return L*f;
+}
+(function(){
+let tip=null;
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+function hide(){if(tip)tip.style.display='none';}
+document.addEventListener('mouseover',e=>{
+const td=e.target&&e.target.closest?e.target.closest('td[id^="t"]'):null;
+if(!td||!/^t\d+_\d+$/.test(td.id)||!td.closest('#grid')){hide();return;}
+const S=window.BohemeStudio;if(!S||typeof window.bohemeTipRows!=='function'){hide();return;}
+const rc=td.id.slice(1).split('_').map(Number),v=String(D[k(rc[0],rc[1])]||'').trim();if(!v){hide();return;}
+let h='';
+if(S.isComponentText(v)){
+const tok=S.parseTok(v),kk=S.kindKey(tok.name),info=S.KIND[kk],fv=info?S.fieldValues(kk,tok):[],fi=id=>info?info.fields.findIndex(f=>f[0]===id):-1;
+const stale=!!(S.state&&S.state.stale),res=typeof loadedResults!=='undefined'?loadedResults:null;
+const rr=!stale&&res&&Array.isArray(res.components)?res.components.find(x=>String(x.name).trim()===tok.name)||null:null;
+const rows=window.bohemeTipRows(tok.name,kk,rr,rr?res.nodes:[],fi('L')>=0?Number(fv[fi('L')]):NaN,fi('d')>=0?Number(fv[fi('d')]):NaN);
+h='<b>'+esc(tok.name)+'</b> <small>'+esc(info?info.title:'')+'</small>';
+const rws=rr?rows:rows.filter(r=>r[0]!=='Inner diameter d'&&r[0]!=='Schematic length');
+if(rws.length)h+='<div class="g">'+rws.map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('')+'</div>';
+if(!rr&&info)h+='<div class="g">'+info.fields.map((f,i)=>'<span>'+esc(f[1])+'</span><b>'+(+Number(fv[i]).toPrecision(6))+' '+(f[2]==='–'?'':esc(f[2]))+'</b>').join('')+'</div>'+(stale?'<div style="color:#8a5a00;margin-top:3px">model changed – press Solve for results</div>':'');
+}else if(S.isNodeText(v)){
+const id=v.split(/\s+/)[0],ni=typeof window.bohemeNodeInfo==='function'?window.bohemeNodeInfo(id):null,res=typeof loadedResults!=='undefined'?loadedResults:null;
+const p=res&&Array.isArray(res.nodes)&&!(S.state&&S.state.stale)?res.nodes.find(n=>String(n.id).trim()===id):null;
+h='<b>'+esc(id)+'</b> <small>'+(id[0].toUpperCase()==='S'?'reservoir':'node')+'</small>'+(ni&&ni.desc?'<div style="margin-top:2px">'+esc(ni.desc)+'</div>':'')+(p?'<div class="g"><span>Pressure</span><b>'+Number(p.ptot).toFixed(2)+' bar</b></div>':'');
+}else{hide();return;}
+if(!tip){tip=document.createElement('div');tip.className='grid-tip';document.body.appendChild(tip);}
+tip.innerHTML=h;tip.style.display='block';
+const b=td.getBoundingClientRect(),w=tip.offsetWidth,ht=tip.offsetHeight;
+let x=b.left,y=b.bottom+4;if(x+w>window.innerWidth-8)x=window.innerWidth-w-8;if(y+ht>window.innerHeight-8)y=b.top-ht-4;
+tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';
+});
+document.addEventListener('scroll',hide,true);
+document.addEventListener('mousedown',hide,true);
+})();
+window.bohemeNodeInfo=function(id){const p=nodePositions[String(id).trim()];return p?{desc:p.desc||'',loc:p.loc||''}:null;};
+window.bohemeTipRows=function(name,kind,rr,nodes,Ls,dmm){
+const kk=String(kind||'').toUpperCase(),nm=String(name).trim(),rows=[];
+const isLine=/^(R|RZ|RR|RK|RL)$/.test(kk);
+const role=COMP_ROLE[nm.toUpperCase()];if(role)rows.push(['Function',role]);
+if(isLine&&dmm>0&&dmm<900)rows.push(['Inner diameter d',dmm.toFixed(1)+' mm']);
+if(kk==='R'&&Ls>0){rows.push(['Schematic length',Ls.toFixed(1)+' m (used by the solver)']);const L3=bohemeRouteLength(nm);if(Number.isFinite(L3)){const r=L3/Ls;rows.push(['3D route length',L3.toFixed(1)+' m <span style="color:'+(r<0.75||r>1.25?'#c2410c':'#2e7d32')+'">('+r.toFixed(2)+'×)</span>']);}}
+else{const L3=bohemeRouteLength(nm);if(Number.isFinite(L3))rows.push(['3D route length',L3.toFixed(1)+' m (display only)']);}
+if(rr){
+const q=Number(rr.q),dp=Number(rr.dp),n1=String(rr.n1).trim(),n2=String(rr.n2).trim();
+const P=id=>{const n=(nodes||[]).find(x=>String(x.id).trim()===id);return n?Number(n.ptot):NaN;};
+const fwd=q>=0,from=fwd?n1:n2,to=fwd?n2:n1,pf=P(from),pt=P(to),dpf=fwd?dp:-dp;
+if(Math.abs(q)<1e-9)rows.push(['Flow','0 (no flow'+(kk==='UCV'?' – valve closed':'')+')']);
+else{rows.push(['Flow',Math.abs(q).toFixed(3)+' m³/h = '+(Math.abs(q)/0.06).toFixed(1)+' L/min']);rows.push(['Direction',from+' → '+to]);}
+if(Number.isFinite(pf)&&Number.isFinite(pt))rows.push(['Pressure',from+' '+pf.toFixed(1)+' → '+to+' '+pt.toFixed(1)+' bar']);
+rows.push([Math.abs(q)<1e-9?'Pressure difference':(dpf<0?'Pressure rise':'Pressure drop'),Math.abs(dpf).toFixed(2)+' bar']);
+const u=Number(rr.u),re=Number(rr.reD||0);if(isLine&&Number.isFinite(u))rows.push(['Velocity · Re',u.toFixed(2)+' m/s · Re '+re.toFixed(0)+(re<2320?' (laminar)':' (turbulent)')]);
+const pw=Math.abs(Number(rr.pow));if(Number.isFinite(pw)&&pw>1e-4)rows.push([isLine?'Power loss':(dpf<0?'Hydraulic power out':'Hydraulic power in'),pw.toFixed(pw<0.1?3:2)+' kW']);
+}
+return rows;
+};
 let networkJsonComponents = [];
 let networkLoadPromise = null;
 let pyodide = null;
@@ -2525,27 +2588,13 @@ function hoverNodeP(id){const d=latestNetworkData;if(!d||!Array.isArray(d.nodes)
 function hoverRow(k,v){return '<tr><td class="tt-k">'+k+'</td><td class="tt-v">'+v+'</td></tr>';}
 function hoverCompHtml(ud){
 const c=ud.comp,name=String(c.name).trim(),kind=String(c.type||'').toUpperCase();
-const f=sceneToMetres();let L3=NaN;if(f){const pts=pipePoints3D(ud.n1,ud.n2);let L=0;for(let i=0;i<pts.length-1;i++)L+=pts[i].distanceTo(pts[i+1]);L3=L*f;}
+const d=latestNetworkData,solved=!!(d&&Array.isArray(d.nodes)&&d.nodes.length)&&Number.isFinite(Number(c.q));
+const rows=window.bohemeTipRows(name,kind,solved?c:null,solved?d.nodes:[],Number(c.l),Number(c.d)*1000).filter(r=>r[0]!=='Function');
 const role=COMP_ROLE[name.toUpperCase()]||'';
-const n1=String(c.n1).trim(),n2=String(c.n2).trim();
-const isLine=/^(R|RZ|RK|RL|RR)$/.test(kind),isPump=kind==='UPM'||kind==='P'||name.toUpperCase().endsWith('B')&&kind==='UPT';
-const solved=Number.isFinite(Number(c.q))&&!!(latestNetworkData&&Array.isArray(latestNetworkData.nodes)&&latestNetworkData.nodes.length);
 let h='<div class="tt-sub">'+hoverEsc(COMP_KIND_LABEL[kind]||kind)+(role?' · '+hoverEsc(role):'')+'</div><table class="tt-tab">';
-const dmm=Number(c.d)*1000;if(isLine&&dmm>0&&dmm<900)h+=hoverRow('Inner diameter d',dmm.toFixed(1)+' mm');
-const Ls=Number(c.l);
-if(kind==='R'&&Ls>0){h+=hoverRow('Schematic length',Ls.toFixed(1)+' m <span class="tt-k">(used by the solver)</span>');if(Number.isFinite(L3)){const r=L3/Ls;h+=hoverRow('3D route length',L3.toFixed(1)+' m <span style="color:'+(r<0.75||r>1.25?'#c2410c':'#2e7d32')+'">('+r.toFixed(2)+'×)</span>');}}
-else if(Number.isFinite(L3))h+=hoverRow('3D route length',L3.toFixed(1)+' m <span class="tt-k">(display only)</span>');
-if(solved){
-const q=Number(c.q),dp=Number(c.dp),p1=hoverNodeP(n1),p2=hoverNodeP(n2);
-const fwd=q>=0,from=fwd?n1:n2,to=fwd?n2:n1,pf=fwd?p1:p2,pt=fwd?p2:p1,dpf=fwd?dp:-dp;
-if(Math.abs(q)<1e-9)h+=hoverRow('Flow','0 (no flow)')+hoverRow('Nodes',hoverEsc(n1)+' – '+hoverEsc(n2));
-else{h+=hoverRow('Flow',Math.abs(q).toFixed(3)+' m³/h = '+(Math.abs(q)/0.06).toFixed(1)+' L/min');h+=hoverRow('Direction',hoverEsc(from)+' → '+hoverEsc(to));}
-if(Number.isFinite(pf)&&Number.isFinite(pt))h+=hoverRow('Pressure',hoverEsc(from)+' '+pf.toFixed(1)+' bar → '+hoverEsc(to)+' '+pt.toFixed(1)+' bar');
-h+=hoverRow(dpf<0?'Pressure rise':'Pressure drop',Math.abs(dpf).toFixed(2)+' bar');
-const u=Number(c.u);if(isLine&&Number.isFinite(u))h+=hoverRow('Velocity · Re',u.toFixed(2)+' m/s · Re '+Number(c.reD||0).toFixed(0)+(Number(c.reD||0)<2320?' (laminar)':' (turbulent)'));
-const pw=Math.abs(Number(c.pow));if(Number.isFinite(pw)&&pw>1e-4)h+=hoverRow(isLine?'Power loss':(dpf<0?'Hydraulic power out':'Hydraulic power in'),pw.toFixed(pw<0.1?3:2)+' kW');
-h+=hoverRow('<span class="tt-k">solver sign</span>','<span class="tt-k">Q = '+q.toFixed(3)+', Δp = p('+hoverEsc(n1)+') − p('+hoverEsc(n2)+') = '+dp.toFixed(2)+'</span>');
-}else h+=hoverRow('Nodes',hoverEsc(n1)+' – '+hoverEsc(n2))+hoverRow('Results','press Solve');
+h+=rows.map(r=>hoverRow(r[0],r[1])).join('');
+if(solved){const n1=String(c.n1).trim(),n2=String(c.n2).trim();h+=hoverRow('<span class="tt-k">solver sign</span>','<span class="tt-k">Q = '+Number(c.q).toFixed(3)+', Δp = p('+hoverEsc(n1)+') − p('+hoverEsc(n2)+') = '+Number(c.dp).toFixed(2)+'</span>');}
+else h+=hoverRow('Nodes',hoverEsc(String(c.n1).trim())+' – '+hoverEsc(String(c.n2).trim()))+hoverRow('Results','press Solve');
 return h+'</table>';
 }
 function hoverNodeHtml(ud){

@@ -17,7 +17,7 @@
 .s3-tip .g{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin-top:3px}
 .s3-tip .g span{color:#444}
 .s3-tip .g b{text-align:right;font-weight:600}
-.s3-help{position:absolute;right:8px;bottom:6px;z-index:4;font:11px "Segoe UI",sans-serif;color:#555;pointer-events:none}
+.s3-help{position:absolute;right:8px;bottom:6px;z-index:4;font:11px "Segoe UI",sans-serif;color:#555;pointer-events:none;text-align:right;line-height:1.4}
 `;
   const st = {
     S: null, ok: false, on: false, wrap: null, renderer: null, scene: null, camera: null, controls: null,
@@ -400,7 +400,8 @@
       const ends = comp.ends.map(e => { const nm = String(e.node.text).split(/\s+/)[0]; const n = nodes.get(nm.toUpperCase()); return { P: pos(e.node.r, e.node.c), name: nm, p: n ? Number(n.ptot) : NaN }; });
       const dIdx = (S.KIND[comp.kk] || { fields: [] }).fields.findIndex(f => f[0] === 'd');
       const dmm = dIdx >= 0 ? Number(S.fieldValues(comp.kk, comp.tok)[dIdx]) : 12;
-      const rad = 0.15 + 0.15 * Math.min(1, (Number.isFinite(dmm) && dmm < 200 ? dmm : 12) / 30);
+      const dMatters = /^(R|RZ|RR)$/.test(comp.kk || '') && Number.isFinite(dmm) && dmm > 0 && dmm < 200;
+      const rad = dMatters ? Math.max(0.12, Math.min(0.36, 0.0085 * dmm)) : 0.2;
       const pc = ends.length === 2 ? 0.5 * ((Number.isFinite(ends[0].p) ? ends[0].p : 0) + (Number.isFinite(ends[1].p) ? ends[1].p : 0)) : NaN;
       let valT = null;
       if (contour && r) {
@@ -466,6 +467,27 @@
         for (let i = 0; i < n; i++) arrows.push({ a: a.P, c: C, b: b.P, l0, l1, s: ((i + 0.5) / n) * (l0 + l1), speed, r: rad });
       }
       if (!dim && !w.labelsOff) addLabel(C.clone().add(new THREE.Vector3(0, 1.0, 0)), r ? `${comp.name}: ${fmt(aq, 3)} m³/h` : comp.name, 'c', k, 0);
+    }
+    const ptuHalves = {};
+    for (const comp of M0.comps) {
+      const m = /^upt(\w*?)([ab])$/i.exec(comp.name);
+      if (!m) continue;
+      (ptuHalves[m[1].toUpperCase()] = ptuHalves[m[1].toUpperCase()] || {})[m[2].toLowerCase()] = comp;
+    }
+    for (const id in ptuHalves) {
+      const h = ptuHalves[id];
+      if (!h.a || !h.b) continue;
+      const A = pos(h.a.cell.r, h.a.cell.c), B = pos(h.b.cell.r, h.b.cell.c);
+      const lift = Y + 1.55;
+      const pts = [A.clone().setY(Y + 0.75), A.clone().setY(lift), B.clone().setY(lift), B.clone().setY(Y + 0.75)];
+      const shaftMat = new THREE.LineDashedMaterial({ color: 0x5f6b7a, dashSize: 0.28, gapSize: 0.16 });
+      shaftMat.__own = true;
+      const shaft = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), shaftMat);
+      shaft.computeLineDistances();
+      shaft.raycast = () => { };
+      st.root.add(shaft);
+      const mid = A.clone().add(B).multiplyScalar(0.5).setY(lift + 0.3);
+      addLabel(mid, `PTU ${id || ''} – common shaft (mechanical, no fluid exchange)`.replace('  ', ' '), 'c', h.a.cell.key, 1);
     }
     for (const nd of M0.nodes) {
       const k = nd.cell.key;
@@ -620,7 +642,7 @@
     st.controls.mouseButtons.LEFT = t === 'select' ? (pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE) : null;
     st.controls.mouseButtons.RIGHT = pan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
     st.controls.mouseButtons.MIDDLE = THREE.MOUSE.DOLLY;
-    if (st.help) st.help.textContent = pan ? 'Pan: left drag · Rotate: right drag · Zoom: wheel' : 'Rotate: left drag · Pan: right drag · Zoom: wheel';
+    if (st.help) st.help.innerHTML = (pan ? 'Pan: left drag · Rotate: right drag · Zoom: wheel' : 'Rotate: left drag · Pan: right drag · Zoom: wheel') + '<br>Line thickness ∝ inner diameter d for pipes R / Rz / Rr (d sets the pressure loss) · all other components drawn uniform';
     document.querySelectorAll('[data-act="nav-pan"],[data-act="nav-rot"]').forEach(b => b.classList.toggle('on', (b.dataset.act === 'nav-pan') === pan));
     if (st.grid) st.grid.visible = t !== 'select';
     if (t === 'select') ghostCells([]);
@@ -690,6 +712,8 @@
     if (S.isComponentText(t)) {
       const tok = S.parseTok(t), kk = S.kindKey(tok.name), rr = !S.state.stale && S.resultFor(tok.name);
       h = `<b>${tok.name}</b> <small>${S.KIND[kk] ? S.KIND[kk].title : ''}</small>`;
+      const dI = S.KIND[kk] ? S.KIND[kk].fields.findIndex(f => f[0] === 'd') : -1;
+      if (dI >= 0 && /^(R|RZ|RR)$/.test(kk)) h += `<div class="g"><span>Inner diameter d</span><b>${fmt(Number(S.fieldValues(kk, tok)[dI]), 1)} mm</b></div>`;
       if (rr) h += `<div class="g"><span>Volume flow</span><b>${fmt(Math.abs(Number(rr.q)))} m³/h</b><span>Velocity</span><b>${fmt(Math.abs(Number(rr.u)))} m/s</b><span>Pressure drop</span><b>${fmt(Number(rr.dp), 3)} bar</b><span>Reynolds</span><b>${fmt(Number(rr.reD), 0)} (${S.regime(Number(rr.reD))})</b><span>Power</span><b>${fmt(Number(rr.pow))} kW</b><span>Direction</span><b>${Number(rr.q) >= 0 ? rr.n1 + ' → ' + rr.n2 : rr.n2 + ' → ' + rr.n1}</b></div>`;
       else if (S.KIND[kk]) { const v = S.fieldValues(kk, tok); h += '<div class="g">' + S.KIND[kk].fields.map((f, i) => `<span>${f[1]}</span><b>${fmt(v[i], 3)} ${f[2] === '–' ? '' : f[2]}</b>`).join('') + '</div>'; }
     } else if (S.isNodeText(t)) {

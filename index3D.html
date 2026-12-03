@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='14';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+window.BOHEME_V='16';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0;(function next(){if(i>=c.length)return;var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V;l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -29,7 +29,7 @@ header h1{font-size:18px;color:#e94560}header h1 span{color:#fff}
 .tab-content{display:none;flex:1;overflow:hidden}
 .tab-content.active{display:flex}
 main{display:flex;flex:1;overflow:hidden}
-
+ 
 #comp-main{display:flex;flex-direction:column;flex:1;overflow:hidden}
 .comp-top{display:flex;flex:1;overflow:hidden}
 .comp-left.collapsed{width:0!important;min-width:0!important;padding:0!important;overflow:hidden;border:none!important}
@@ -55,7 +55,7 @@ main{display:flex;flex:1;overflow:hidden}
 .comp-right .comp-item .type{color:#6fc3f7;font-size:12px;min-width:40px}
 .comp-right .comp-item .desc{color:#aac;background:transparent;border:1px solid #2a2a4a;border-radius:3px;width:140px;text-align:right;font-size:12px;font-family:Consolas,monospace;padding:2px 6px}
 .comp-right .comp-item .desc:focus{outline:1px solid #e94560;border-color:#e94560}
-
+ 
 .comp-bottom{height:350px;min-height:250px;background:#0f0f1f;border-top:1px solid #2a2a4a;padding:6px 10px;overflow:auto;flex-shrink:0}
 .comp-bottom h4{color:#e94560;font-size:13px;text-transform:uppercase;margin:4px 0 4px 0;letter-spacing:1px}
 #resultTable{width:100%;border-collapse:collapse;font-size:12px;font-family:Consolas,monospace}
@@ -86,7 +86,7 @@ td.c.rv .rv-p{font-weight:700}
 #resultTable .q-pos{color:#4caf50}
 #resultTable .q-neg{color:#e94560}
 #resultTable .matrix{color:#6fc3f7;font-size:9px}
-
+ 
 .toolbar{background:#0f0f1f;padding:4px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid #2a2a4a;flex-shrink:0}
 .toolbar label{font-size:12px;color:#888}
 .toolbar input[type=text]{width:45px;padding:2px 4px;background:#1a1a2e;border:1px solid #2a2a4a;color:#e0e0e0;font-size:12px;border-radius:3px}
@@ -124,7 +124,7 @@ td.c.t-wire{background:#0a2a1a;color:#4caf50}
 td.c.t-ptu{background:#2a1a1a;color:#ff8844}
 td.c.t-mpp{background:#1a1a2a;color:#ff6b6b}
 td.c.custom-color{color:#fff}
-
+ 
 #viewer3d{flex:2;position:relative;background:#0a0a1a;min-height:300px}
 #three-container{width:100%;height:100%}
 .viewer-hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.6);color:#666;padding:3px 14px;border-radius:12px;font-size:12px;pointer-events:none}
@@ -175,7 +175,7 @@ td.c.custom-color{color:#fff}
 <button class="solve" onclick="compute()">Solve</button>
 </div>
 </header>
-
+ 
 <div id="tab-comp" class="tab-content active">
 <div id="comp-main">
 <div class="comp-top">
@@ -300,7 +300,7 @@ td.c.custom-color{color:#fff}
 </div>
 </div>
 </div>
-
+ 
 <div id="tab-view3d" class="tab-content">
 <main>
 <section id="viewer3d">
@@ -316,7 +316,7 @@ td.c.custom-color{color:#fff}
 <button onclick="setView('side')">Side</button>
 <button id="resetView">Reset</button>
 </div>
-
+ 
 <div id="sidebar" style="flex:1;">
 <h3>3D Network</h3>
 <div class="result-section"><h4>Nodes in 3D</h4><div id="node3dResults"></div></div>
@@ -333,17 +333,17 @@ td.c.custom-color{color:#fff}
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
 <span style="width:14px;color:#e94560;font-weight:700;">X</span>
 <input type="range" id="edX" min="-3" max="3" step="0.01" oninput="nodeEditLive('x',this.value)" style="flex:1;">
-<input type="number" id="edXn" step="0.01" onchange="nodeEditLive('x',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
+<input type="text" inputmode="decimal" autocomplete="off" id="edXn" step="0.01" onchange="nodeEditLive('x',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
 </div>
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
 <span style="width:14px;color:#4caf50;font-weight:700;">Y</span>
 <input type="range" id="edY" min="-2" max="2" step="0.01" oninput="nodeEditLive('y',this.value)" style="flex:1;">
-<input type="number" id="edYn" step="0.01" onchange="nodeEditLive('y',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
+<input type="text" inputmode="decimal" autocomplete="off" id="edYn" step="0.01" onchange="nodeEditLive('y',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
 </div>
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
 <span style="width:14px;color:#6fc3f7;font-weight:700;">Z</span>
 <input type="range" id="edZ" min="-3" max="3" step="0.01" oninput="nodeEditLive('z',this.value)" style="flex:1;">
-<input type="number" id="edZn" step="0.01" onchange="nodeEditLive('z',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
+<input type="text" inputmode="decimal" autocomplete="off" id="edZn" step="0.01" onchange="nodeEditLive('z',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
 </div>
 <button onclick="exportNodePositions()" style="width:100%;padding:6px;background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:4px;cursor:pointer;font-size:12px;">💾 Export a320_network.json</button>
 </div>
@@ -353,30 +353,30 @@ td.c.custom-color{color:#fff}
 </section>
 </main>
 </div>
-
+ 
 <div id="tab-iso" class="tab-content">
 <div style="flex:1;padding:18px;overflow:auto;">
 <h2 style="color:#e94560;">ISO 8575 – Pipe sizing, wall thickness and mass</h2>
 <div id="isoSourceNote" style="background:#1a1a2e;border-left:3px solid #ffdd44;border-radius:4px;padding:8px 12px;margin:8px 0 6px;color:#c8d2e0;font-size:12px;line-height:1.5;max-width:1100px;"><b style="color:#ffdd44;">Source and copyright note.</b> All tube outside diameters, wall thicknesses, materials and pressure/temperature classes used on this page are cited from <b>ISO 8575:2016(E)</b>, <i>Aerospace — Fluid systems — Hydraulic system tubing</i>, Tables 2 and 3 (© ISO 2016; also published as DIN ISO 8575). They are reproduced in excerpts for reference and academic, non-commercial use only. Copyright remains with ISO. For authoritative values, always consult the official standard, available from ISO (iso.org) or DIN Media. The velocity limits and the actuator power criterion follow the course material (Berens, Hydraulic Systems Exercise); material densities are not part of the standard.</div>
 <p style="color:#888;font-size:12px;margin-top:4px;">Workflow (Berens, Hydraulic Systems Exercise): 1) Solve → 2) check flow velocities against the limits → 3) check actuator power ≥ 80 % of rating → 4) pick the standard tube (ISO 8575:2016 Tables 2/3) and verify wall thickness with Barlow → 5) sum up the mass. LP return lines must never be smaller than the HP supply lines.</p>
-
+ 
 <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;align-items:flex-end;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
 <div><div style="color:#888;font-size:11px;margin-bottom:4px;">Pressure lines (HP)</div><select id="isoHP" onchange="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;min-width:250px;"></select></div>
 <div><div style="color:#888;font-size:11px;margin-bottom:4px;">Suction / return lines (LP)</div><select id="isoLP" onchange="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;min-width:250px;"></select></div>
-<div><div style="color:#888;font-size:11px;margin-bottom:4px;">Fluid ρ kg/m³</div><input id="isoRho" type="number" value="1008" step="1" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:80px;"></div>
-<div><div style="color:#888;font-size:11px;margin-bottom:4px;">HP design p bar</div><input id="isoPdes" type="number" value="206" step="1" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:80px;"></div>
-<div><div style="color:#888;font-size:11px;margin-bottom:4px;">LP design p bar</div><input id="isoPdesLP" type="number" value="3.5" step="0.5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:80px;"></div>
-<div><div style="color:#888;font-size:11px;margin-bottom:4px;">Safety factor S</div><input id="isoSF" type="number" value="1.5" step="0.1" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
+<div><div style="color:#888;font-size:11px;margin-bottom:4px;">Fluid ρ kg/m³</div><input id="isoRho" type="text" inputmode="decimal" autocomplete="off" value="1008" step="1" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:80px;"></div>
+<div><div style="color:#888;font-size:11px;margin-bottom:4px;">HP design p bar</div><input id="isoPdes" type="text" inputmode="decimal" autocomplete="off" value="206" step="1" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:80px;"></div>
+<div><div style="color:#888;font-size:11px;margin-bottom:4px;">LP design p bar</div><input id="isoPdesLP" type="text" inputmode="decimal" autocomplete="off" value="3.5" step="0.5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:80px;"></div>
+<div><div style="color:#888;font-size:11px;margin-bottom:4px;">Safety factor S</div><input id="isoSF" type="text" inputmode="decimal" autocomplete="off" value="1.5" step="0.1" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
 <div style="width:1px;height:38px;background:#2a2a4a;"></div>
-<div><div style="color:#888;font-size:11px;margin-bottom:4px;">U max HP m/s</div><input id="isoUmaxHP" type="number" value="9" step="0.5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
-<div><div style="color:#888;font-size:11px;margin-bottom:4px;">U max return</div><input id="isoUmaxLP" type="number" value="6" step="0.5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
-<div><div style="color:#888;font-size:11px;margin-bottom:4px;">U max suction</div><input id="isoUmaxS" type="number" value="3" step="0.5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
-<div><div style="color:#888;font-size:11px;margin-bottom:4px;">Min. power %</div><input id="isoPmin" type="number" value="80" step="5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
+<div><div style="color:#888;font-size:11px;margin-bottom:4px;">U max HP m/s</div><input id="isoUmaxHP" type="text" inputmode="decimal" autocomplete="off" value="9" step="0.5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
+<div><div style="color:#888;font-size:11px;margin-bottom:4px;">U max return</div><input id="isoUmaxLP" type="text" inputmode="decimal" autocomplete="off" value="6" step="0.5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
+<div><div style="color:#888;font-size:11px;margin-bottom:4px;">U max suction</div><input id="isoUmaxS" type="text" inputmode="decimal" autocomplete="off" value="3" step="0.5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
+<div><div style="color:#888;font-size:11px;margin-bottom:4px;">Min. power %</div><input id="isoPmin" type="text" inputmode="decimal" autocomplete="off" value="80" step="5" oninput="isoUpdate()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:5px 8px;font-size:12px;width:70px;"></div>
 <div style="display:flex;gap:6px;"><button onclick="isoLimits('std')" style="background:#2a2a4a;border:none;color:#fff;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:11px;">a) Std. hydraulic</button>
 <button onclick="isoLimits('aero')" style="background:#2a2a4a;border:none;color:#fff;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:11px;">b) Aeronautical</button></div>
 </div>
 <div id="isoSummary" style="margin-top:12px;display:none;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:bold;"></div>
-
+ 
 <div style="margin-top:16px;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;font-size:14px;">Pipes – actual state, required size and recommended standard tube</h3>
 <div id="isoHint" style="color:#888;font-size:12px;margin-top:6px;">Press Solve first, then the pipe list appears here.</div>
@@ -390,7 +390,7 @@ td.c.custom-color{color:#fff}
 <th style="padding:5px 6px;">Tube kg</th><th style="padding:5px 6px;">Fluid kg</th></tr></thead>
 <tbody id="isoBody"></tbody><tfoot id="isoFoot"></tfoot></table></div>
 </div>
-
+ 
 <div style="margin-top:16px;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;font-size:14px;">Consumer power check (actuators / motors)</h3>
 <div style="color:#888;font-size:12px;margin-top:6px;">P<sub>actual</sub> = Δp·|Q| from the solver. Too small a supply/return line raises the line losses, lowers Δp<sub>tot</sub> at the actuator and the power drops below the required minimum. Rated power from the exercise; editable and stored locally.</div>
@@ -399,15 +399,15 @@ td.c.custom-color{color:#fff}
 <tbody id="isoConsBody"></tbody></table></div>
 <div id="isoConsHint" style="color:#888;font-size:12px;margin-top:6px;"></div>
 </div>
-
+ 
 <div style="margin-top:16px;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;font-size:14px;">Mass summary by line type (initial vs recommended)</h3>
 <div style="overflow:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;font-family:Consolas,monospace;">
 <thead><tr style="background:#0f3460;color:#fff;"><th style="padding:5px 6px;text-align:left;">Line type</th><th style="padding:5px 6px;">Material</th><th style="padding:5px 6px;">Σ L m</th><th style="padding:5px 6px;">Tube kg (now)</th><th style="padding:5px 6px;">Fluid kg (now)</th><th style="padding:5px 6px;">Tube kg (rec.)</th><th style="padding:5px 6px;">Fluid kg (rec.)</th><th style="padding:5px 6px;">Δ tube kg</th></tr></thead>
 <tbody id="isoMassBody"></tbody></table></div>
 </div>
-
-
+ 
+ 
 <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;">
 <div style="flex:1;min-width:380px;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;font-size:14px;">Design limits – flow velocity (GS-Hydro / aero)</h3>
@@ -438,12 +438,12 @@ td.c.custom-color{color:#fff}
 </div>
 </div>
 </div>
-
+ 
 <div id="tab-schematic" class="tab-content">
 <div style="flex:1;padding:18px;overflow:auto;">
 <h2 style="color:#e94560;">Schematic Parking</h2>
 <p style="color:#888;font-size:12px;margin-top:4px;">Store network variants and load them back into the Comp grid. Useful for parameter studies and for keeping a reference case.</p>
-
+ 
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
 <div><div style="color:#888;font-size:11px;margin-bottom:4px;">Variant name</div>
 <input id="spName" type="text" placeholder="e.g. Baseline 28.2 mm" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:4px;padding:6px 9px;font-size:12px;width:230px;"></div>
@@ -454,9 +454,9 @@ td.c.custom-color{color:#fff}
 <input type="file" id="spFile" accept=".json" style="display:none" onchange="spImport(event)">
 <button onclick="spLoadExcelReference()" title="Exact schematic from hydraulic_networks_v1_4.xlsm (regression test)" style="padding:7px 14px;background:#1f3a1f;color:#9fe79f;border:1px solid #2f6a2f;border-radius:4px;cursor:pointer;font-size:12px;">Load Excel reference v1.4</button>
 </div>
-
+ 
 <div id="spMsg" style="margin-top:10px;font-size:12px;"></div>
-
+ 
 <div style="margin-top:14px;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;font-size:14px;">Parked variants</h3>
 <div style="overflow:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:12px;">
@@ -466,15 +466,15 @@ td.c.custom-color{color:#fff}
 <th style="padding:6px 8px;">Actions</th></tr></thead>
 <tbody id="spBody"></tbody></table></div>
 </div>
-
+ 
 </div>
 </div>
-
+ 
 <div id="tab-qr" class="tab-content">
 <div style="flex:1;padding:20px;overflow:auto;">
 <h2 style="color:#e94560;">QRUnivComp – Universal Component</h2>
 <div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:15px;">
-
+ 
 <div style="flex:1;min-width:340px;background:#0f0f1f;padding:15px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;">Component Type</h3>
 <div id="qr-radios" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;"></div>
@@ -490,22 +490,23 @@ td.c.custom-color{color:#fff}
 <tbody id="qr-points"></tbody>
 </table>
 </div>
-
+ 
 <div style="flex:1;min-width:380px;display:flex;flex-direction:column;gap:20px;">
 <div style="background:#0f0f1f;padding:15px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;">Q – ΔP Characteristic</h3>
-<canvas id="qr-canvas" width="460" height="340" style="width:100%;background:#0a0a1a;border-radius:4px;margin-top:8px;"></canvas>
+<canvas id="qr-canvas" width="560" height="420" style="width:100%;background:#0a0a1a;border-radius:4px;margin-top:8px;"></canvas>
+<div id="qr-chart-note" style="font-size:11.5px;line-height:1.5;color:#555;margin-top:8px;"></div>
 </div>
 <div style="background:#0f0f1f;padding:15px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;">Equivalent Circuit</h3>
 <svg id="qr-circuit" viewBox="0 0 320 200" style="width:100%;max-width:320px;margin-top:8px;"></svg>
 </div>
 </div>
-
+ 
 </div>
 </div>
 </div>
-
+ 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
@@ -521,7 +522,7 @@ const qrPresets = {
     Upr: {label:'Upr (Press.Reg)', suffix:'05',   DPoc:2,    rd:0.01, D:19.6, dir:'<', lock:['Qsc']},
     Ucv: {label:'Ucv (Check V.)',  suffix:'05',   DPoc:0.1,  rd:0.01, D:19.6, dir:'^', lock:['Qsc']},
     P:   {label:'P (Pos.Displ.)',  suffix:'_6',   DPoc:-100, rd:100,  D:19.6, dir:'v', lock:['rd']},
-    RL:  {label:'RL (Lin.Resist)', suffix:'7lin', DPoc:0.02, rd:2,    D:19.6, dir:'>', lock:['rd']},
+    RL:  {label:'RL (Lin.Resist)', suffix:'7lin', DPoc:0,    rd:2,    D:19.6, dir:'>', lock:['DPoc','Qsc']},
     Upt: {label:'Upt (PTU)',       etaVa:0.96, etaHa:0.92, R0:5, Da:28.2, etaVb:0.95, etaHb:0.92, ratio:0.95, Db:28.2, dir:'v', dirB:'>', special:'ptu'},
     Upm: {label:'Upm (Reg.Pump)',  Pset:206, Qmax:8.4, D:19.6, dir:'^', special:'upm'}
 };
@@ -542,77 +543,315 @@ function qrSelect(){
     const t=qrGetType(), pr=qrPresets[t];
     const tbody=document.getElementById('qr-params');
     const dirSel=`<select id="qr_dir" onchange="qrLive()" style="background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 6px;font-size:12px;width:50px;"><option value="^">^</option><option value=">">&gt;</option><option value="v">v</option><option value="<">&lt;</option></select>`;
+    const diag=' <span style="font-size:10px;color:#888;">(diagram only)</span>';
     let rows;
     if(pr.special==='ptu'){
         const dirSelB=dirSel.replace('id="qr_dir"','id="qr_dirB"');
         rows=[['<b style="color:#ff8844">Motor (a)</b>','',''],['η<sub>v,a</sub> volumetric',qrInput('etaVa',pr.etaVa,'',false),'-'],['η<sub>hm,a</sub> hydro-mech.',qrInput('etaHa',pr.etaHa,'',false),'-'],['R<sub>0</sub> breakaway/idle',qrInput('R0',pr.R0,'',false),'bar/(m³/h)'],['Diameter',qrInput('Da',pr.Da,'',false),'mm'],['Direction',dirSel,'-'],
-              ['<b style="color:#ff8844">Pump (b)</b>','',''],['η<sub>v,b</sub> volumetric',qrInput('etaVb',pr.etaVb,'',false),'-'],['η<sub>hm,b</sub> hydro-mech.',qrInput('etaHb',pr.etaHb,'',false),'-'],['V<sub>b</sub>/V<sub>a</sub> displacement ratio',qrInput('ratio',pr.ratio,'',false),'-'],['Diameter',qrInput('Db',pr.Db,'',false),'mm'],['Direction',dirSelB,'-']];
+              ['<b style="color:#ff8844">Pump (b)</b>','',''],['η<sub>v,b</sub> volumetric',qrInput('etaVb',pr.etaVb,'',false),'-'],['η<sub>hm,b</sub> hydro-mech.',qrInput('etaHb',pr.etaHb,'',false),'-'],['V<sub>b</sub>/V<sub>a</sub> displacement ratio',qrInput('ratio',pr.ratio,'',false),'-'],['Diameter',qrInput('Db',pr.Db,'',false),'mm'],['Direction',dirSelB,'-'],
+              ['<b style="color:#ff8844">Operating point</b>'+diag,'',''],['ΔP<sub>a</sub> motor',qrInput('opDPa','','',false),'bar'],['Q<sub>a</sub> motor',qrInput('opQa','','',false),'m³/h']];
     } else if(pr.special==='upm'){
-        rows=[['Pset',qrInput('Pset',pr.Pset,'',false),'bar'],['Qmax',qrInput('Qmax',pr.Qmax,'',false),'m³/h'],['Diameter',qrInput('D',pr.D,'',false),'mm'],['Direction',dirSel,'-']];
+        rows=[['Pset',qrInput('Pset',pr.Pset,'',false),'bar'],['Qmax',qrInput('Qmax',pr.Qmax,'',false),'m³/h'],['Diameter',qrInput('D',pr.D,'',false),'mm'],['Direction',dirSel,'-'],
+              ['Regulation band ΔP<sub>reg</sub>'+diag,qrInput('band',10,'',false),'bar'],['η<sub>v</sub> at P<sub>set</sub>'+diag,qrInput('etaV',0.95,'',false),'-']];
     } else {
         const Qsc=-pr.DPoc/pr.rd;
         rows=[
             ['Suffix',qrInput('suffix',pr.suffix,'',false),'-'],
-            ['ΔPoc',qrInput('DPoc',pr.DPoc,'',false),'bar'],
+            ['ΔPoc',qrInput('DPoc',pr.DPoc,'',pr.lock.includes('DPoc')),'bar'],
             ['Qsc',qrInput('Qsc',Qsc,'',pr.lock.includes('Qsc')),'m³/h'],
             ['rd = ∂ΔP/∂Q',qrInput('rd',pr.rd,'',pr.lock.includes('rd')),'bar/(m³/h)'],
             ['Diameter',qrInput('D',pr.D,'',false),'mm'],
             ['Direction',dirSel,'-']
         ];
+        if(['U','Ucp','Ucv','Upr'].includes(t))rows.push(['Q<sub>0</sub> operating point'+diag,qrInput('Q0','','',false),'m³/h']);
     }
     tbody.innerHTML=rows.map(r=>`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;">${r[0]}</td><td style="text-align:right;padding:4px;">${r[1]}</td><td style="padding:4px;color:#888;">${r[2]}</td></tr>`).join('');
     const ds=document.getElementById('qr_dir');if(ds)ds.value=pr.dir;
     const dsb=document.getElementById('qr_dirB');if(dsb)dsb.value=pr.dirB||'<';
     qrLive();
 }
-function qrNum(id,def){const el=document.getElementById("qr_"+id);if(!el)return def;const v=parseFloat(String(el.value).replace(",","."));return Number.isFinite(v)?v:def}
-function qrStr(id,def){const el=document.getElementById('qr_'+id);return el?el.value:def}
+function qrResComp(name){if(!loadedResults||!Array.isArray(loadedResults.components))return null;const n=String(name).trim().toUpperCase();return loadedResults.components.find(c=>String(c.name).trim().toUpperCase()===n)||null;}
+function qrResNodeP(id){if(!loadedResults||!Array.isArray(loadedResults.nodes))return NaN;const n=loadedResults.nodes.find(x=>String(x.id).trim()===String(id).trim());return n?n.ptot:NaN;}
+function qrAuto(id,v,d){const el=document.getElementById('qr_'+id);if(el)el.placeholder='auto '+(+Number(v).toPrecision(d||4));}
+function qrBisect(g,lo,hi,n){let glo=g(lo);for(let i=0;i<(n||100);i++){const m=(lo+hi)/2,gm=g(m);if((gm<0)===(glo<0)){lo=m;glo=gm;}else hi=m;}return (lo+hi)/2;}
+function qrReal(t,DPoc,rd,Q0,Qr){
+    if(t==='U'){
+        if(!(rd>0)||!Q0)return null;
+        const k=rd/(2*Math.abs(Q0)),a=DPoc+k*Q0*Math.abs(Q0);
+        return {kind:'fn',f:q=>a+k*q*Math.abs(q),dfdq:q=>2*k*Math.abs(q),q0:-1.12*Qr,q1:1.12*Qr,
+            name:'Real: valve / servo-actuator (orifice law)',
+            rows:[['Real curve: Δp = Δp<sub>L</sub> + k·Q·|Q|',''],['load pressure Δp<sub>L</sub>',a,'bar'],['orifice coefficient k',k,'bar/(m³/h)²']],
+            note:'<b>Real curve:</b> valves and servo-valve controlled actuators follow the orifice law Q = C<sub>d</sub>·A·√(2Δp/ρ), so Δp grows with Q² (Moog: Q = Q<sub>N</sub>·√(Δp/Δp<sub>N</sub>)). <b>Solver:</b> uses the tangent of this curve at Q<sub>0</sub> – that is what r<sub>d</sub> = ∂ΔP/∂Q means. Near Q<sub>0</sub> both agree; far away the straight line over- or underestimates Δp.'};
+    }
+    if(t==='Ucp'){
+        if(!(rd>0)||!(DPoc<0)||!(Q0>0))return null;
+        const A=rd/(2*Q0),H0=-DPoc-A*Q0*Q0;if(!(H0>0))return null;
+        const qro=Math.sqrt(H0/A);
+        return {kind:'fn',f:q=>-H0+A*q*q,dfdq:q=>2*A*q,q0:0,q1:1.12*Qr,H0,qro,
+            name:'Real: centrifugal pump H = H₀ − A·Q²',
+            rows:[['Real curve: Δp<sub>pump</sub> = H<sub>0</sub> − A·Q²',''],['shut-off pressure H<sub>0</sub>',H0,'bar'],['run-out flow (H = 0)',qro,'m³/h'],['curve coefficient A',A,'bar/(m³/h)²']],
+            note:'<b>Real curve:</b> measured centrifugal-pump curves fall with flow and are fitted with a parabola H = H<sub>0</sub> − A·Q² (shut-off head at Q = 0, falling to run-out). ΔP = P<sub>1</sub> − P<sub>2</sub> is negative because the pump raises the pressure. <b>Solver:</b> tangent at Q<sub>0</sub>; its ΔP<sub>oc</sub> lies above the real shut-off head because the real curve bends away from the tangent.'};
+    }
+    if(t==='Ucv'||t==='Upr'){
+        if(!(rd>0)||!(DPoc>0)||!(Q0>0))return null;
+        const u=rd*Q0,s=DPoc+u;if(!(2*s>3*u))return null;
+        const p=s*(2*s-3*u)/(2*s-u);if(!(p>0&&p<s))return null;
+        const K=Q0/((s-p)*Math.sqrt(s/p));
+        const Qf=Math.max(1.4*Q0,0.8*Qr);
+        let hi=Math.max(1,10*s);while(K*hi*Math.sqrt((p+hi)/p)<Qf)hi*=2;
+        const preg=qrBisect(r=>K*r*Math.sqrt((p+r)/p)-Qf,0,hi);
+        const r0=(s-p)/preg,w=Math.min(0.25,Math.max(0.01,0.8*(1-r0)));
+        const phi=r=>r<=1-w?r:(r>=1+w?1:r-(r-(1-w))*(r-(1-w))/(4*w));
+        const Qof=dp=>dp<=p?0:K*preg*phi((dp-p)/preg)*Math.sqrt(dp/p);
+        const dpFull=p+preg*(1+w),QfA=Qof(dpFull);
+        const cv=t==='Ucv';
+        return {kind:'qofdp',Qof,pcr:p,preg:preg*(1+w),Qf:QfA,
+            name:cv?'Real: spring-loaded check valve':'Real: spring-loaded relief / regulating valve',
+            rows:[['Real curve: closed below p<sub>cr</sub>, opening ∝ (Δp − p<sub>cr</sub>), then fully open',''],['real cracking pressure p<sub>cr</sub>',p,'bar'],['fully open at Δp',dpFull,'bar'],['fully open at Q',QfA,'m³/h']],
+            note:'<b>Real curve:</b> '+(cv?'a poppet check valve':'a spring-loaded relief / regulating valve')+' stays closed below the cracking pressure p<sub>cr</sub>; above it the opening area grows linearly with Δp − p<sub>cr</sub> (pressure override) until the poppet is fully open; from there it is a fixed orifice with Δp ∝ Q² (MathWorks Check Valve / Pressure Relief Valve model, flow Q = C<sub>d</sub>·A·√(2Δp/ρ)). <b>Solver:</b> tangent at Q<sub>0</sub>.'+(cv?' Below ΔP<sub>oc</sub> the solver closes the valve.':' The linear Upr has no closing logic – for Δp below ΔP<sub>oc</sub> it lets flow run backwards, which a real valve does not; use Ucv where that matters.')};
+    }
+    return null;
+}
+function qrReD(Q,Dmm){const rho=decNum(document.getElementById('pRho')?.value)||1059.6,mu=decNum(document.getElementById('pMue')?.value)||0.343771;return 4*rho*Math.abs(Q)/3600/(Math.PI*mu*Dmm/1000);}
 function qrLive(){
     const t=qrGetType(), pr=qrPresets[t];
     const dir=qrStr('dir',pr.dir), D=qrNum('D',pr.D);
+    const note=document.getElementById('qr-chart-note');
+    const f4=v=>Math.abs(v)>=1000?v.toFixed(0):Math.abs(v)>=1?v.toFixed(3):v.toPrecision(4);
+    const trow=(c,a,b,u)=>`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;color:#b5520b;">${c}</td><td style="padding:4px;" colspan="2">${a}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${b===''?'':f4(b)+' '+(u||'')}</td></tr>`;
     if(pr.special==='ptu'){
         const eVa=qrNum('etaVa',pr.etaVa),eHa=qrNum('etaHa',pr.etaHa),R0=qrNum('R0',pr.R0),Da=qrNum('Da',pr.Da);
         const eVb=qrNum('etaVb',pr.etaVb),eHb=qrNum('etaHb',pr.etaHb),ratio=qrNum('ratio',pr.ratio),Db=qrNum('Db',pr.Db),dirB=qrStr('dirB',pr.dirB||'<');
         const etaTot=eVa*eHa*eVb*eHb, qRatio=ratio*eVa*eVb, pGain=eHa*eHb/ratio;
         qrSetSyntax([`Upt1a ${eVa} ${eHa} ${R0} ${Da} ${dir}`,`Upt1b ${eVb} ${eHb} ${ratio} ${Db} ${dirB}`]);
+        const ra=qrResComp('Upt1a'),fromRes=!!(ra&&Math.abs(ra.q)>1e-9);
+        const autoDPa=fromRes?Math.abs(ra.dp):200,autoQa=fromRes?Math.abs(ra.q):2;
+        qrAuto('opDPa',autoDPa);qrAuto('opQa',autoQa);
+        const DPa=qrNum('opDPa',NaN)>0?qrNum('opDPa',NaN):autoDPa, Qa0=qrNum('opQa',NaN)>0?qrNum('opQa',NaN):autoQa;
+        const R=qrDrawPtuChart({etaTot,R0,pGain,qRatio,ratio,eVa,eVb,DPa,Qa0});
         const row=(a,b,c)=>`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;" colspan="2">${a}</td><td style="text-align:right;padding:4px;color:#ffdd44;" colspan="2">${b} ${c||''}</td></tr>`;
-        document.getElementById('qr-points').innerHTML=row('Overall efficiency η = η<sub>v,a</sub>η<sub>hm,a</sub>η<sub>v,b</sub>η<sub>hm,b</sub>',etaTot.toFixed(3))+row('Flow ratio Q<sub>b</sub>/Q<sub>a</sub> = (V<sub>b</sub>/V<sub>a</sub>)·η<sub>v,a</sub>·η<sub>v,b</sub>',qRatio.toFixed(3))+row('Pressure ratio ΔP<sub>b</sub>/ΔP<sub>a,eff</sub> = η<sub>hm,a</sub>η<sub>hm,b</sub>/(V<sub>b</sub>/V<sub>a</sub>)',pGain.toFixed(3))+row('Example: ΔP<sub>a</sub>=200 bar, Q<sub>a</sub>=2 m³/h → ΔP<sub>b</sub>',(pGain*(200-R0*2)).toFixed(1),'bar');
-        qrDrawPtuChart(etaTot,R0,pGain,qRatio);qrDrawCircuit(t,{eta:etaTot,Rd:R0});return;
+        document.getElementById('qr-points').innerHTML=row('Overall efficiency η = η<sub>v,a</sub>η<sub>hm,a</sub>η<sub>v,b</sub>η<sub>hm,b</sub>',etaTot.toFixed(3))+row('Flow ratio Q<sub>b</sub>/Q<sub>a</sub> = (V<sub>b</sub>/V<sub>a</sub>)·η<sub>v,a</sub>·η<sub>v,b</sub>',qRatio.toFixed(3))+row('Pressure ratio ΔP<sub>b</sub>/ΔP<sub>a,eff</sub> = η<sub>hm,a</sub>η<sub>hm,b</sub>/(V<sub>b</sub>/V<sub>a</sub>)',pGain.toFixed(3))
+            +row('Operating point '+(fromRes?'(last solve)':'(example)')+': ΔP<sub>a</sub> = '+DPa.toFixed(2)+' bar, Q<sub>a</sub> = '+Qa0.toFixed(3)+' m³/h → Q<sub>b</sub> = '+R.Qb0.toFixed(3)+' m³/h, ΔP<sub>b</sub>',R.DPb0.toFixed(2),'bar')
+            +row('Real-curve model: constant (breakaway) torque loss Δp<sub>C</sub>',R.dpC.toFixed(2),'bar')+row('Real-curve model: speed² loss coefficient c<sub>2</sub>',R.c2.toFixed(3),'bar/(m³/h)²')+row('Real-curve model: pump leakage C<sub>L</sub> (∝ Δp)',R.CL.toPrecision(3),'(m³/h)/bar');
+        if(note)note.innerHTML='<b>Solver:</b> ΔP<sub>b</sub>·Q<sub>b</sub> = η·(ΔP<sub>a</sub> − R<sub>0</sub>·Q<sub>a</sub>)·Q<sub>a</sub> and Q<sub>b</sub> = 0.866·Q<sub>a</sub> – constant efficiencies give a straight line. <b>Real curve:</b> hydraulic motors and pumps have a constant (breakaway) friction torque, a speed-dependent torque loss and a leakage that grows with Δp (NASA CR-165246 loss model: ΔT = D(C<sub>PTL</sub> + C<sub>DF</sub>·p + C<sub>VF</sub>·ω + C<sub>TFR</sub>·ω²), Δq ∝ Δp). The losses are fitted so both curves touch at the operating point; away from it the real PTU delivers less. The real A320 PTU only starts when the two systems differ by about 500 psi (34 bar).';
+        qrDrawCircuit(t,{eta:etaTot,Rd:R0,qRatio});return;
     }
     if(pr.special==='upm'){
-        const Pset=qrNum('Pset',pr.Pset), Qmax=qrNum('Qmax',pr.Qmax);
+        const Pset=qrNum('Pset',pr.Pset), Qmax=qrNum('Qmax',pr.Qmax), band=Math.min(Math.max(qrNum('band',10),0.01),0.9*Pset), etaV=Math.min(Math.max(qrNum('etaV',0.95),0.5),1);
         qrSetSyntax([`Upm1 ${Pset} ${Qmax} ${D} ${dir}`]);
-        document.getElementById('qr-points').innerHTML=[['1','Pset (regulated)',Qmax,Pset],['2','max load',0,Pset],['3','no load',Qmax,0]].map(r=>`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;">${r[0]}</td><td style="padding:4px;">${r[1]}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${r[2]}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${r[3]}</td></tr>`).join('');
-        qrDrawUpmChart(Pset,Qmax);qrDrawCircuit(t,{Pset,Qmax});return;
+        const rc=qrResComp('Upm1');let op=null;
+        if(rc){const P=Math.max(qrResNodeP(rc.n1),qrResNodeP(rc.n2));if(Number.isFinite(P))op={Q:Math.abs(rc.q),P};}
+        const R=qrDrawUpmChart(Pset,Qmax,band,etaV,op);
+        const r4=r=>`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;">${r[0]}</td><td style="padding:4px;">${r[1]}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${r[2]===''?'':(+Number(r[2]).toFixed(3))}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${r[3]===''?'':(+Number(r[3]).toFixed(2))}</td></tr>`;
+        let rows=[['1','solver knee: full displacement Q<sub>max</sub> at P<sub>set</sub>',Qmax,Pset],['2','solver dead-head: Q = 0 at P<sub>set</sub>',0,Pset],['3','solver flow limit: Q = Q<sub>max</sub> below P<sub>set</sub>',Qmax,0],
+                  ['R','real: flow at P = 0 (theoretical n·V)',R.Qth,0],['R','real: compensator cut-in (full stroke ends)',Qmax,Pset-band],['R','real: dead-head (zero flow)',0,Pset]];
+        if(op)rows.push(['●','network operating point (last solve)',op.Q,op.P],['●','real pump at the same flow',op.Q,R.Pop]);
+        document.getElementById('qr-points').innerHTML=rows.map(r4).join('');
+        if(note)note.innerHTML='<b>Solver:</b> ideal pressure compensator – exactly P<sub>set</sub> for every Q below Q<sub>max</sub>, exactly Q<sub>max</sub> below P<sub>set</sub> (sharp corner). <b>Real curve:</b> below the cut-in pressure the pump runs at full stroke and the delivery droops slightly with pressure because of laminar leakage (∝ Δp); inside the regulation band ΔP<sub>reg</sub> the compensator reduces displacement roughly linearly to zero at dead-head; the knee is rounded (MathWorks variable-displacement pressure-compensated pump: setting pressure + regulation range; Power &amp; Motion: D = D<sub>max</sub> + γ·(P − P<sub>crack</sub>)). Industrial pumps need about 10 bar (150 psi) to reach full stroke, used here as default.'+(op?' At the network flow the real pump would settle at ≈ '+R.Pop.toFixed(1)+' bar instead of '+op.P.toFixed(1)+' bar.':'');
+        qrDrawCircuit(t,{Pset,Qmax});return;
     }
     const suffix=qrStr('suffix',pr.suffix);
-    const DPoc=qrNum('DPoc',pr.DPoc);
+    const DPoc=pr.lock.includes('DPoc')?pr.DPoc:qrNum('DPoc',pr.DPoc);
     let rd, Qsc;
     if(pr.lock.includes('rd')){ Qsc=qrNum('Qsc',-pr.DPoc/pr.rd); rd=Qsc!==0?-DPoc/Qsc:0.001; const e=document.getElementById('qr_rd'); if(e)e.value=rd.toFixed(4).replace(/\.?0+$/,''); }
     else { rd=qrNum('rd',pr.rd)||0.001; Qsc=-DPoc/rd; const e=document.getElementById('qr_Qsc'); if(e)e.value=Qsc.toFixed(4).replace(/\.?0+$/,''); }
-    const name=(t==='P'?'U':t)+suffix;
-    qrSetSyntax([`${name} ${DPoc} ${Qsc.toFixed(2).replace(/\.?0+$/,'')} ${D} ${dir}`]);
+    const token=qrToken(t,suffix,DPoc,Qsc,rd,D,dir);
+    qrSetSyntax([token]);
     const isUcv=t==='Ucv';
-    const Qr=Math.min(20,Math.max(0.05,2.5*Math.abs(Qsc)||1));
+    const isRL=t==='RL';
+    let Qr=Math.min(20,Math.max(0.05,2.5*Math.abs(Qsc)||1));
+    let real=null,op=null,Q0=NaN;
+    if(['U','Ucp','Ucv','Upr'].includes(t)){
+        const rc=qrResComp(token.split(' ')[0]);
+        const same=(a,b)=>Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(a),Math.abs(b));
+        const fromRes=!!(rc&&Math.abs(rc.q)>1e-9&&same(rc.dpoc,DPoc)&&same(rc.rd,rd));
+        if(t==='Ucp')Qr=Math.max(0.05,1.3*Math.abs(Qsc)||1);
+        let auto=fromRes?rc.q:(t==='Ucp'?0.6*Math.abs(Qsc):0.5*Qr);
+        qrAuto('Q0',auto);
+        const typed=qrNum('Q0',NaN);
+        const isTyped=Number.isFinite(typed)&&typed!==0;
+        Q0=isTyped?typed:auto;
+        if(Math.abs(Q0)*1.25>Qr)Qr=Math.min(1e4,Math.abs(Q0)*1.25);
+        real=qrReal(t,DPoc,rd,Q0,Qr);
+        op={Q:Q0,DP:DPoc+rd*Q0,src:isTyped?'typed':(fromRes?'last solve':'default')};
+    }
     const f=q=>DPoc+rd*q;
     let pts;
     if(isUcv){
         pts=[{label:'closed: reverse Δp, no flow',Q:0,DP:-Math.max(1,2*Math.abs(DPoc))},{label:'cracking pressure ΔP<sub>oc</sub> (opens)',Q:0,DP:DPoc},{label:'open: flow end of range',Q:Qr,DP:f(Qr)}];
     } else {
-        pts=[{label:'range end (reverse flow)',Q:-Qr,DP:f(-Qr)},{label:'open circuit: Q = 0 → ΔP = ΔP<sub>oc</sub>',Q:0,DP:DPoc},{label:'short circuit: ΔP = 0 → Q = Q<sub>sc</sub>',Q:Qsc,DP:0},{label:'range end (forward flow)',Q:Qr,DP:f(Qr)}];
+        pts=isRL?[{label:'reverse flow',Q:-Qr,DP:f(-Qr)},{label:'no flow: Q = 0 → ΔP = 0 (Δp = R·Q)',Q:0,DP:0},{label:'forward flow',Q:Qr,DP:f(Qr)}]:[{label:'range end (reverse flow)',Q:-Qr,DP:f(-Qr)},{label:'open circuit: Q = 0 → ΔP = ΔP<sub>oc</sub>',Q:0,DP:DPoc},{label:'short circuit: ΔP = 0 → Q = Q<sub>sc</sub>',Q:Qsc,DP:0},{label:'range end (forward flow)',Q:Qr,DP:f(Qr)}].filter(p=>Math.abs(p.Q)<=Qr*1.0001&&(t!=='Ucp'||p.Q>=-0.12*Qr));
     }
     const fq=v=>Math.abs(v)<0.1&&v!==0?v.toFixed(4):v.toFixed(3);
     const fp=v=>Math.abs(v)<1&&v!==0?v.toFixed(4):v.toFixed(2);
-    document.getElementById('qr-points').innerHTML=pts.map((p,i)=>`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;">${i+1}</td><td style="padding:4px;">${p.label}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fq(p.Q)}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fp(p.DP)}</td></tr>`).join('')+`<tr><td colspan="4" style="padding:6px 4px;font-size:11px;color:#888;">Law used by the solver: ΔP = ΔP<sub>oc</sub> + r<sub>d</sub>·Q, with r<sub>d</sub> = −ΔP<sub>oc</sub>/Q<sub>sc</sub>. ΔP = P<sub>node 1</sub> − P<sub>node 2</sub>, Q positive in the arrow direction.${isUcv?' Check valve: no flow while ΔP &lt; ΔP<sub>oc</sub>.':''}</td></tr>`;
-    qrDrawChart(pts,DPoc,rd,isUcv,Qr,Qsc);
-
-    qrDrawCircuit(t,{});
+    let html=pts.map((p,i)=>`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;">${i+1}</td><td style="padding:4px;">${p.label}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fq(p.Q)}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fp(p.DP)}</td></tr>`).join('');
+    if(op)html+=`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;">●</td><td style="padding:4px;">operating point Q<sub>0</sub> (${op.src}) – solver line touches the real curve here</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fq(op.Q)}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fp(op.DP)}</td></tr>`;
+    if(real)html+=real.rows.map(r=>r[1]===''?`<tr><td style="padding:4px;color:#b5520b;">R</td><td colspan="3" style="padding:4px;color:#b5520b;">${r[0]}</td></tr>`:trow('R',r[0],r[1],r[2])).join('');
+    html+=`<tr><td colspan="4" style="padding:6px 4px;font-size:11px;color:#888;">${isRL?'Law used by the solver: Δp = R·Q with R = r<sub>d</sub> (linear resistance, no offset).':'Law used by the solver: ΔP = ΔP<sub>oc</sub> + r<sub>d</sub>·Q, with r<sub>d</sub> = −ΔP<sub>oc</sub>/Q<sub>sc</sub>.'} ΔP = P<sub>node 1</sub> − P<sub>node 2</sub>, Q positive in the arrow direction.${isUcv?' Check valve: no flow while ΔP &lt; ΔP<sub>oc</sub>.':''}</td></tr>`;
+    document.getElementById('qr-points').innerHTML=html;
+    let extra=null,noteHtml='';
+    if(t==='P'){extra={ideal:Qsc};noteHtml='<b>Real curve:</b> a positive-displacement pump delivers Q<sub>th</sub> = n·V minus internal leakage; the leakage through the clearances is laminar and therefore proportional to Δp (Hagen–Poiseuille; MathWorks pump models), so the real delivery line is straight – the solver line is the physical characteristic. Dashed: ideal pump without leakage. A real circuit limits the pressure with a relief valve. Scale check: with these example values the pump loses '+(100/(rd*Math.abs(Qsc||1))).toPrecision(2)+' % of Q<sub>th</sub> per bar; a real aircraft piston pump loses only about 5 % at 206 bar (r<sub>d</sub> ≈ '+(206/(0.05*Math.abs(Qsc||1))).toFixed(0)+' bar/(m³/h) for this Q<sub>th</sub>).';}
+    else if(isRL){const Re=qrReD(Qr,D),Rc=decNum(document.getElementById('pRecrit')?.value)||2320;extra={Re,Rc,D,rd};noteHtml='<b>Real curve:</b> laminar flow through a pipe or capillary follows Hagen–Poiseuille, Δp = 128·μ·L/(π·D⁴)·Q – exactly linear. At the end of this range Re = '+(Re<10?Re.toFixed(2):Re.toFixed(0))+(Re<Rc?' &lt; '+Rc+', so the straight line is the real characteristic.':' &gt; '+Rc+': above the critical Reynolds number the flow turns turbulent and Δp rises with about Q<sup>1.75</sup> (Blasius, dashed).');}
+    else if(real)noteHtml=real.note;
+    else if(op)noteHtml='<b>Real curve:</b> not drawn – for these values (sign of ΔP<sub>oc</sub>, r<sub>d</sub> ≤ 0 or Q<sub>0</sub> outside the valid range) no physical curve of this type is tangent to the solver line. Try a Q<sub>0</sub> closer to zero.';
+    if(note)note.innerHTML=noteHtml;
+    qrDrawChart(pts,DPoc,rd,isUcv,Qr,Qsc,real,op,t,extra);
+    qrDrawCircuit(t,{rd,Qsc});
 }
-function qrCtx(c){const r=Math.max(2,window.devicePixelRatio||1);if(c.width!==460*r){c.width=460*r;c.height=340*r;}const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,460,340);x.fillStyle='#ffffff';x.fillRect(0,0,460,340);return x;}
+const QW=560,QH=420;
+function qrCtx(c){const r=Math.max(2,window.devicePixelRatio||1);if(c.width!==QW*r){c.width=QW*r;c.height=QH*r;}const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,QW,QH);x.fillStyle='#ffffff';x.fillRect(0,0,QW,QH);return x;}
+function qrPoly(ctx,P,col,w,dash){if(P.length<2)return;ctx.strokeStyle=col;ctx.lineWidth=w||2.5;ctx.setLineDash(dash||[]);ctx.lineJoin='round';ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.setLineDash([]);}
+function qrLegend(ctx,items,box,avoid){
+    ctx.font='11px "Segoe UI",Arial,sans-serif';
+    const w=Math.max(...items.map(i=>ctx.measureText(i[0]).width))+44,h=items.length*17+8;
+    const cand=[[box.x0+8,box.y0+8],[box.x1-w-8,box.y0+8],[box.x0+8,box.y1-h-8],[box.x1-w-8,box.y1-h-8]];
+    let best=cand[0],bn=1e9;
+    cand.forEach(c=>{const n=avoid.filter(p=>p[0]>=c[0]-4&&p[0]<=c[0]+w+4&&p[1]>=c[1]-4&&p[1]<=c[1]+h+4).length;if(n<bn){bn=n;best=c;}});
+    const [x,y]=best;
+    ctx.fillStyle='rgba(255,255,255,0.94)';ctx.strokeStyle='#cfcfcf';ctx.lineWidth=1;ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+    items.forEach((it,i)=>{const yy=y+15+i*17;if(it[4]==='dot'){ctx.fillStyle=it[1];ctx.beginPath();ctx.arc(x+17,yy-4,4.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();}else{ctx.strokeStyle=it[1];ctx.lineWidth=it[2]||2.5;ctx.setLineDash(it[3]||[]);ctx.beginPath();ctx.moveTo(x+6,yy-4);ctx.lineTo(x+30,yy-4);ctx.stroke();ctx.setLineDash([]);}ctx.fillStyle='#333';ctx.textAlign='left';ctx.fillText(it[0],x+36,yy);});
+}
+function qrOpMark(ctx,x,y,col){ctx.fillStyle=col||'#111';ctx.beginPath();ctx.arc(x,y,5.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
+const QR_REAL='#e8590c',QR_SOLV='#1e3a8a',QR_RW=6;
+function qrDrawChart(pts,DPoc,rd,isUcv,Qr,Qsc,real,op,t,extra){
+    const c=document.getElementById('qr-canvas');if(!c)return;
+    const ctx=qrCtx(c),W=QW,H=QH;
+    const pad=56;
+    const qMin=(isUcv||t==='Ucp')?-0.12*Qr:-1.12*Qr, qMax=1.12*Qr;
+    let rp=[];
+    if(real&&real.kind==='fn'){const a=Math.max(qMin,real.q0),b=Math.min(qMax,real.q1);for(let i=0;i<=240;i++){const q=a+(b-a)*i/240;rp.push([q,real.f(q)]);}}
+    if(real&&real.kind==='qofdp'){
+        const qEnd=qMax;const dpEnd=qrBisect(dp=>real.Qof(dp)-qEnd,real.pcr,real.pcr+real.preg+1e6*Math.max(1,real.pcr));
+        const span=dpEnd-real.pcr;for(let i=0;i<=300;i++){const dp=real.pcr+span*Math.pow(i/300,1.6);rp.push([real.Qof(dp),dp]);}
+    }
+    const solverDP=[DPoc+rd*Math.max(-Qr,qMin),DPoc+rd*Qr];
+    const dps=pts.map(p=>p.DP).concat([0],isUcv?[]:solverDP);
+    let dpMin=Math.min(...dps), dpMax=Math.max(...dps);
+    if(rp.length){const vals=rp.map(p=>p[1]);const lo=Math.min(...vals),hi=Math.max(...vals),sp=Math.max(dpMax-dpMin,1e-9);dpMin=Math.min(dpMin,Math.max(lo,dpMin-0.6*sp));dpMax=Math.max(dpMax,Math.min(hi,dpMax+0.6*sp));}
+    if(real&&real.kind==='qofdp')dpMin=Math.min(dpMin,0);
+    const m=(dpMax-dpMin)*0.1||0.05; dpMin-=m; dpMax+=m;
+    const tx=q=>pad+(q-qMin)/(qMax-qMin)*(W-2*pad), ty=dp=>H-pad-(dp-dpMin)/(dpMax-dpMin)*(H-2*pad);
+    qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty);
+    ctx.save();ctx.beginPath();ctx.rect(pad,pad,W-2*pad,H-2*pad);ctx.clip();
+    const avoid=[];
+    let realPx=[];
+    if(rp.length){
+        realPx=rp.map(p=>[tx(p[0]),ty(p[1])]);
+        if(real.kind==='qofdp')realPx.unshift([tx(0),ty(dpMin)]);
+        qrPoly(ctx,realPx,QR_REAL,QR_RW);avoid.push(...realPx);
+    }
+    if(extra&&Number.isFinite(extra.ideal)){const P=[[tx(extra.ideal),ty(dpMin)],[tx(extra.ideal),ty(dpMax)]];qrPoly(ctx,P,'#777',1.6,[6,4]);for(let i=0;i<=20;i++)avoid.push([P[0][0],ty(dpMin+(dpMax-dpMin)*i/20)]);}
+    if(extra&&extra.Re>extra.Rc){
+        const L=extra.rd*1e5*3600*Math.PI*Math.pow(extra.D/1000,4)/(128*(decNum(document.getElementById('pMue')?.value)||0.343771));
+        const rho=decNum(document.getElementById('pRho')?.value)||1059.6,Dm=extra.D/1000,A=Math.PI*Dm*Dm/4;
+        const P=[];for(let i=0;i<=200;i++){const q=qMin+(qMax-qMin)*i/200,Re=qrReD(q,extra.D);let dp;if(Re<=extra.Rc)dp=extra.rd*q;else{const v=Math.abs(q)/3600/A,lam=0.3164*Math.pow(Re,-0.25);dp=Math.sign(q)*lam*L/Dm*rho/2*v*v/1e5;}P.push([tx(q),ty(dp)]);}
+        qrPoly(ctx,P,QR_REAL,2.2,[7,4]);avoid.push(...P);
+    }
+    const S=[];
+    if(isUcv){S.push([tx(0),ty(pts[0].DP)],[tx(0),ty(DPoc)],[tx(Qr),ty(DPoc+rd*Qr)]);}
+    else{const qa=Math.max(-Qr,qMin);for(let i=0;i<=40;i++){const q=qa+(Qr-qa)*i/40;S.push([tx(q),ty(DPoc+rd*q)]);}}
+    qrPoly(ctx,S,QR_SOLV,2.4);avoid.push(...S);
+    if(isUcv)for(let i=0;i<=20;i++)avoid.push([tx(0),ty(pts[0].DP+(DPoc-pts[0].DP)*i/20)]);
+    ctx.restore();
+    ctx.font='11px "Segoe UI",Arial,sans-serif';
+    pts.forEach((p,i)=>{const X=tx(p.Q),Y=ty(p.DP);ctx.fillStyle=QR_SOLV;ctx.beginPath();ctx.arc(X,Y,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#333';ctx.textAlign='right';qrText(ctx,String(i+1),X-7,Y-7);avoid.push([X,Y]);});
+    if(op&&Number.isFinite(op.Q)){const X=tx(op.Q),Y=ty(op.DP);qrOpMark(ctx,X,Y,'#111');avoid.push([X,Y]);}
+    if(real&&t==='Ucp'){ctx.fillStyle=QR_REAL;ctx.textAlign='left';qrText(ctx,'H₀ = '+real.H0.toFixed(2)+' bar (real shut-off)',tx(0)+8,ty(-real.H0)-8);ctx.beginPath();ctx.arc(tx(real.qro),ty(0),4,0,Math.PI*2);ctx.fill();qrText(ctx,'run-out',tx(real.qro)+6,ty(0)-8);}
+    ctx.fillStyle='#c62828';
+    ctx.textAlign=isUcv?'left':'right';qrText(ctx,'ΔP_oc = '+(Math.abs(DPoc)<1?DPoc.toFixed(3):DPoc.toFixed(2))+' bar',isUcv?tx(0)+8:tx(0)-8,ty(DPoc)+(isUcv?16:4));
+    if(!isUcv&&t!=='RL'&&Number.isFinite(Qsc)&&Math.abs(Qsc)<=Qr*1.0001){ctx.fillStyle='#2e7d32';ctx.textAlign=Qsc>=0?'left':'right';qrText(ctx,'Q_sc = '+(Math.abs(Qsc)<0.1?Qsc.toFixed(4):Qsc.toFixed(3))+' m³/h',tx(Qsc)+(Qsc>=0?10:-10),ty(0)+(DPoc<0?18:-10));}
+    const items=[[t==='RL'?'Solver: Δp = R·Q (linear)':(t==='P'?'Solver = real: Q = Q_th − Δp/r_d':'Solver: linear, slope r_d = '+(rd<0.1?rd.toPrecision(3):rd.toFixed(2))),QR_SOLV]];
+    if(real)items.push([real.name,QR_REAL,5]);
+    if(extra&&Number.isFinite(extra.ideal))items.push(['Ideal pump, no leakage','#777',1.6,[6,4]]);
+    if(extra&&extra.Re>extra.Rc)items.push(['Real: turbulent above Re_crit (Blasius)',QR_REAL,2.2,[7,4]]);
+    if(op&&Number.isFinite(op.Q))items.push(['Operating point Q₀ ('+op.src+')','#111',0,null,'dot']);
+    qrLegend(ctx,items,{x0:pad,y0:pad,x1:W-pad,y1:H-pad},avoid);
+}
+function qrDrawUpmChart(Pset,Qmax,band,etaV,op){
+    const c=document.getElementById('qr-canvas');if(!c)return {};
+    const ctx=qrCtx(c),W=QW,H=QH;
+    const pad=56,qMin=0,qMax=Qmax*1.3,dpMin=0,dpMax=Pset*1.15;
+    const tx=q=>pad+(q-qMin)/(qMax-qMin)*(W-2*pad), ty=dp=>H-pad-(dp-dpMin)/(dpMax-dpMin)*(H-2*pad);
+    qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty,'P at node 2 [bar]');
+    const Pcr=Pset-band,Qth=Qmax/(1-(1-etaV)*Pcr/Pset),CL=(1-etaV)*Qth/Pset,kk=0.02*Qmax;
+    const Q1=P=>Qth-CL*P,Q2=P=>Qmax*(Pset-P)/band;
+    const Qre=P=>{const a=Q1(P),b=Q2(P),m=Math.min(a,b);return Math.max(0,m-kk*Math.log(Math.exp(-(a-m)/kk)+Math.exp(-(b-m)/kk)));};
+    const RP=[];for(let i=0;i<=400;i++){const P=i<=200?Pcr*0.97*i/200:Pcr*0.97+(Pset-Pcr*0.97)*(i-200)/200;RP.push([tx(Qre(P)),ty(P)]);}
+    const avoid=[...RP];
+    ctx.fillStyle='rgba(217,72,15,0.07)';ctx.fillRect(pad,ty(Pset),W-2*pad,ty(Pcr)-ty(Pset));
+    ctx.save();ctx.beginPath();ctx.rect(pad,pad,W-2*pad,H-2*pad);ctx.clip();
+    qrPoly(ctx,RP,QR_REAL,QR_RW);
+    const S=[[tx(0),ty(Pset)],[tx(Qmax),ty(Pset)],[tx(Qmax),ty(0)]];qrPoly(ctx,S,QR_SOLV,2.5);
+    for(let i=0;i<=30;i++){avoid.push([tx(Qmax*i/30),ty(Pset)],[tx(Qmax),ty(Pset*i/30)]);}
+    ctx.restore();
+    ctx.fillStyle=QR_SOLV;ctx.beginPath();ctx.arc(tx(Qmax),ty(Pset),4,0,Math.PI*2);ctx.fill();
+    ctx.font='11px "Segoe UI",Arial,sans-serif';ctx.fillStyle='#333';ctx.textAlign='left';qrText(ctx,'P_set',tx(0)+6,ty(Pset)-7);qrText(ctx,'Q_max',tx(Qmax)+6,ty(Pset*0.45));
+    ctx.fillStyle='#b5520b';ctx.textAlign='left';qrText(ctx,'regulation band ΔP_reg = '+band.toFixed(1)+' bar',tx(0)+6,ty(Pcr)+14);
+    let Pop=NaN;
+    if(op){Pop=qrBisect(P=>Qre(P)-op.Q,0,Pset);qrOpMark(ctx,tx(op.Q),ty(op.P),'#111');qrOpMark(ctx,tx(op.Q),ty(Pop),QR_REAL);ctx.strokeStyle='#555';ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(tx(op.Q),ty(op.P)+6);ctx.lineTo(tx(op.Q),ty(Pop)-6);ctx.stroke();ctx.setLineDash([]);avoid.push([tx(op.Q),ty(op.P)],[tx(op.Q),ty(Pop)]);}
+    {
+        const bx=pad+40,bw=Math.round((W-2*pad)*0.5),bh=118,by=ty(Pset)+36;
+        const zq0=0,zq1=Qmax*1.3,zp0=Pset-3*band,zp1=Pset+0.8*band;
+        const zx=q=>bx+(q-zq0)/(zq1-zq0)*bw,zy=P=>by+bh-(P-zp0)/(zp1-zp0)*bh;
+        ctx.fillStyle='#ffffff';ctx.strokeStyle='#9aa0a6';ctx.lineWidth=1;ctx.fillRect(bx,by,bw,bh);ctx.strokeRect(bx,by,bw,bh);
+        ctx.save();ctx.beginPath();ctx.rect(bx,by,bw,bh);ctx.clip();
+        ctx.fillStyle='rgba(217,72,15,0.08)';ctx.fillRect(bx,zy(Pset),bw,zy(Pcr)-zy(Pset));
+        ctx.strokeStyle='#eee';ctx.lineWidth=1;const st=qrNice(zp1-zp0,4);for(let v=Math.ceil(zp0/st)*st;v<=zp1;v+=st){ctx.beginPath();ctx.moveTo(bx,zy(v));ctx.lineTo(bx+bw,zy(v));ctx.stroke();}
+        const ZR=[];for(let i=0;i<=300;i++){const P=zp0+(Pset-zp0)*i/300;ZR.push([zx(Qre(P)),zy(P)]);}
+        qrPoly(ctx,ZR,QR_REAL,5);qrPoly(ctx,[[zx(0),zy(Pset)],[zx(Qmax),zy(Pset)],[zx(Qmax),zy(zp0)]],QR_SOLV,2.2);
+        if(op){qrOpMark(ctx,zx(op.Q),zy(op.P),'#111');const Pz=qrBisect(P=>Qre(P)-op.Q,0,Pset);qrOpMark(ctx,zx(op.Q),zy(Pz),QR_REAL);}
+        ctx.restore();
+        ctx.font='10px "Segoe UI",Arial,sans-serif';ctx.fillStyle='#555';ctx.textAlign='right';for(let v=Math.ceil(zp0/st)*st;v<=zp1;v+=st)ctx.fillText(v.toFixed(0),bx-3,zy(v)+3);
+        ctx.textAlign='left';ctx.fillStyle='#333';ctx.fillText('zoom '+zp0.toFixed(0)+'–'+zp1.toFixed(0)+' bar',bx+5,by+12);
+        for(let i=0;i<=10;i++)for(let j=0;j<=6;j++)avoid.push([bx+bw*i/10,by+bh*j/6]);
+    }
+    const items=[['Solver: ideal compensator (sharp corner)',QR_SOLV],['Real: droop + regulation band + rounded knee',QR_REAL,5]];
+    if(op)items.push(['Network operating point (last solve)','#111',0,null,'dot'],['Real pump at the same flow',QR_REAL,0,null,'dot']);
+    qrLegend(ctx,items,{x0:pad,y0:pad,x1:W-pad,y1:H-pad},avoid);
+    return {Qth,Pop};
+}
+function qrDrawPtuChart(p){
+    const c=document.getElementById('qr-canvas');if(!c)return {};
+    const ctx=qrCtx(c),W=QW,H=QH;
+    const {etaTot,R0,pGain,qRatio,ratio,eVa,eVb,DPa,Qa0}=p;
+    const Qb0=qRatio*Qa0,DPb0=pGain*(DPa-R0*Qa0);
+    const ratioR=ratio*eVa,CL=DPb0>0?(1-eVb)*ratioR*Qa0/DPb0:0;
+    const Sl=-pGain*R0/qRatio,G=Sl*ratioR/(1+Sl*CL),M=-G/pGain;
+    let dpC=(R0-M/2)*Qa0,c2=M/(2*Qa0);
+    if(!(dpC>=0)){dpC=0;c2=R0/Qa0;}
+    const qMax=Math.max(1,2.2*Qb0),dpMax=Math.max(10,1.06*DPa);
+    let lo=DPb0;for(let i=0;i<=100;i++){const qa=(qMax/qRatio)*i/100;lo=Math.min(lo,pGain*(DPa-R0*qa),pGain*(DPa-dpC-c2*qa*qa));}
+    const pad=56,qMin=0,dpMin=Math.max(0,lo-0.35*(DPa-lo));
+    const tx=q=>pad+(q-qMin)/(qMax-qMin)*(W-2*pad), ty=dp=>H-pad-(dp-dpMin)/(dpMax-dpMin)*(H-2*pad);
+    qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty,'ΔP [bar]');
+    ctx.font='11px "Segoe UI",Arial,sans-serif';
+    const avoid=[];
+    ctx.save();ctx.beginPath();ctx.rect(pad,pad,W-2*pad,H-2*pad);ctx.clip();
+    const A=[[tx(0),ty(DPa)],[tx(qMax),ty(DPa)]];qrPoly(ctx,A,'#888',1.4,[6,4]);for(let i=0;i<=20;i++)avoid.push([tx(qMax*i/20),ty(DPa)]);
+    const S=[];for(let i=0;i<=60;i++){const qa=(qMax/qRatio)*i/60,dpb=pGain*(DPa-R0*qa);if(dpb<0)break;S.push([tx(qa*qRatio),ty(dpb)]);}
+    const RP=[];for(let i=0;i<=200;i++){const qa=(qMax/qRatio)*1.05*i/200,dpb=pGain*(DPa-dpC-c2*qa*qa),qb=ratioR*qa-CL*dpb;if(dpb<0)break;if(qb<0)continue;RP.push([tx(qb),ty(dpb)]);}
+    qrPoly(ctx,RP,QR_REAL,QR_RW);qrPoly(ctx,S,QR_SOLV,2.5);avoid.push(...RP,...S);
+    ctx.restore();
+    qrOpMark(ctx,tx(Qb0),ty(DPb0),'#111');avoid.push([tx(Qb0),ty(DPb0)]);
+    ctx.fillStyle='#666';ctx.textAlign='right';qrText(ctx,'motor side ΔP_a = '+DPa.toFixed(1)+' bar',W-pad-6,ty(DPa)-7);
+    ctx.fillStyle='#8a6500';ctx.textAlign='left';qrText(ctx,'η = '+etaTot.toFixed(3)+',  Q_b/Q_a = '+qRatio.toFixed(3),pad+6,ty(DPa)-7);avoid.push([pad+6,ty(DPa)-7],[pad+150,ty(DPa)-7]);
+    qrLegend(ctx,[['Solver: pump side ΔP_b vs Q_b (constant η)',QR_SOLV],['Real: breakaway + speed² losses, leakage ∝ Δp',QR_REAL,5],['Operating point','#111',0,null,'dot']],{x0:pad,y0:pad,x1:W-pad,y1:H-pad},avoid);
+    return {Qb0,DPb0,dpC,c2,CL};
+}
+function qrFmt(v){return String(+Number(v).toPrecision(6));}
+function qrToken(t,suffix,DPoc,Qsc,rd,D,dir){
+    const name=(t==='P'?'U':t)+suffix, g=qrFmt;
+    if(t==='Ucp')return `${name} ${g(Qsc)} ${g(DPoc)} ${g(D)} ${dir}`;
+    if(t==='Upr'||t==='Ucv')return `${name} ${g(DPoc)} ${g(rd)} ${g(D)} ${dir}`;
+    if(t==='RL')return `${name} ${g(rd)} ${g(D)} ${dir}`;
+    return `${name} ${g(DPoc)} ${g(Qsc)} ${g(D)} ${dir}`;
+}
+function qrNum(id,def){const el=document.getElementById("qr_"+id);if(!el)return def;const v=parseFloat(String(el.value).replace(",","."));return Number.isFinite(v)?v:def}
+function qrStr(id,def){const el=document.getElementById('qr_'+id);return el?el.value:def}
 function qrText(ctx,t,x,y){const w=ctx.measureText(t).width;const f=ctx.fillStyle;const a=ctx.textAlign;const x0=a==='center'?x-w/2:a==='right'?x-w:x;ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fillRect(x0-3,y-11,w+6,15);ctx.fillStyle=f;ctx.fillText(t,x,y);}
 function qrNice(span,n){const raw=span/(n||6);const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
 function qrDec(step){return Math.max(0,Math.min(5,-Math.floor(Math.log10(step)+1e-9)));}
-function qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty){
+function qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty,ylab){
     ctx.strokeStyle='#e6e6e6';ctx.lineWidth=1;ctx.fillStyle='#555';ctx.font='11px "Segoe UI",Arial,sans-serif';
     const qStep=qrNice(qMax-qMin,6),qd=qrDec(qStep);
     ctx.textAlign='center';
@@ -624,38 +863,7 @@ function qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty){
     if(dpMin<=0&&dpMax>=0){ctx.beginPath();ctx.moveTo(pad,ty(0));ctx.lineTo(W-pad,ty(0));ctx.stroke();}
     if(qMin<=0&&qMax>=0){ctx.beginPath();ctx.moveTo(tx(0),pad);ctx.lineTo(tx(0),H-pad);ctx.stroke();}
     ctx.fillStyle='#1565c0';ctx.font='600 12px "Segoe UI",Arial,sans-serif';ctx.textAlign='center';ctx.fillText('Q [m³/h]',W/2,H-4);
-    ctx.save();ctx.translate(11,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('ΔP [bar]',0,0);ctx.restore();
-}
-function qrDrawChart(pts,DPoc,rd,isUcv,Qr,Qsc){
-    const c=document.getElementById('qr-canvas');if(!c)return;
-    const ctx=qrCtx(c),W=460,H=340;
-    const pad=52;
-    const qMin=isUcv?-0.12*Qr:-1.12*Qr, qMax=1.12*Qr;
-    const dps=pts.map(p=>p.DP).concat([0]);
-    let dpMin=Math.min(...dps), dpMax=Math.max(...dps);
-    const m=(dpMax-dpMin)*0.12||0.05; dpMin-=m; dpMax+=m;
-    const tx=q=>pad+(q-qMin)/(qMax-qMin)*(W-2*pad), ty=dp=>H-pad-(dp-dpMin)/(dpMax-dpMin)*(H-2*pad);
-    qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty);
-    ctx.strokeStyle='#1e3a8a';ctx.lineWidth=2.5;ctx.beginPath();
-    if(isUcv){ctx.moveTo(tx(0),ty(pts[0].DP));ctx.lineTo(tx(0),ty(DPoc));ctx.lineTo(tx(Qr),ty(DPoc+rd*Qr));}
-    else{ctx.moveTo(tx(-Qr),ty(DPoc-rd*Qr));ctx.lineTo(tx(Qr),ty(DPoc+rd*Qr));}
-    ctx.stroke();
-    ctx.font='11px "Segoe UI",Arial,sans-serif';
-    pts.forEach((p,i)=>{ctx.fillStyle='#1e3a8a';ctx.beginPath();ctx.arc(tx(p.Q),ty(p.DP),4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#333';ctx.textAlign='right';qrText(ctx,String(i+1),tx(p.Q)-7,ty(p.DP)-7);});
-    ctx.fillStyle='#c62828';ctx.textAlign='left';
-    ctx.textAlign=isUcv?'left':'right';qrText(ctx,'ΔP_oc = '+(Math.abs(DPoc)<1?DPoc.toFixed(3):DPoc.toFixed(2))+' bar',isUcv?tx(0)+8:tx(0)-8,ty(DPoc)+(isUcv?16:4));
-    if(!isUcv&&Number.isFinite(Qsc)){ctx.fillStyle='#2e7d32';ctx.textAlign=Qsc>=0?'left':'right';qrText(ctx,'Q_sc = '+(Math.abs(Qsc)<0.1?Qsc.toFixed(4):Qsc.toFixed(3))+' m³/h',tx(Qsc)+(Qsc>=0?10:-10),ty(0)+(DPoc<0?18:-10));}
-    ctx.fillStyle='#555';ctx.textAlign='right';qrText(ctx,'slope r_d = '+(rd<0.1?rd.toFixed(4):rd.toFixed(2))+' bar/(m³/h)',W-pad-4,H-pad-8);
-}
-function qrDrawUpmChart(Pset,Qmax){
-    const c=document.getElementById('qr-canvas');if(!c)return;
-    const ctx=qrCtx(c),W=460,H=340;
-    const pad=50,qMin=0,qMax=Qmax*1.2,dpMin=0,dpMax=Pset*1.2;
-    const tx=q=>pad+(q-qMin)/(qMax-qMin)*(W-2*pad), ty=dp=>H-pad-(dp-dpMin)/(dpMax-dpMin)*(H-2*pad);
-    qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty);
-    ctx.strokeStyle='#1e3a8a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(tx(0),ty(Pset));ctx.lineTo(tx(Qmax),ty(Pset));ctx.lineTo(tx(Qmax),ty(0));ctx.stroke();
-    ctx.fillStyle='#1e3a8a';ctx.beginPath();ctx.arc(tx(Qmax),ty(Pset),4,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#333';ctx.font='11px "Segoe UI",Arial,sans-serif';ctx.textAlign='left';qrText(ctx,'Pset',tx(0.2),ty(Pset)-6);qrText(ctx,'Qmax',tx(Qmax)+6,ty(Pset/2));
+    ctx.save();ctx.translate(11,H/2);ctx.rotate(-Math.PI/2);ctx.fillText(ylab||'ΔP [bar]',0,0);ctx.restore();
 }
 function qrSetSyntax(lines){
     const box=document.getElementById('qr-syntax');if(!box)return;
@@ -667,22 +875,6 @@ function qrApply(i){
     D[k(sr,sc)]=text;rc(sr,sc);updateUI();saveToLocalStorage();
     const m=document.getElementById('qr-msg');if(m){m.textContent=`“${text}” → written to cell ${cn(sr,sc)}`;m.style.color='#4caf50';}
 }
-function qrDrawPtuChart(etaTot,R0,pGain,qRatio){
-    const c=document.getElementById('qr-canvas');if(!c)return;
-    const ctx=qrCtx(c),W=460,H=340;
-    const pad=50,qMin=0,qMax=4,dpMin=0,dpMax=220;
-    const tx=q=>pad+(q-qMin)/(qMax-qMin)*(W-2*pad), ty=dp=>H-pad-(dp-dpMin)/(dpMax-dpMin)*(H-2*pad);
-    qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty);
-    const dpa=200;
-    ctx.strokeStyle='#c62828';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(tx(0),ty(dpa));ctx.lineTo(tx(qMax),ty(dpa));ctx.stroke();
-    ctx.strokeStyle='#1565c0';ctx.lineWidth=2.5;ctx.beginPath();
-    for(let i=0;i<=40;i++){const qa=qMax*i/40;const dpb=Math.max(0,pGain*(dpa-R0*qa));const qb=qa*qRatio;if(i===0)ctx.moveTo(tx(qb),ty(dpb));else ctx.lineTo(tx(qb),ty(dpb));}
-    ctx.stroke();
-    ctx.font='11px "Segoe UI",Arial,sans-serif';ctx.textAlign='left';
-    ctx.fillStyle='#c62828';qrText(ctx,'Motor inlet ΔP_a = 200 bar',tx(0.1),ty(dpa)-8);
-    ctx.fillStyle='#1565c0';qrText(ctx,'Pump: ΔP_b vs Q_b (with losses)',tx(0.1),ty(pGain*dpa)+34);
-    ctx.fillStyle='#8a6500';qrText(ctx,'η_ges = '+etaTot.toFixed(3),tx(2.6),ty(40));
-}
 function qrDrawCircuit(type,p){
     const svg=document.getElementById('qr-circuit');if(!svg)return;
     const pr=qrPresets[type];
@@ -692,13 +884,15 @@ function qrDrawCircuit(type,p){
         <circle cx="60" cy="58" r="3" fill="#8a6500"/><line x1="60" y1="61" x2="60" y2="75" stroke="#1565c0" stroke-width="1.5"/>
         <rect x="35" y="75" width="50" height="30" rx="4" fill="none" stroke="#c62828" stroke-width="1.5"/><text x="60" y="94" fill="#c62828" font-size="11" text-anchor="middle">M</text>
         <line x1="60" y1="105" x2="60" y2="120" stroke="#1565c0" stroke-width="1.5"/><circle cx="60" cy="123" r="3" fill="#8a6500"/>
-        <line x1="85" y1="90" x2="240" y2="90" stroke="#8a6500" stroke-width="2" stroke-dasharray="6,3"/><text x="162" y="84" fill="#8a6500" font-size="10" text-anchor="middle">shaft: Q_b = Q_a</text>
+        <line x1="85" y1="90" x2="240" y2="90" stroke="#8a6500" stroke-width="2" stroke-dasharray="6,3"/><text x="162" y="84" fill="#8a6500" font-size="10" text-anchor="middle">common shaft (mechanical)</text>
         <circle cx="260" cy="58" r="3" fill="#8a6500"/><line x1="260" y1="61" x2="260" y2="72" stroke="#1565c0" stroke-width="1.5"/>
         <circle cx="260" cy="90" r="18" fill="none" stroke="#1565c0" stroke-width="1.5"/><text x="260" y="95" fill="#1565c0" font-size="11" text-anchor="middle">P</text>
         <line x1="260" y1="108" x2="260" y2="120" stroke="#1565c0" stroke-width="1.5"/><circle cx="260" cy="123" r="3" fill="#8a6500"/>
-        <text x="60" y="150" fill="#555" font-size="10" text-anchor="middle">Rd = ${p.Rd}   η = ${p.eta}</text>
-        <text x="260" y="150" fill="#555" font-size="10" text-anchor="middle">Qsc = |Q_motor|</text>
-        <text x="160" y="180" fill="#666" font-size="9" text-anchor="middle">ΔP_a·Q_a·η = ΔP_b·Q_b</text>`;
+        <text x="60" y="150" fill="#555" font-size="10" text-anchor="middle">R₀ = ${p.Rd} bar/(m³/h)</text>
+        <text x="260" y="150" fill="#555" font-size="10" text-anchor="middle">Q_b = ${p.qRatio.toFixed(3)}·Q_a</text>
+        <text x="160" y="168" fill="#666" font-size="9" text-anchor="middle">Q_b = (V_b/V_a)·η_v,a·η_v,b·Q_a</text>
+        <text x="160" y="180" fill="#666" font-size="9" text-anchor="middle">ΔP_b·Q_b = η·(ΔP_a − R₀·Q_a)·Q_a,  η = ${p.eta.toFixed(3)}</text>
+        <text x="160" y="194" fill="#888" font-size="9" text-anchor="middle">Modelled one way (a drives b); the real A320 PTU is bidirectional.</text>`;
     } else if(pr.special==='upm'){
         svg.innerHTML=`<text x="160" y="16" fill="#b5520b" font-size="13" text-anchor="middle">Upm (Regulated Pump)</text>
         <circle cx="160" cy="38" r="4" fill="#8a6500"/><text x="175" y="42" fill="#333" font-size="11">Node 2 (HP)</text>
@@ -709,20 +903,22 @@ function qrDrawCircuit(type,p){
         <path d="M182,60 C215,60 215,102 182,102" fill="none" stroke="#c62828" stroke-width="1.5" stroke-dasharray="4,2"/>
         <polygon points="182,102 190,97 190,107" fill="#c62828"/>
         <text x="222" y="84" fill="#c62828" font-size="10">Pset = ${p.Pset} bar</text><text x="222" y="98" fill="#555" font-size="9">Qmax = ${p.Qmax} m³/h</text>
-        <text x="160" y="190" fill="#666" font-size="9" text-anchor="middle">Qsc ← Qsc · (Pset / P_actual)</text>`;
+        <text x="160" y="190" fill="#666" font-size="9" text-anchor="middle">Qsc ← Qsc · (Pset / P_node2), limited to 0 … Qmax</text>`;
     } else {
-        const isUcv=type==='Ucv';
-        svg.innerHTML=`<text x="160" y="16" fill="#1565c0" font-size="13" text-anchor="middle">${isUcv?'"Ucv"':'"U", "Ucp", …'}</text>
+        const isUcv=type==='Ucv', isRL=type==='RL';
+        const fmtC=v=>Number.isFinite(v)?String(+Number(v).toPrecision(4)):'–';
+        const title={U:'U – universal component (Norton equivalent)',Ucp:'Ucp – centrifugal pump (linearised)',Upr:'Upr – pressure regulator',Ucv:'Ucv – check / relief valve',P:'P – written as U with steep characteristic',RL:'RL – linear resistance'}[type]||type;
+        svg.innerHTML=`<text x="160" y="16" fill="#1565c0" font-size="12" text-anchor="middle">${title}</text>
         <circle cx="160" cy="36" r="4" fill="#8a6500"/><text x="175" y="40" fill="#333" font-size="11">Node 2</text>
         <line x1="160" y1="40" x2="160" y2="${isUcv?52:68}" stroke="#1565c0" stroke-width="1.5"/>
-        ${isUcv?'<path d="M160,52 l-5,4 l10,4 l-10,4 l10,4 l-5,4" fill="none" stroke="#b5520b" stroke-width="1.5"/><line x1="160" y1="72" x2="160" y2="82" stroke="#1565c0" stroke-width="1.5"/><polygon points="154,82 166,82 160,72" fill="none" stroke="#b5520b" stroke-width="1.5"/><line x1="160" y1="82" x2="160" y2="88" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="88" x2="220" y2="88" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="88" x2="100" y2="150" stroke="#1565c0" stroke-width="1.5"/><line x1="220" y1="88" x2="220" y2="150" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="150" x2="220" y2="150" stroke="#1565c0" stroke-width="1.5"/><line x1="160" y1="150" x2="160" y2="166" stroke="#1565c0" stroke-width="1.5"/><rect x="85" y="105" width="30" height="28" rx="3" fill="none" stroke="#c62828" stroke-width="1.5"/><text x="100" y="123" fill="#c62828" font-size="11" text-anchor="middle">R</text><text x="100" y="100" fill="#555" font-size="9" text-anchor="middle">{rd}</text><circle cx="220" cy="119" r="16" fill="none" stroke="#1565c0" stroke-width="1.5"/><text x="220" y="124" fill="#1565c0" font-size="11" text-anchor="middle">P</text><text x="220" y="100" fill="#555" font-size="9" text-anchor="middle">{Qsc}</text>'
-        :'<line x1="100" y1="68" x2="220" y2="68" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="68" x2="100" y2="140" stroke="#1565c0" stroke-width="1.5"/><line x1="220" y1="68" x2="220" y2="140" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="140" x2="220" y2="140" stroke="#1565c0" stroke-width="1.5"/><line x1="160" y1="140" x2="160" y2="166" stroke="#1565c0" stroke-width="1.5"/><rect x="85" y="90" width="30" height="28" rx="3" fill="none" stroke="#c62828" stroke-width="1.5"/><text x="100" y="108" fill="#c62828" font-size="11" text-anchor="middle">R</text><text x="100" y="85" fill="#555" font-size="9" text-anchor="middle">{rd}</text><circle cx="220" cy="104" r="16" fill="none" stroke="#1565c0" stroke-width="1.5"/><text x="220" y="109" fill="#1565c0" font-size="11" text-anchor="middle">P</text><text x="220" y="85" fill="#555" font-size="9" text-anchor="middle">{Qsc}</text>'}
+        ${isRL?'<line x1="160" y1="68" x2="160" y2="88" stroke="#1565c0" stroke-width="1.5"/><rect x="145" y="88" width="30" height="52" rx="3" fill="none" stroke="#c62828" stroke-width="1.5"/><text x="160" y="119" fill="#c62828" font-size="11" text-anchor="middle">R</text><text x="190" y="118" fill="#555" font-size="10">R = '+fmtC(p.rd)+' bar/(m³/h)</text><line x1="160" y1="140" x2="160" y2="166" stroke="#1565c0" stroke-width="1.5"/>':isUcv?'<path d="M160,52 l-5,4 l10,4 l-10,4 l10,4 l-5,4" fill="none" stroke="#b5520b" stroke-width="1.5"/><line x1="160" y1="72" x2="160" y2="82" stroke="#1565c0" stroke-width="1.5"/><polygon points="154,82 166,82 160,72" fill="none" stroke="#b5520b" stroke-width="1.5"/><line x1="160" y1="82" x2="160" y2="88" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="88" x2="220" y2="88" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="88" x2="100" y2="150" stroke="#1565c0" stroke-width="1.5"/><line x1="220" y1="88" x2="220" y2="150" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="150" x2="220" y2="150" stroke="#1565c0" stroke-width="1.5"/><line x1="160" y1="150" x2="160" y2="166" stroke="#1565c0" stroke-width="1.5"/><rect x="85" y="105" width="30" height="28" rx="3" fill="none" stroke="#c62828" stroke-width="1.5"/><text x="100" y="123" fill="#c62828" font-size="11" text-anchor="middle">R</text><text x="100" y="100" fill="#555" font-size="9" text-anchor="middle">r_d = '+fmtC(p.rd)+'</text><circle cx="220" cy="119" r="16" fill="none" stroke="#1565c0" stroke-width="1.5"/><text x="220" y="124" fill="#1565c0" font-size="11" text-anchor="middle">P</text><text x="220" y="100" fill="#555" font-size="9" text-anchor="middle">Q_sc = '+fmtC(p.Qsc)+' m³/h</text>'
+        :'<line x1="100" y1="68" x2="220" y2="68" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="68" x2="100" y2="140" stroke="#1565c0" stroke-width="1.5"/><line x1="220" y1="68" x2="220" y2="140" stroke="#1565c0" stroke-width="1.5"/><line x1="100" y1="140" x2="220" y2="140" stroke="#1565c0" stroke-width="1.5"/><line x1="160" y1="140" x2="160" y2="166" stroke="#1565c0" stroke-width="1.5"/><rect x="85" y="90" width="30" height="28" rx="3" fill="none" stroke="#c62828" stroke-width="1.5"/><text x="100" y="108" fill="#c62828" font-size="11" text-anchor="middle">R</text><text x="100" y="85" fill="#555" font-size="9" text-anchor="middle">r_d = '+fmtC(p.rd)+'</text><circle cx="220" cy="104" r="16" fill="none" stroke="#1565c0" stroke-width="1.5"/><text x="220" y="109" fill="#1565c0" font-size="11" text-anchor="middle">P</text><text x="220" y="85" fill="#555" font-size="9" text-anchor="middle">Q_sc = '+fmtC(p.Qsc)+' m³/h</text>'}
         <circle cx="160" cy="170" r="4" fill="#8a6500"/><text x="175" y="174" fill="#333" font-size="11">Node 1</text>
-        ${isUcv?'<text x="160" y="195" fill="#666" font-size="9" text-anchor="middle">Spring: valve opens if ΔP &gt; ΔPoc</text>':''}`;
+        <text x="160" y="195" fill="#666" font-size="9" text-anchor="middle">${isRL?'Δp = R·Q – no source term':isUcv?'closed (Q = 0) while ΔP &lt; ΔP_oc · open: Q = Q_sc + ΔP / r_d':'Q = Q_sc + ΔP / r_d   (ΔP = P_node1 − P_node2)'}</text>`;
     }
 }
 qrBuildRadios();setTimeout(qrSelect,100);
-
+ 
 const ISO_MAT={
  1:{n:'304-1/8H, cold worked CRES',rm:725,rp:515,a:20,rho:7900},
  2:{n:'21-6-9, high strength CRES',rm:980,rp:825,a:20,rho:7830},
@@ -744,11 +940,12 @@ const ISO_LP=[
  {id:'L7a',mat:7, lbl:'1 500 kPa (220 psi) – 6061-T6', wt:{20:0.89,24:0.89}},
  {id:'L2', mat:2, lbl:'4 200 / 7 000 kPa (600 / 1 000 psi) – 21-6-9', wt:{20:0.61,24:0.61}},
  {id:'L3', mat:3, lbl:'1 500 kPa (220 psi) – UNS S32100', wt:{32:0.71}}];
-
+ 
 const ISO_PNOM_DEFAULT={UAL:2.0,UAR:2.0,U5L:1.0,U5R:1.0,U1L:1.0,U1R:1.0,UTS:4.0,ULE:2.0,URE:2.0,UYD:2.0,URU:2.0,USL:3.0,UFL:5.0};
 function isoPnomAll(){ try{ return Object.assign({},ISO_PNOM_DEFAULT,JSON.parse(localStorage.getItem('boheme_pnom')||'{}')); }catch(e){ return Object.assign({},ISO_PNOM_DEFAULT); } }
 function isoPnomGet(name){ const m=isoPnomAll(); const u=(name||'').toUpperCase(); if(m[u]!==undefined) return m[u]; const k=Object.keys(m).find(k=>u.startsWith(k)); return k?m[k]:null; }
-function isoPnomSet(name,val){ const m=isoPnomAll(); const v=parseFloat(val); if(!isFinite(v)||v<=0) delete m[name.toUpperCase()]; else m[name.toUpperCase()]=v; localStorage.setItem('boheme_pnom',JSON.stringify(m)); isoUpdate(); }
+function isoPnomSet(name,val){ const m=isoPnomAll(); const v=decNum(val); if(!isFinite(v)||v<=0) delete m[name.toUpperCase()]; else m[name.toUpperCase()]=v; localStorage.setItem('boheme_pnom',JSON.stringify(m)); isoUpdate(); }
+function decNum(v){ return parseFloat(String(v==null?'':v).trim().replace(/\s/g,'').replace(',','.')); }
 function isoLimits(which){
   const v=which==='aero'?{hp:9,lp:6,s:3}:{hp:6,lp:4,s:1.5};
   document.getElementById('isoUmaxHP').value=v.hp; document.getElementById('isoUmaxLP').value=v.lp; document.getElementById('isoUmaxS').value=v.s;
@@ -762,7 +959,7 @@ function isoIsConsumer(c){
   return true;
 }
 function isoPow(c){ const p=Number(c.pow); if(Number.isFinite(p)&&p!==0) return Math.abs(p); const dp=Math.abs(Number(c.dp)||0), q=Math.abs(Number(c.absQ)||Number(c.q)||0); return dp*q/36; }
-
+ 
 function isoSel(which){
   const arr = which==='HP'?ISO_HP:ISO_LP;
   const el=document.getElementById(which==='HP'?'isoHP':'isoLP');
@@ -780,7 +977,7 @@ function isoInit(){
   }).join('');
   isoUpdate();
 }
-
+ 
 function isoMatch(idmm,opt){
   let best=null;
   for(const d in opt.wt){
@@ -801,35 +998,35 @@ function isoRecommend(dmin,opt){
 }
 function isoUpdate(){
   const hp=isoSel('HP'), lp=isoSel('LP');
-  const rhoF=parseFloat(document.getElementById('isoRho').value)||1008;
-  const pHP=(parseFloat(document.getElementById('isoPdes').value)||206)*1e5;
-  const pLP=(parseFloat(document.getElementById('isoPdesLP').value)||3.5)*1e5;
-  const sf=parseFloat(document.getElementById('isoSF').value)||1.5;
-  const uHP=parseFloat(document.getElementById('isoUmaxHP').value)||9;
-  const uLP=parseFloat(document.getElementById('isoUmaxLP').value)||6;
-  const uS =parseFloat(document.getElementById('isoUmaxS').value)||3;
-  const pminPct=(parseFloat(document.getElementById('isoPmin').value)||80)/100;
+  const rhoF=decNum(document.getElementById('isoRho').value)||1008;
+  const pHP=(decNum(document.getElementById('isoPdes').value)||206)*1e5;
+  const pLP=(decNum(document.getElementById('isoPdesLP').value)||3.5)*1e5;
+  const sf=decNum(document.getElementById('isoSF').value)||1.5;
+  const uHP=decNum(document.getElementById('isoUmaxHP').value)||9;
+  const uLP=decNum(document.getElementById('isoUmaxLP').value)||6;
+  const uS =decNum(document.getElementById('isoUmaxS').value)||3;
+  const pminPct=(decNum(document.getElementById('isoPmin').value)||80)/100;
   const mh=ISO_MAT[hp.mat], ml=ISO_MAT[lp.mat];
-
-
+ 
+ 
   document.getElementById('isoSizeBody').innerHTML=Object.keys(hp.wt).map(d=>{
     const od=ISO_OD[d], wt=hp.wt[d], id=od-2*wt, tr=isoTreq(pHP,od,id,mh,sf);
     const kgm=Math.PI/4*((od/1000)**2-(id/1000)**2)*mh.rho;
     return `<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;text-align:center;color:#ffdd44;">${d}</td><td style="padding:4px;text-align:right;">${od.toFixed(3)}</td><td style="padding:4px;text-align:right;">${wt.toFixed(2)}</td><td style="padding:4px;text-align:right;">${id.toFixed(2)}</td><td style="padding:4px;text-align:right;color:${wt>=tr?'#4caf50':'#e94560'};">${tr.toFixed(2)}</td><td style="padding:4px;text-align:right;color:#6fc3f7;">${kgm.toFixed(3)}</td></tr>`;
   }).join('');
-
-
+ 
+ 
   const dom={UAL:'Wing',UAR:'Wing',U5L:'Wing',U5R:'Wing',U1L:'Wing',U1R:'Wing',UTS:'Empennage',ULE:'Empennage',URE:'Empennage',UYD:'Empennage',URU:'Empennage',USL:'Slats/Flaps',UFL:'Slats/Flaps'};
   const pn=isoPnomAll();
   document.getElementById('isoPnomBody').innerHTML=Object.keys(pn).map(k=>`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;color:#888;">${dom[k]||'—'}</td><td style="padding:4px;color:#6fc3f7;">${k}</td><td style="padding:4px;text-align:center;">${pn[k].toFixed(1)}</td><td style="padding:4px;text-align:center;color:#ffdd44;">${(pn[k]*pminPct).toFixed(2)}</td></tr>`).join('');
-
+ 
   const body=document.getElementById('isoBody'), foot=document.getElementById('isoFoot'), hint=document.getElementById('isoHint');
   const res=(typeof loadedResults!=='undefined')?loadedResults:null;
   if(!res||!Array.isArray(res.components)){ body.innerHTML=''; foot.innerHTML=''; return; }
   const pipes=res.components.filter(c=>{ const n=(c.name||'').toUpperCase(); return n.startsWith('R') && !n.startsWith('RZ') && !n.startsWith('RK') && !n.startsWith('RL') && Number(c.l)>0 && Number(c.d)>0; });
   if(!pipes.length){ body.innerHTML=''; foot.innerHTML=''; return; }
   hint.style.display='none';
-
+ 
   let mT=0,mF=0,vF=0,warnU=0,warnW=0,nInc=0,nRed=0;
   const agg={HP:{L:0,t:0,f:0,tr:0,fr:0,mat:mh.n},LP:{L:0,t:0,f:0,tr:0,fr:0,mat:ml.n}};
   const hpRows=[];
@@ -842,10 +1039,10 @@ function isoUpdate(){
     const isSuction=!isHP && ((c.n1||'').toUpperCase().startsWith('S')||(c.n2||'').toUpperCase().startsWith('S'));
     const umax=isHP?uHP:(isSuction?uS:uLP);
     const u=Math.abs(Number(c.u)||0), absQ=Math.abs(Number(c.absQ)||Number(c.q)||0), dp=Math.abs(Number(c.dp)||0);
-
+ 
     const tubeM=Math.PI/4*((m.od/1000)**2-(m.id/1000)**2)*L*mat.rho, fluV=Math.PI/4*(m.id/1000)**2*L, fluM=fluV*rhoF;
     const treq=isoTreq(pdes,m.od,m.id,mat,sf), okWall=m.wt>=treq, okU=u<=umax, fit=m.err<0.6;
-
+ 
     const dmin=absQ>0?(100/3)*Math.sqrt(absQ/(Math.PI*umax)):0;
     const rec=isoRecommend(dmin,opt);
     const recTreq=isoTreq(pdes,rec.od,rec.id,mat,sf), recOk=rec.wt>=recTreq && !rec.overflow;
@@ -879,27 +1076,27 @@ function isoUpdate(){
       <td style="${td}color:#6fc3f7;">${tubeM.toFixed(3)}</td><td style="${td}color:#6fc3f7;">${fluM.toFixed(3)}</td></tr>`;
   }).join('');
   foot.innerHTML=`<tr style="background:#16213e;font-weight:bold;"><td colspan="16" style="padding:6px;text-align:right;color:#aac;">Total — ${pipes.length} pipes, fluid ${(vF*1000).toFixed(2)} l · <span style="color:#e94560">${nInc} increase</span> · <span style="color:#4caf50">${nRed} can reduce</span> · ${warnU} over U max · ${warnW} wall too thin</td><td style="padding:6px;text-align:right;color:#ffdd44;">${mT.toFixed(2)}</td><td style="padding:6px;text-align:right;color:#ffdd44;">${mF.toFixed(2)}</td></tr>`;
-
-
+ 
+ 
   document.getElementById('isoMassBody').innerHTML=['HP','LP'].map(k=>{ const A=agg[k]; const d=A.tr-A.t;
     return `<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px 6px;color:${k==='HP'?'#e94560':'#ffdd44'};">${k}</td><td style="padding:4px 6px;text-align:center;color:#ccd;">${A.mat}</td><td style="padding:4px 6px;text-align:right;">${A.L.toFixed(1)}</td><td style="padding:4px 6px;text-align:right;">${A.t.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;">${A.f.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;color:#ffdd44;">${A.tr.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;color:#ffdd44;">${A.fr.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;color:${d<0?'#4caf50':d>0?'#e94560':'#aac'};">${d>=0?'+':''}${d.toFixed(2)} (${A.t?((d/A.t)*100).toFixed(0):0} %)</td></tr>`; }).join('')
     +`<tr style="background:#16213e;font-weight:bold;"><td style="padding:4px 6px;">Σ</td><td></td><td style="padding:4px 6px;text-align:right;">${(agg.HP.L+agg.LP.L).toFixed(1)}</td><td style="padding:4px 6px;text-align:right;">${(agg.HP.t+agg.LP.t).toFixed(2)}</td><td style="padding:4px 6px;text-align:right;">${(agg.HP.f+agg.LP.f).toFixed(2)}</td><td style="padding:4px 6px;text-align:right;color:#ffdd44;">${(agg.HP.tr+agg.LP.tr).toFixed(2)}</td><td style="padding:4px 6px;text-align:right;color:#ffdd44;">${(agg.HP.fr+agg.LP.fr).toFixed(2)}</td><td style="padding:4px 6px;text-align:right;">${((agg.HP.tr+agg.LP.tr)-(agg.HP.t+agg.LP.t)).toFixed(2)}</td></tr>`;
-
-
-
-
-
+ 
+ 
+ 
+ 
+ 
   const cb=document.getElementById('isoConsBody'), ch=document.getElementById('isoConsHint');
   const cons=res.components.filter(isoIsConsumer); let low=0,nospec=0;
   cb.innerHTML=cons.map(c=>{
     const dp=Math.abs(Number(c.dp)||0), absQ=Math.abs(Number(c.absQ)||Number(c.q)||0), pAct=isoPow(c), pnom=isoPnomGet(c.name);
     const pmin=pnom!==null?pnom*pminPct:null, pct=pnom?pAct/pnom*100:null;
     let st,col; if(pnom===null){st='no spec';col='#888';nospec++;} else if(pAct>=pmin){st='OK';col='#4caf50';} else {st='LOW';col='#e94560';low++;}
-    return `<tr style="border-bottom:1px solid #1a2a4a;${st==='LOW'?'background:#2a1a1a;':''}"><td style="padding:4px 6px;color:#6fc3f7;">${c.name}</td><td style="padding:4px 6px;text-align:center;color:#888;">${c.n1||'?'} → ${c.n2||'?'}</td><td style="padding:4px 6px;text-align:right;">${dp.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;">${absQ.toFixed(4)}</td><td style="padding:4px 6px;text-align:right;color:${col};font-weight:bold;">${pAct.toFixed(3)}</td><td style="padding:4px 6px;text-align:right;"><input type="number" step="0.1" value="${pnom===null?'':pnom}" placeholder="—" onchange="isoPnomSet('${c.name}',this.value)" style="width:62px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;"></td><td style="padding:4px 6px;text-align:right;color:#888;">${pmin===null?'—':pmin.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;color:${col};">${pct===null?'—':pct.toFixed(0)}</td><td style="padding:4px 6px;text-align:center;color:${col};font-weight:bold;">${st}</td></tr>`;
+    return `<tr style="border-bottom:1px solid #1a2a4a;${st==='LOW'?'background:#2a1a1a;':''}"><td style="padding:4px 6px;color:#6fc3f7;">${c.name}</td><td style="padding:4px 6px;text-align:center;color:#888;">${c.n1||'?'} → ${c.n2||'?'}</td><td style="padding:4px 6px;text-align:right;">${dp.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;">${absQ.toFixed(4)}</td><td style="padding:4px 6px;text-align:right;color:${col};font-weight:bold;">${pAct.toFixed(3)}</td><td style="padding:4px 6px;text-align:right;"><input type="text" inputmode="decimal" autocomplete="off" step="0.1" value="${pnom===null?'':pnom}" placeholder="—" onchange="isoPnomSet('${c.name}',this.value)" style="width:62px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;"></td><td style="padding:4px 6px;text-align:right;color:#888;">${pmin===null?'—':pmin.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;color:${col};">${pct===null?'—':pct.toFixed(0)}</td><td style="padding:4px 6px;text-align:center;color:${col};font-weight:bold;">${st}</td></tr>`;
   }).join('');
   ch.textContent=cons.length?`${cons.length} consumers checked, ${low} below ${(pminPct*100).toFixed(0)} % of rated power${nospec?`, ${nospec} without rating`:''}.`:'No U-type consumers found.';
-
-
+ 
+ 
   const sum=document.getElementById('isoSummary'); sum.style.display='block';
   if(!low&&!warnU&&!warnW){ sum.style.cssText+='background:#0f2a1a;border:1px solid #4caf50;color:#4caf50;'; sum.innerHTML='✔ All checks passed: velocity limits, wall thickness and consumer power ('+(pminPct*100).toFixed(0)+' %).'+(nRed?` ${nRed} pipe(s) could still be reduced to save mass – see “Action”.`:''); }
   else { sum.style.cssText+='background:#2a1a1a;border:1px solid #e94560;color:#e94560;'; const p=[];
@@ -909,7 +1106,7 @@ function isoUpdate(){
     sum.innerHTML='⚠ '+p.join(' · '); }
 }
 setTimeout(isoInit,150);
-
+ 
 function togglePanel(which){
     const map={left:['compLeft','ptLeft','◀','▶'],right:['compRight','ptRight','▶','◀'],bottom:['compBottom','ptBottom','▼','▲']};
     const [panelId,btnId,openChar,closedChar]=map[which];
@@ -920,7 +1117,7 @@ function togglePanel(which){
     const isCollapsed=panel.classList.contains('collapsed');
     btn.textContent=isCollapsed?closedChar:openChar;
 }
-
+ 
 (function(){
     const gw=document.querySelector('.grid-wrap');
     if(gw){
@@ -942,20 +1139,20 @@ let pyodide = null;
 let solverReadyPromise = null;
 let threeInitialized = false;
 let scene, camera, renderer, controls, aircraftGroup, pipeGroup, hullVisible = true;
-
+ 
 let nodeMeshes = [];
 let selectedNodeMesh = null;
 let latestNetworkData = null;
 let raycaster = null;
 let pointer = null;
 let pointerDownXY = null;
-
+ 
 const NODE_VIS_SCALE_X = 0.75;
 const NODE_VIS_SCALE_Y = 0.40;
 const NODE_VIS_SCALE_Z = 0.78;
 const NODE_VIS_OFFSET_Y = -0.24;
 const NODE_VIS_OFFSET_Z = 0.10;
-
+ 
 function nodePoint3D(p) {
 return new THREE.Vector3(
 (Number(p.x) || 0) * NODE_VIS_SCALE_X,
@@ -963,27 +1160,27 @@ return new THREE.Vector3(
 (Number(p.z) || 0) * NODE_VIS_SCALE_Z + NODE_VIS_OFFSET_Z
 );
 }
-
+ 
 function clearSelectedNode() {
 if (selectedNodeMesh) {
 selectedNodeMesh.scale.set(1, 1, 1);
 selectedNodeMesh = null;
 }
-
+ 
 const panel = document.getElementById('selectedNodePanel');
 if (panel) panel.style.display = 'none';
 }
-
+ 
 function showSelectedNode(mesh) {
 if (!mesh || !mesh.userData) return;
-
+ 
 if (selectedNodeMesh && selectedNodeMesh !== mesh) {
 selectedNodeMesh.scale.set(1, 1, 1);
 }
-
+ 
 selectedNodeMesh = mesh;
 selectedNodeMesh.scale.set(2.2, 2.2, 2.2);
-
+ 
 const name = mesh.userData.name || '?';
 const p = nodePositions[name] || {};
 const nodeResult = latestNetworkData?.nodes?.find(n => n.id === name);
@@ -991,13 +1188,13 @@ const connected = (latestNetworkData?.components || [])
 .filter(c => c.n1 === name || c.n2 === name)
 .map(c => c.name)
 .filter(Boolean);
-
+ 
 const panel = document.getElementById('selectedNodePanel');
 const nameEl = document.getElementById('selectedNodeName');
 const descEl = document.getElementById('selectedNodeDesc');
 const locEl = document.getElementById('selectedNodeLoc');
 const connEl = document.getElementById('selectedNodeConnections');
-
+ 
 if (nameEl) nameEl.textContent = name;
 if (descEl) {
 const pressure = nodeResult && Number.isFinite(Number(nodeResult.ptot))
@@ -1010,7 +1207,7 @@ if (connEl) connEl.textContent = connected.length
 ? 'Connected: ' + connected.join(', ')
 : 'No connected components found';
 if (panel) panel.style.display = 'block';
-
+ 
 const ex=document.getElementById('edX'),exn=document.getElementById('edXn');
 const ey=document.getElementById('edY'),eyn=document.getElementById('edYn');
 const ez=document.getElementById('edZ'),ezn=document.getElementById('edZn');
@@ -1018,12 +1215,12 @@ if(ex){ex.value=p.x||0;exn.value=(p.x||0).toFixed(2);}
 if(ey){ey.value=p.y||0;eyn.value=(p.y||0).toFixed(2);}
 if(ez){ez.value=p.z||0;ezn.value=(p.z||0).toFixed(2);}
 }
-
+ 
 function nodeEditLive(axis,val){
     if(!selectedNodeMesh||!selectedNodeMesh.userData)return;
     const name=selectedNodeMesh.userData.name;
     if(!name||!nodePositions[name])return;
-    const v=parseFloat(val)||0;
+    const v=decNum(val)||0;
     nodePositions[name][axis]=v;
     if(nodePositions[name].provisional){nodePositions[name].provisional=false;nodePositions[name].desc='User-placed node';}
     saveUserNodePosition(name);
@@ -1034,7 +1231,7 @@ function nodeEditLive(axis,val){
     if(selectedNodeMesh.userData.label)selectedNodeMesh.userData.label.position.set(np.x,np.y+0.08,np.z);
     redrawPipesForNode(name);
 }
-
+ 
 function redrawPipesForNode(name){
     if(!window.pipeSegments)return;
     window.pipeSegments.forEach(seg=>{
@@ -1044,7 +1241,7 @@ function redrawPipesForNode(name){
         }
     });
 }
-
+ 
 function exportNodePositions(){
     const nodes=Object.keys(nodePositions).map(id=>({
         id:id,
@@ -1067,18 +1264,18 @@ function exportNodePositions(){
     a.click();
     URL.revokeObjectURL(a.href);
 }
-
+ 
 async function loadNodePositions() {
-
+ 
 const candidates = ['a320_network.json', 'a320_network (2).json'];
 let lastError = null;
-
+ 
 for (const url of candidates) {
 try {
 const response = await fetch(url, {cache: 'no-store'});
 if (!response.ok) throw new Error(url + ': HTTP ' + response.status);
 const data = await response.json();
-
+ 
 nodePositions = {};
 if (Array.isArray(data.nodes)) {
 data.nodes.forEach(n => {
@@ -1100,17 +1297,17 @@ return data;
 lastError = err;
 }
 }
-
+ 
 console.warn('No A320 network file loaded:', lastError);
 throw new Error('a320_network.json could not be loaded.');
 }
-
+ 
 function readNumber(id, fallback) {
 const el = document.getElementById(id);
 const value = el ? Number(el.value) : NaN;
 return Number.isFinite(value) ? value : fallback;
 }
-
+ 
 function buildSchematicForPython() {
 const schematic = Array.from({length: R}, () => Array(C).fill(''));
 for (const [key, value] of Object.entries(D)) {
@@ -1121,13 +1318,13 @@ schematic[r - 1][c - 1] = String(value ?? '');
 }
 return schematic;
 }
-
+ 
 function getSolverParameters() {
 return {
 Mue: readNumber('pMue', 1e-3),
 Rho: readNumber('pRho', 1000),
 G: readNumber('pG', 9.81),
-
+ 
 Krough: readNumber('pKrough', 0.05),
 DUcrit: readNumber('itDUcrit', 1e-7),
 NiterMax: Math.max(1, Math.trunc(readNumber('itNiter', 100))),
@@ -1140,34 +1337,34 @@ PtuLogic: (document.getElementById('itPtuLogic')?.textContent||'ON')==='ON',
 PtuDpMin: readNumber('itPtuDp', 500)
 };
 }
-
+ 
 async function ensurePythonSolver() {
 if (solverReadyPromise) return solverReadyPromise;
-
+ 
 solverReadyPromise = (async () => {
 const status = document.getElementById('statusInfo');
 if (status) status.textContent = 'Python solver loading...';
-
+ 
 pyodide = await loadPyodide();
 await pyodide.loadPackage('numpy');
-
+ 
 const [thesisResponse, adapterResponse] = await Promise.all([
 fetch('Bachelorthesis.py', {cache: 'no-store'}),
 fetch('boheme_web_solver.py', {cache: 'no-store'})
 ]);
-
+ 
 if (!thesisResponse.ok) {
 throw new Error('Bachelorthesis.py could not be loaded (HTTP ' + thesisResponse.status + ').');
 }
 if (!adapterResponse.ok) {
 throw new Error('boheme_web_solver.py could not be loaded (HTTP ' + adapterResponse.status + ').');
 }
-
+ 
 const thesisSource = await thesisResponse.text();
 const adapterSource = await adapterResponse.text();
 pyodide.FS.writeFile('Bachelorthesis.py', thesisSource);
 pyodide.FS.writeFile('boheme_web_solver.py', adapterSource);
-
+ 
 await pyodide.runPythonAsync(`
 import importlib
 import Bachelorthesis
@@ -1175,11 +1372,11 @@ import boheme_web_solver
 importlib.reload(Bachelorthesis)
 importlib.reload(boheme_web_solver)
 `);
-
+ 
 if (status) status.textContent = 'Python solver ready';
 return true;
 })();
-
+ 
 try {
 return await solverReadyPromise;
 } catch (err) {
@@ -1187,25 +1384,25 @@ solverReadyPromise = null;
 throw err;
 }
 }
-
+ 
 async function runPythonSolver() {
 await ensurePythonSolver();
-
+ 
 const schematic = buildSchematicForPython();
 const params = getSolverParameters();
-
+ 
 pyodide.globals.set('boheme_schematic_json', JSON.stringify(schematic));
 pyodide.globals.set('boheme_params_json', JSON.stringify(params));
-
+ 
 const resultJson = await pyodide.runPythonAsync(`
 import json, math
 from boheme_web_solver import WebNetwork
-
+ 
 schematic = json.loads(boheme_schematic_json)
 p = json.loads(boheme_params_json)
-
+ 
 from Bachelorthesis import RunWithPtuLogic
-
+ 
 def make_net(ptu_off):
     n = WebNetwork()
     n.Schematic = schematic
@@ -1226,9 +1423,9 @@ def make_net(ptu_off):
     n.PtuOff = ptu_off
     n.Schematic_Netlist_CoefficientMatrix_Solve()
     return n
-
+ 
 net, ptu_info = RunWithPtuLogic(make_net, bool(p.get('PtuLogic', True)), float(p.get('PtuDpMin', 500.0)))
-
+ 
 components = []
 for i in range(net.Ncomp):
    components.append({
@@ -1251,7 +1448,7 @@ for i in range(net.Ncomp):
        'orient': net.OutDiri[i],
        'rval': (net.OutDP[i] / net.OutQ[i]) if abs(net.OutQ[i]) > 1e-12 else 0.0
    })
-
+ 
 nodes = []
 for i in range(net.Nnode):
    nodes.append({
@@ -1261,7 +1458,7 @@ for i in range(net.Nnode):
        'pstat': net.OutPtmP[i],
        'rhs': float(net.B[i + 1]) if hasattr(net, 'B') and len(net.B) > i + 1 else 0.0
    })
-
+ 
 json.dumps({
    'components': components,
    'nodes': nodes,
@@ -1272,10 +1469,10 @@ json.dumps({
    'ptu': ptu_info
 })
 `);
-
+ 
 return JSON.parse(resultJson);
 }
-
+ 
 function disposeGroupChildren(group) {
 if (!group) return;
 while (group.children.length) {
@@ -1287,7 +1484,7 @@ else if (obj.material.dispose) obj.material.dispose();
 }
 }
 }
-
+ 
 function makeTextSprite(text, color) {
 const canvas = document.createElement('canvas');
 const ctx = canvas.getContext('2d');
@@ -1310,10 +1507,10 @@ const sprite = new THREE.Sprite(mat);
 sprite.scale.set(0.24 * w / 128, 0.09, 1);
 return sprite;
 }
-
-
+ 
+ 
 function reservoirKeys(){return Object.keys(nodePositions).filter(k=>nodePositions[k].kind==='reservoir'||k==='S');}
-
+ 
 // ===== New nodes in 3D: provisional placement + user positions =====
 const USER_NODEPOS_KEY='boheme_user_node_positions';
 function loadUserNodePositions(){try{return JSON.parse(localStorage.getItem(USER_NODEPOS_KEY)||'{}');}catch(e){return {};}}
@@ -1360,7 +1557,7 @@ function yellowCircuitComponents(components){
       const o=e.a===n?e.b:e.a;if(!seen.has(o)&&!/^S/.test(o)){seen.add(o);queue.push(o);}});}
   return res;
 }
-
+ 
 function resolveNodeKey(name,other,compName){
 if(name!=='S')return name;
 const keys=reservoirKeys();if(!keys.length)return 'S';
@@ -1392,8 +1589,9 @@ const pts=pipePoints3D(k1,k2);let L=0;for(let i=0;i<pts.length-1;i++)L+=pts[i].d
 const Ls=Number(c.l);if(!(Ls>0))return;
 rows.push({name:c.name,Ls,L3d:L*f,ratio:L*f/Ls});
 });
-const flagged=rows.filter(r=>r.ratio>2||r.ratio<0.5).sort((a,b)=>Math.abs(Math.log(b.ratio))-Math.abs(Math.log(a.ratio)));
-let h='<div style="margin-bottom:4px;">'+rows.length+' pipes checked (scale from A320 length 37.57 m). '+(flagged.length?'<span style="color:#ffb347;">'+flagged.length+' differ by more than a factor of 2:</span>':'<span style="color:#4caf50;">All within a factor of 2.</span>')+'</div>';
+const flagged=rows.filter(r=>r.ratio>1.25||r.ratio<0.75).sort((a,b)=>Math.abs(Math.log(b.ratio))-Math.abs(Math.log(a.ratio)));
+const rmin=rows.length?Math.min(...rows.map(r=>r.ratio)):1,rmax=rows.length?Math.max(...rows.map(r=>r.ratio)):1;
+let h='<div style="margin-bottom:4px;">'+rows.length+' pipes checked (scale from A320 length 37.57 m), 3D route / schematic L = '+rmin.toFixed(2)+' … '+rmax.toFixed(2)+'. '+(flagged.length?'<span style="color:#ffb347;">'+flagged.length+' outside ±25 %:</span>':'<span style="color:#4caf50;">All within ±25 %.</span>')+'</div>';
 if(flagged.length){h+='<table style="width:100%;border-collapse:collapse;font-size:11px;"><tr style="color:#888;"><td>Pipe</td><td style="text-align:right;">schematic L</td><td style="text-align:right;">3D route ≈</td></tr>';
 flagged.forEach(r=>{h+='<tr><td style="color:#6fc3f7;">'+r.name+'</td><td style="text-align:right;">'+r.Ls.toFixed(1)+' m</td><td style="text-align:right;color:#ffb347;">'+r.L3d.toFixed(1)+' m</td></tr>';});h+='</table>';}
 h+='<div style="color:#667;margin-top:4px;">Display only – the solver uses the lengths from the schematic.</div>';
@@ -1416,33 +1614,33 @@ const path=new THREE.CurvePath();
 for(let i=0;i<points.length-1;i++)path.add(new THREE.LineCurve3(points[i],points[i+1]));
 return new THREE.TubeGeometry(path,Math.max(6,(points.length-1)*6),radius,8,false);
 }
-
+ 
 function drawNetwork(data) {
 latestNetworkData = data;
 nodeMeshes = [];
 clearSelectedNode();
-
+ 
 if (!pipeGroup) {
 pipeGroup = new THREE.Group();
 if (scene) scene.add(pipeGroup);
 }
 disposeGroupChildren(pipeGroup);
-
+ 
 if (!data || !Array.isArray(data.components) || data.components.length === 0) {
 document.getElementById('statusInfo').textContent = 'No solver data for 3D';
 return;
 }
-
+ 
 const usedNodeNames = new Set();
 data.components.forEach(c => {
 if (c.n1 && c.n1 !== 'S') usedNodeNames.add(c.n1);
 if (c.n2 && c.n2 !== 'S') usedNodeNames.add(c.n2);
 });
-
+ 
 const nodeMaterial = new THREE.MeshPhongMaterial({color: 0xffdd44});
 let renderedNodes = 0;
 let missingNodes = [];
-
+ 
 const provisional = placeProvisionalNodes(usedNodeNames, data.components);
 const newNodeMaterial = new THREE.MeshPhongMaterial({color: 0xff40ff, emissive: 0x440044});
 usedNodeNames.forEach(name => {
@@ -1463,21 +1661,21 @@ loc: p.loc || ''
 };
 pipeGroup.add(sphere);
 nodeMeshes.push(sphere);
-
+ 
 const label = isNew ? makeTextSprite(name + ' (new – place me)', '#ff80ff') : makeTextSprite(name);
 label.position.copy(pp);
 label.position.y += 0.08;
 pipeGroup.add(label);
 sphere.userData.label = label;
-
+ 
 renderedNodes++;
 });
-
+ 
 window.pipeSegments = [];
-
+ 
 let renderedComponents = 0;
 let skippedComponents = [];
-
+ 
 const usedReservoirs = new Set();
 const yellowComps = yellowCircuitComponents(data.components);
 data.components.forEach(c => {
@@ -1487,12 +1685,12 @@ if (c.n1 === 'S') usedReservoirs.add(k1);
 if (c.n2 === 'S') usedReservoirs.add(k2);
 const a = nodePositions[k1];
 const b = nodePositions[k2];
-
+ 
 if (!a || !b) {
 skippedComponents.push(c.name + ' (' + c.n1 + ' -> ' + c.n2 + ')');
 return;
 }
-
+ 
 const kind = String(c.type || '').toUpperCase();
 const dmm = Number(c.d) * 1000;
 const isReturn = kind === 'R' && dmm > 30;
@@ -1507,7 +1705,7 @@ pipeGroup.add(line);
 window.pipeSegments.push({line:line, n1:k1, n2:k2, radius});
 renderedComponents++;
 });
-
+ 
 usedReservoirs.forEach(key => {
 const p = nodePositions[key]; if (!p) return;
 const isYellow = /Y/i.test(key.replace(/^S/,''));
@@ -1526,18 +1724,18 @@ const compText = renderedComponents + ' / ' + data.components.length + ' compone
 document.getElementById('node3dResults').textContent = nodeText;
 document.getElementById('pipe3dResults').textContent = compText;
 updatePipeLengthReport(data);
-
+ 
 let message = '3D: ' + renderedComponents + ' components, ' + renderedNodes + ' nodes';
 if (missingNodes.length) message += ' | fehlende Koordinaten: ' + missingNodes.join(', ');
 if (skippedComponents.length) message += ' | not drawn: ' + skippedComponents.length;
 if (provisional.length) message += ' | ' + provisional.length + ' new node(s) shown in magenta – click to position: ' + provisional.join(', ');
 document.getElementById('statusInfo').textContent = message;
-
+ 
 if (missingNodes.length || skippedComponents.length) {
 console.warn('3D hints', {missingNodes, skippedComponents});
 }
 }
-
+ 
 class ToggleValve{
 constructor(name){
 this.name=name;this.kind=/^RK_/i.test(name)?'RK':'RL';
@@ -1679,7 +1877,7 @@ dlg._sync=sync;
 dlg.querySelector('#avCell').textContent=cn(sr,sc)+(D[k(sr,sc)]?' (not empty)':'');dlg._sync();dlg.style.display='flex';
 }
 function toggleRlF(){ValveRegistry.toggle('Rl_F');}
-
+ 
 const TOGGLE_TO_TOOLBAR={itLambda:'pLambdaU',itKReD:'pKRelt',grav:'pG',krough:'pKrough',redcrit:'pRecrit'};
 const TOGGLE_TO_CHECK={itProtect:'pProtect',itZanke:'pZanke'};
 const TOGGLE_KEYS=['itPtuDp','tglRlOn','tglRlOff','tglRkOn1','tglRkOn54','tglRkOff','itLambda','itDUcrit','itNiter','itKReD','itProtect','itZanke','fluidT','pamb','grav','krough','redcrit'];
@@ -1715,13 +1913,13 @@ function cleanToggleJunk(){
   if(removed)saveToLocalStorage();
   return removed;
 }
-
+ 
 function applyCompDesc(el){
 let key = el.parentElement.querySelector('.type').textContent;
 let val = el.value;
 localStorage.setItem('boheme_comp_' + key, val);
 }
-
+ 
 function showColorPicker(event=null, row=null, col=null) {
 if (event && typeof event.preventDefault === 'function') event.preventDefault();
 if (Number.isInteger(row) && Number.isInteger(col)) sel(row, col);
@@ -1736,7 +1934,7 @@ picker.style.top = Math.min(rect.bottom, window.innerHeight - 250) + 'px';
 picker.dataset.row = sr;
 picker.dataset.col = sc;
 }
-
+ 
 function createColorPicker() {
 const div = document.createElement('div');
 div.id = 'colorPicker';
@@ -1770,7 +1968,7 @@ div.innerHTML = `
 document.body.appendChild(div);
 return div;
 }
-
+ 
 function applyColor(el, color) {
 const picker = document.getElementById('colorPicker');
 if (!picker) return;
@@ -1787,7 +1985,7 @@ saveToLocalStorage();
 }
 closeColorPicker();
 }
-
+ 
 function applyCustomColor() {
 const input = document.getElementById('customColorInput');
 if (!input) return;
@@ -1809,22 +2007,22 @@ saveToLocalStorage();
 }
 closeColorPicker();
 }
-
+ 
 function closeColorPicker() {
 const picker = document.getElementById('colorPicker');
 if (picker) picker.style.display = 'none';
 }
-
+ 
 document.addEventListener('click', function(e) {
 const picker = document.getElementById('colorPicker');
 if (picker && picker.style.display !== 'none' && !picker.contains(e.target) && e.target.tagName !== 'TD') {
 closeColorPicker();
 }
 });
-
+ 
 const R=50,C=60,SR1=4,SR2=47,SC1=2,SC2=58;
 let sr=4,sc=2,D={};
-
+ 
 function cL(c){return c<=26?String.fromCharCode(64+c):String.fromCharCode(64+Math.floor((c-1)/26))+String.fromCharCode(64+(c-1)%26+1)}
 function readableTextColor(bg){
 const m=String(bg||'').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
@@ -1836,9 +2034,9 @@ const crDark=(L+0.05)/(0.0056+0.05),crLight=1.05/(L+0.05);
 return crDark>=crLight?'#111':'#fff';
 }
 function cn(r,c){return cL(c)+r}function k(r,c){return r+','+c}
-
+ 
 function cc(v){if(!v)return'c';let u=v.toUpperCase();if(u.startsWith('UPT')||u.startsWith('UPM'))return'c t-ptu';if(u.startsWith('MPP'))return'c t-mpp';let h=v[0];if(h==='P')return'c t-pump';if(h==='R'||h==='U')return'c t-pipe';if(h==='N')return'c t-node';if(h==='S')return'c t-ground';if('IWFTV-'.includes(v.trim()))return'c t-wire';return'c'}
-
+ 
 function renderGridData(){
     for(let r=1;r<=R;r++){
         for(let c=1;c<=C;c++){
@@ -1860,17 +2058,17 @@ function renderGridData(){
     updateUI();
     if(typeof markValveCells==='function')markValveCells();
 }
-
+ 
 function hasGridData(){
     return Object.keys(D).some(key => String(D[key] ?? '').trim() !== '');
 }
-
+ 
 async function loadDefaultBohemeData(){
     try{
         const response = await fetch('boheme_data.json', {cache:'no-store'});
         if(!response.ok) throw new Error('HTTP ' + response.status);
         const parsed = await response.json();
-
+ 
         let incomingD = null;
         if(parsed && typeof parsed === 'object'){
             if(parsed.D && typeof parsed.D === 'object') incomingD = parsed.D;
@@ -1880,50 +2078,50 @@ async function loadDefaultBohemeData(){
                 if(candidateKeys.some(key => /^\d+,\d+$/.test(key))) incomingD = parsed;
             }
         }
-
+ 
         if(!incomingD || Object.keys(incomingD).length === 0){
             throw new Error('boheme_data.json contains no grid data.');
         }
-
+ 
         Object.keys(D).forEach(key => delete D[key]);
         Object.assign(D, incomingD);
         cleanToggleJunk();
-
+ 
         Object.keys(customColors).forEach(key => delete customColors[key]);
         if(parsed.customColors && typeof parsed.customColors === 'object'){
             Object.assign(customColors, parsed.customColors);
         }
-
+ 
         localStorage.setItem('boheme_data', JSON.stringify({D, customColors}));
         renderGridData();
         sel(4,2);
-
+ 
         console.log('BOHEME standard data loaded:', Object.keys(D).length, 'cells');
-
+ 
         const status = document.getElementById('statusInfo');
         if(status) status.textContent = 'Data loaded from boheme_data.json';
     }catch(err){
         console.warn('boheme_data.json could not be loaded automatically:', err);
-
+ 
         const status = document.getElementById('statusInfo');
         if(status) status.textContent = 'No data loaded – please import manually (📂)';
     }
 }
-
+ 
 function init(){
-
+ 
 loadFromLocalStorage();
 cleanToggleJunk();
 syncTogglesToToolbar();
 bindToolbarToToggles();
 restorePtuLogic();
     networkLoadPromise = loadNodePositions();
-
-
+ 
+ 
 let h='<thead><tr><th></th>';
     for(let c=1;c<=C;c++)h+=`<th>${cL(c)}</th>`;
 h+='</tr></thead><tbody>';
-
+ 
 for(let r=1;r<=R;r++){
 h+=`<tr><td class="rh">${r}</td>`;
 for(let c=1;c<=C;c++){
@@ -1933,7 +2131,7 @@ h+='</tr>';
 }
 h+='</tbody>';
     document.getElementById('grid').innerHTML=h;
-
+ 
     for(let key in D){
         let [r,c] = key.split(',').map(Number);
         let t=document.getElementById(`t${r}_${c}`);
@@ -1947,14 +2145,14 @@ h+='</tbody>';
             }
         }
     }
-
+ 
     renderGridData();
 sel(4,2);
-
-
+ 
+ 
     loadDefaultBohemeData();
 }
-
+ 
 let resultViewOn=false;
 function pasteSchematicText(text,r0,c0){
 const lines=String(text).replace(/\r/g,'').split('\n');
@@ -2030,14 +2228,14 @@ t.title=tok+': Ptot = '+Number(nd.ptot).toFixed(4)+' bar · z = '+Number(nd.z).t
 }
 }
 function sel(r,c){rc(sr,sc);sr=r;sc=c;let t=document.getElementById(`t${r}_${c}`);if(t)t.classList.add('sel');document.getElementById('cellRef').value=cn(r,c);document.getElementById('fi').value=D[k(r,c)]||'';if(document.activeElement&&document.activeElement.tagName==='INPUT'&&document.activeElement.id!=='fi')document.activeElement.blur()}
-
+ 
 function ed(r,c){if(resultViewOn){resultViewOn=false;renderResultView();}sel(r,c);document.getElementById('fi').focus();document.getElementById('fi').select()}
 function cf(moveDown=true){let v=document.getElementById('fi').value.trim(),ky=k(sr,sc);if(v)D[ky]=v;else delete D[ky];rc(sr,sc);if(moveDown)mv(1,0);updateUI();saveToLocalStorage()}
 function xf(){document.getElementById('fi').value=D[k(sr,sc)]||''}
 function rc(r,c){if(resultViewOn){let t0=document.getElementById(`t${r}_${c}`);if(t0)t0.classList.remove('sel');return;}let t=document.getElementById(`t${r}_${c}`);if(!t)return;let v=D[k(r,c)]||'';t.className=cc(v);t.textContent=v;if(customColors[k(r,c)]){t.style.background=customColors[k(r,c)];t.style.color=readableTextColor(customColors[k(r,c)]);t.classList.add('custom-color')}}
 function mv(dr,dc){let nr=sr+dr,nc=sc+dc;if(nr>=1&&nr<=R&&nc>=1&&nc<=C)sel(nr,nc)}
 function handleFI(e){if(e.key==='Enter'){cf(true);e.preventDefault()}if(e.key==='Tab'){cf(false);mv(0,1);e.preventDefault()}if(e.key==='Escape')xf()}
-
+ 
 document.addEventListener('keydown',e=>{
 const ae=document.activeElement;
 if(ae===document.getElementById('fi'))return;
@@ -2057,13 +2255,13 @@ let inp=document.getElementById('fi');
 inp.setSelectionRange(1,1);
 }
 });
-
+ 
 function saveToLocalStorage(){
 try{
 localStorage.setItem('boheme_data', JSON.stringify({D, customColors}));
 }catch(e){}
 }
-
+ 
 function loadFromLocalStorage(){
 try{
 const data = localStorage.getItem('boheme_data');
@@ -2082,7 +2280,7 @@ if(saved !== null) el.value = saved;
 });
 }catch(e){}
 }
-
+ 
 function saveDataToFile() {
 try {
 const data = localStorage.getItem('boheme_data');
@@ -2103,7 +2301,7 @@ URL.revokeObjectURL(url);
 alert('Error saving: ' + e.message);
 }
 }
-
+ 
 function loadDataFromFile(event) {
 const file = event.target.files[0];
 if (!file) return;
@@ -2121,24 +2319,24 @@ alert('Error loading: ' + err.message);
 };
 reader.readAsText(file);
 }
-
+ 
 function updateUI(){let co=0,ns=new Set();for(let ky in D){let[r,c]=ky.split(',').map(Number);if(r<SR1||r>SR2||c<SC1||c>SC2)continue;let v=D[ky].trim(),h=v[0];if('RPU'.includes(h))co++;if(h==='N'){let n=parseInt(v.substring(1));if(!isNaN(n))ns.add(n)}}if(typeof ValveRegistry!=='undefined')ValveRegistry.refresh();return{components:co,nodes:ns.size}}
-
+ 
 async function compute(){
 const status = document.getElementById('statusInfo');
 status.textContent = 'Solver starting...';
-
+ 
 try {
 if (networkLoadPromise) await networkLoadPromise;
 const result = await runPythonSolver();
 loadedResults = result;
-
+ 
 drawNetwork(result);
 updateResultTable(result);
 if(resultViewOn) renderResultView();
 if(window.BohemeStudio) BohemeStudio.setResults(result);
 if(typeof isoUpdate==='function') isoUpdate();
-
+ 
 const _p = getSolverParameters();
 const notConverged = result.iterations >= _p.NiterMax && Number(result.residual) > _p.DUcrit;
 status.textContent = (notConverged ? '⚠ NOT CONVERGED (niter reached) – results are not valid! | ' : 'Done: ') +
@@ -2156,7 +2354,7 @@ status.textContent = 'Solver error: ' + (err?.message || err);
 alert('Solver error:\n' + (err?.message || err));
 }
 }
-
+ 
 function exportResultsCSV(){
 if(!loadedResults||!Array.isArray(loadedResults.components)){alert('Please press "Solve" first.');return;}
 const esc=v=>{const s=String(v===undefined||v===null?'':v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
@@ -2175,7 +2373,7 @@ function fmtNumber(value, digits=3){
 const n = Number(value);
 return Number.isFinite(n) ? n.toFixed(digits) : '—';
 }
-
+ 
 function updateResultTable(data){
 // Same columns, order and conventions as sheet "Comp" of hydraulic_networks_v1_4.xlsm (BM:CI)
 const tbody=document.getElementById('resultBody');
@@ -2207,22 +2405,22 @@ cells+=`<td style="color:#ffdd44;">${node.id}</td><td class="val">${fmtNumber(no
 const tr=document.createElement('tr');tr.innerHTML=cells;tbody.appendChild(tr);
 }
 }
-
+ 
 function insertComponent(){let type=prompt('Component type (R, P, U, RZ, RK, RL, UCP, UPR, UCV):','R');if(!type)return;let params=prompt('Parameters (e.g. 10 0.05):','10 0.05');if(params===null)return;let orient=prompt('Orientation (^, >, v, <):','>');if(orient===null)return;let text=type+' '+params+' '+orient;let cell=getCell(sr,sc);if(cell){cell.textContent=text;D[k(sr,sc)]=text;updateCellStyle(cell,text);updateUI();saveToLocalStorage()}}
 function insertNode(){const used=Object.values(D).map(v=>String(v).trim().match(/^N(\d+)\b/i)).filter(Boolean).map(m=>+m[1]);const usedSet=new Set(used);let nn=1;while(usedSet.has(nn))nn++;const next=String(nn).padStart(2,'0');let id=prompt('Node number – node numbers must be consecutive, next free number is '+next+'. A new node must be connected to a component (e.g. "- R'+next+' 2 28.2 -").',next);if(!id)return;id=String(id).replace(/^N/i,'');let text='N'+id;   // node height is optional: type e.g. "N05 3" directly into the cell if needed
 let cell=getCell(sr,sc);if(cell){cell.textContent=text;D[k(sr,sc)]=text;updateCellStyle(cell,text);updateUI();saveToLocalStorage()}}
 function insertWire(){let text='I';let cell=getCell(sr,sc);if(cell){cell.textContent=text;D[k(sr,sc)]=text;updateCellStyle(cell,text);updateUI();saveToLocalStorage()}}
-
+ 
 function getCell(r,c){return document.getElementById(`t${r}_${c}`);}
-
+ 
 function updateCellStyle(td,value){if(!td)return;td.className=cc(value||'');if(customColors[k(sr,sc)])td.classList.add('custom-color');}
-
+ 
 function initThreeJS(){
 if(threeInitialized)return;
 threeInitialized=true;
 const container=document.getElementById('three-container');
 if(!container)return;
-
+ 
 scene=new THREE.Scene();
 scene.background=(function(){const cv=document.createElement('canvas');cv.width=4;cv.height=512;const g=cv.getContext('2d');const gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#aebdcf');gr.addColorStop(1,'#f2f4f7');g.fillStyle=gr;g.fillRect(0,0,4,512);return new THREE.CanvasTexture(cv);})();
 camera=new THREE.PerspectiveCamera(45,container.clientWidth/container.clientHeight,0.1,1000);
@@ -2231,52 +2429,52 @@ renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(container.clientWidth,container.clientHeight);
 renderer.setPixelRatio(window.devicePixelRatio);
 container.appendChild(renderer.domElement);
-
+ 
 raycaster = new THREE.Raycaster();
 pointer = new THREE.Vector2();
-
+ 
 renderer.domElement.addEventListener('pointerdown', (event)=>{
 pointerDownXY = {x:event.clientX, y:event.clientY};
 });
-
+ 
 renderer.domElement.addEventListener('pointerup', (event)=>{
 if(!pointerDownXY || !camera || !raycaster) return;
-
+ 
 const dx = event.clientX - pointerDownXY.x;
 const dy = event.clientY - pointerDownXY.y;
 pointerDownXY = null;
-
+ 
 if(Math.hypot(dx,dy) > 5) return;
-
+ 
 const rect = renderer.domElement.getBoundingClientRect();
 pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
 pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
+ 
 raycaster.setFromCamera(pointer, camera);
 const hits = raycaster.intersectObjects(nodeMeshes, false);
-
+ 
 if(hits.length){
 showSelectedNode(hits[0].object);
 }else{
 clearSelectedNode();
 }
 });
-
+ 
 let hoveredMesh = null;
 const hoverPointer = new THREE.Vector2();
 const hoverRaycaster = new THREE.Raycaster();
-
+ 
 renderer.domElement.addEventListener('mousemove', (event)=>{
 const tooltip = document.getElementById('node3dTooltip');
 if(!tooltip || !camera || nodeMeshes.length === 0) return;
-
+ 
 const rect = renderer.domElement.getBoundingClientRect();
 hoverPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
 hoverPointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
+ 
 hoverRaycaster.setFromCamera(hoverPointer, camera);
 const hits = hoverRaycaster.intersectObjects(nodeMeshes, false);
-
+ 
 if(hits.length){
 const mesh = hits[0].object;
 const ud = mesh.userData;
@@ -2297,7 +2495,7 @@ hoveredMesh = null;
 tooltip.style.display = 'none';
 }
 });
-
+ 
 renderer.domElement.addEventListener('mouseleave', ()=>{
 const tooltip = document.getElementById('node3dTooltip');
 if(tooltip) tooltip.style.display = 'none';
@@ -2306,12 +2504,12 @@ hoveredMesh.material = new THREE.MeshPhongMaterial({color: 0xffdd44});
 hoveredMesh = null;
 }
 });
-
+ 
 controls=new THREE.OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;
 controls.dampingFactor=0.1;
 controls.target.set(0,0,0);
-
+ 
 scene.add(new THREE.AmbientLight(0xffffff,0.55));scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f99,0.35));
 let dl=new THREE.DirectionalLight(0xffffff,1.0);
 dl.position.set(10,20,10);
@@ -2319,11 +2517,11 @@ scene.add(dl);
 let fl=new THREE.DirectionalLight(0x4488ff,0.3);
 fl.position.set(-10,5,-10);
 scene.add(fl);
-
+ 
 aircraftGroup=new THREE.Group();
 hullVisible=true;
 const loader=new THREE.STLLoader();
-
+ 
 function createFallbackModel(){
 let g=new THREE.Group();
 let m=new THREE.MeshPhongMaterial({color:0xc2c8d0,transparent:true,opacity:0.28,depthWrite:false});
@@ -2356,7 +2554,7 @@ g.add(e);
 }
 return g;
 }
-
+ 
 function loadAircraft(){
 loader.load('models/a320.stl',
 (geometry)=>{
@@ -2383,11 +2581,11 @@ document.getElementById('statusInfo').textContent='Fallback model (no STL)';
 );
 }
 loadAircraft();
-
+ 
 pipeGroup=new THREE.Group();
 scene.add(pipeGroup);
 if(latestNetworkData){try{drawNetwork(latestNetworkData);}catch(e){console.warn(e);}}
-
+ 
 document.getElementById('toggleHull').addEventListener('click',()=>{
 hullVisible=!hullVisible;
 let op=hullVisible?0.9:0.10;
@@ -2398,20 +2596,20 @@ if(ch.material){ch.material.transparent=true;ch.material.opacity=op;ch.material.
 });
 }
 });
-
+ 
 document.getElementById('resetView').addEventListener('click',()=>{
 camera.position.set(0,2,15);
 controls.target.set(0,0,0);
 controls.update();
 });
-
+ 
 window.addEventListener('resize',()=>{
 let w=container.clientWidth,h=container.clientHeight;
 camera.aspect=w/h;
 camera.updateProjectionMatrix();
 renderer.setSize(w,h);
 });
-
+ 
 function animate(){
 requestAnimationFrame(animate);
 controls.update();
@@ -2419,7 +2617,7 @@ renderer.render(scene,camera);
 }
 animate();
 }
-
+ 
 window.setView=function(view){
 if(!camera) return;
 switch(view){
@@ -2429,7 +2627,7 @@ case'side': camera.position.set(14,1,0); controls.target.set(0,0,0); break;
 }
 controls.update();
 }
-
+ 
 function switchTab(tabName, event){
 document.querySelectorAll('.tab-content').forEach(tab=>{tab.classList.remove('active')});
 document.querySelectorAll('.tab-btn').forEach(btn=>{btn.classList.remove('active')});
@@ -2453,7 +2651,7 @@ renderer.setSize(rect.width,rect.height,false);
 }, 100);
 }
 }
-
+ 
 const SP_KEY='boheme_parking';
 const EXCEL_REFERENCE_V14={"11,3": "N04", "10,3": "R05 5 28.2", "9,3": "N05", "8,3": "R06 7 28.2", "7,3": "N06", "5,3": "N07", "5,4": "UAL -5 0.01 999", "5,5": "N08", "6,5": "R08 3 34.4", "7,5": "N09", "8,5": "R09 7 34.4", "9,5": "N10", "10,5": "R10 5 34.4", "11,5": "N36", "7,4": "U5L -10 0.01 999", "9,4": "U1L -10 0.01 999", "11,8": "N04", "10,8": "R11 18 28.2", "9,8": "I", "8,8": "N11", "7,8": "I", "6,8": "I", "5,8": "R15 2 28.2", "5,9": "-", "5,10": "N15", "4,10": "I", "5,11": "-", "3,10": "R16 2 28.2", "3,11": "N16", "3,12": "URU -5 0.01 999", "3,13": "N17", "3,14": "R17 2 34.4", "4,14": "I", "5,14": "N18", "5,13": "-", "5,12": "UYD -5 0.01 999", "5,15": "-", "5,16": "R18 2 34.4", "6,16": "I", "7,16": "I", "8,16": "N22", "9,16": "I", "10,16": "R22 18 34.4", "11,16": "N36", "8,9": "R12 2 28.2", "8,10": "N12", "7,10": "R14 2 28.2", "7,11": "N14", "9,10": "R13 2 28.2", "9,11": "N13", "7,12": "ULE -5 0.01 999", "7,13": "N19", "9,12": "UTS -2.5 0.01 999", "9,13": "N20", "7,14": "R20 2 34.4", "8,14": "N21", "9,14": "R21 2 34.4", "8,15": "R19 2 34.4", "11,18": "N04", "10,18": "R30 5 28.2", "9,18": "N30", "8,18": "R31 7 28.2", "7,18": "N31", "6,18": "R32 3 28.2", "5,18": "N32", "5,19": "UAR -5 0.01 999", "5,20": "N33", "6,20": "R33 3 34.4", "7,20": "N34", "7,19": "U5R -10 0.01 999", "8,20": "R34 7 34.4", "9,19": "U1R -10 0.01 999", "9,20": "N35", "10,20": "R35 5 34.4", "11,20": "N36", "17,6": "N02", "17,7": "R03 0.5 28.2", "17,8": "N03", "18,6": "P1 8.4 999 ^", "19,6": "N01", "18,8": "Ucv1 205 0.1 999 v", "19,8": "S 35", "19,7": "R01 0.5 34.4", "17,9": "R04 8 28.2", "19,9": "R29 8 34.4", "17,10": "N37", "17,11": "Rz04 100 28.2", "19,12": "N36", "19,11": "Rz29 100 34.4", "19,10": "N38", "6,3": "R07 3 28.2", "17,12": "N04", "19,14": "N04", "18,14": "Rl_F 1 999 ^", "18,15": "N29 ", "18,16": "R23 2 28.2", "18,17": "-", "18,18": "N23 ", "17,18": "R24 1 28.2", "17,19": "N24 ", "17,20": "UFL -2 0.01 999", "17,21": "N25", "17,22": "R25 1 34.4", "19,18": "R26 3 28.2", "19,19": "N26 ", "19,20": "USL -3.3 0.01 999", "19,21": "N27 ", "19,22": "R27 3 34.4", "18,22": "N28 ", "18,23": "-", "18,24": "R28 2 34.4", "19,24": "I", "20,24": "N36 ", "6,24": "I"};
 function spLoadExcelReference(){
@@ -2561,7 +2759,7 @@ function spRender(){
   }).join('');
 }
 setTimeout(spRender,200);
-
+ 
 try{
     init();
 }catch(err){
@@ -2573,7 +2771,7 @@ try{
     }
 }
 </script>
-
+ 
 <script>
 (function(){
 const mods=['boheme_fluid.js','boheme_studio.js','boheme_workbench.js','boheme_scene3d.js'];
@@ -2613,3 +2811,4 @@ if(document.readyState==='complete')load(0);else window.addEventListener('load',
 </script>
 </body>
 </html>
+ 

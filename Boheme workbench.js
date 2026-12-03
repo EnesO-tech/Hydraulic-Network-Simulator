@@ -81,7 +81,7 @@
   const W = { S: null, tabL: 'objects', tabR: 'props', tabB: 'results', search: '', hiddenGroups: new Set(), hl: null, history: [], card: true, solving: false, sel: null, collapsed: {}, mode: 'p', lastStatus: '' };
 
   function load() { try { Object.assign(W, JSON.parse(localStorage.getItem('boheme_wb2') || '{}'), { hiddenGroups: new Set(), history: [], solving: false, sel: null }); } catch (e) { } }
-  function save() { try { localStorage.setItem('boheme_wb2', JSON.stringify({ tabL: W.tabL, tabR: W.tabR, tabB: W.tabB, tabRt: W.tabRt, card: W.card, collapsed: W.collapsed, mode: W.mode, bottomH: W.bottomH, hideL: W.hideL, hideB: W.hideB, outline: W.outline, probesOff: W.probesOff, labelsOff: W.labelsOff })); } catch (e) { } }
+  function save() { try { localStorage.setItem('boheme_wb2', JSON.stringify({ tabL: W.tabL, tabR: W.tabR, tabB: W.tabB, tabRt: W.tabRt, card: W.card, collapsed: W.collapsed, mode: W.mode, bottomH: W.bottomH, leftW: W.leftW, hideL: W.hideL, hideB: W.hideB, outline: W.outline, probesOff: W.probesOff, labelsOff: W.labelsOff })); } catch (e) { } }
 
   function build() {
     const tab = $('#tab-comp');
@@ -139,6 +139,8 @@
     <div class="wb-rg" data-rtab="display"><div class="wb-rg-b">
       ${rbtn('toggleL', 'panelL', 'Outline', 'Show / hide outline and details')}
       ${rbtn('toggleB', 'panelB', 'Tables', 'Show / hide the tabular panel')}
+      ${rbtn('sizeL', 'panelL', 'Outline M', 'Outline width: narrow (S) · normal (M) · wide (L) – click to switch')}
+      ${rbtn('sizeB', 'panelB', 'Tables M', 'Table height: low (S) · normal (M) · high (L) – click to switch')}
       ${rbtn('focus', 'focus', 'Full Screen', 'Graphics only (M)')}
     </div><div class="wb-rg-l">Windows</div></div>
   </div>
@@ -301,7 +303,7 @@
       const startY = e.clientY, startH = $('#wbBottom').offsetHeight;
       handle.setPointerCapture(e.pointerId);
       const mv = ev => { W.bottomH = Math.max(120, Math.min(window.innerHeight * 0.7, startH - (ev.clientY - startY))); applyLayout(); };
-      const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); save(); S.fit(); };
+      const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); save(); markTools(); S.fit(); };
       handle.addEventListener('pointermove', mv);
       handle.addEventListener('pointerup', up);
     });
@@ -406,7 +408,13 @@
     else if (a === 'toggleL') { W.hideL = !W.hideL; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
     else if (a === 'toggleR') { W.hideR = !W.hideR; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
     else if (a === 'toggleB') { W.hideB = !W.hideB; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
+    else if (a === 'sizeL') { W.leftW = nextSize(W.leftW || 'M'); W.hideL = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
+    else if (a === 'sizeB') { const z = nextSize(bottomSize()); W.bottomH = BOTTOM_H[z](); W.hideB = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
   }
+  const LEFT_W = { S: 'min(280px,34vw)', M: 'min(400px,42vw)', L: 'min(560px,55vw)' };
+  const BOTTOM_H = { S: () => 130, M: () => 210, L: () => Math.round(window.innerHeight * 0.5) };
+  function nextSize(z) { return { S: 'M', M: 'L', L: 'S' }[z] || 'M'; }
+  function bottomSize() { const h = W.bottomH || 190; return h < 170 ? 'S' : h < window.innerHeight * 0.38 ? 'M' : 'L'; }
 
   function setMode(m) { W.mode = m; save(); W.S.setColorMode(m); markTools(); renderCard(); }
   function markTools(t) {
@@ -421,6 +429,8 @@
     $$('[data-act="labels"]').forEach(b => b.classList.toggle('on', !W.labelsOff));
     $$('[data-act="toggleL"]').forEach(b => b.classList.toggle('on', !W.hideL));
     $$('[data-act="toggleB"]').forEach(b => b.classList.toggle('on', !W.hideB));
+    $$('[data-act="sizeL"] span').forEach(e => { e.textContent = 'Outline ' + (W.leftW || 'M'); });
+    $$('[data-act="sizeB"] span').forEach(e => { e.textContent = 'Tables ' + bottomSize(); });
     $$('[data-act="focus"]').forEach(b => b.classList.toggle('on', $('#wb').classList.contains('wb-focus')));
     if (tool === 'place' && st.place) hint('Click a free cell to place: ' + S.KIND[st.place].title + ' · Esc cancels');
   }
@@ -448,6 +458,7 @@
     wb.style.setProperty('--wb-top', (hd ? hd.offsetHeight : 56) + 'px');
     wb.style.setProperty('--wb-bottom-h', (W.bottomH || 190) + 'px');
     wb.style.setProperty('--wb-outline', (W.outline || 52) + '%');
+    if (W.leftW && LEFT_W[W.leftW]) wb.style.setProperty('--wb-left-w', LEFT_W[W.leftW]); else wb.style.removeProperty('--wb-left-w');
     wb.classList.toggle('wb-tgl-full', W.tabL === 'toggles');
     wb.classList.toggle('wb-hide-l', !!W.hideL);
     wb.classList.toggle('wb-hide-r', !!W.hideR);

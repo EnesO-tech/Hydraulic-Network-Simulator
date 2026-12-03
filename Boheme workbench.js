@@ -827,8 +827,8 @@
     const out = [];
     M.comps.forEach(c => { if (c.error) out.push({ lvl: 'err', key: c.cell.key, text: `${c.name}: ${c.error}` }); });
     const used = new Set();
-    M.comps.forEach(c => c.ends.forEach(e => used.add(e.node.key)));
-    M.nodes.forEach(n => { if (!used.has(n.cell.key) && n.name[0].toUpperCase() !== 'S') out.push({ lvl: 'warn', key: n.cell.key, text: `${n.name} is not connected to any component – ignored by the solver` }); });
+    M.comps.forEach(c => c.ends.forEach(e => used.add(String(e.node.text).trim().split(/\s+/)[0].toUpperCase())));
+    M.nodes.forEach(n => { if (!used.has(n.name.toUpperCase()) && n.name[0].toUpperCase() !== 'S') out.push({ lvl: 'warn', key: n.cell.key, text: `${n.name} is not connected to any component – ignored by the solver` }); });
     const names = {};
     M.comps.forEach(c => { names[c.name.toUpperCase()] = (names[c.name.toUpperCase()] || 0) + 1; });
     Object.keys(names).filter(n => names[n] > 1).forEach(n => out.push({ lvl: 'warn', key: keyOfName(M.comps.find(c => c.name.toUpperCase() === n).name), text: `Component name ${n} is used ${names[n]} times` }));
@@ -1217,12 +1217,33 @@
     S.select(r + ',' + c);
     hint(`${name} inserted${newNodes.length ? ', new node ' + newNodes.join(', ') : ''}${shifted ? ' – a ' + (shifted.axis === 'r' ? 'row' : 'column') + ' was inserted to make room' : ''}.`);
   }
+  function endsByComp(M) { const o = {}; M.comps.forEach(x => { o[x.name] = x.ends.map(e => String(e.node.text).trim().split(/\s+/)[0].toUpperCase()).sort().join('|') + (x.error ? '!' : ''); }); return o; }
+  function tapNode(r, c) {
+    const S = W.S;
+    const Dd = Object.assign({}, D);
+    const { sides } = planLine(Dd, null, r, c);
+    const nodeSides = sides.filter(sd => sd.type === 'node'), compSides = sides.filter(sd => sd.type === 'comp');
+    if (nodeSides.length !== 1 || compSides.length !== 1) { hint('A node can only be tapped into a line that runs from a component to a node.'); return; }
+    const ns = nodeSides[0];
+    const srcKey = (r + ns.k * ns.dr) + ',' + (c + ns.k * ns.dc);
+    const tok = String(Dd[srcKey]).trim();
+    const name = tok.split(/\s+/)[0];
+    const target = Object.assign({}, Dd);
+    target[r + ',' + c] = tok;
+    const before = endsByComp(analyseState(Dd)), after = endsByComp(analyseState(target));
+    const changed = Object.keys(before).filter(k => before[k] !== after[k]);
+    if (changed.length || Object.keys(after).length !== Object.keys(before).length) { hint('Not inserted: the node tap would change the connections of ' + (changed.join(', ') || 'the network') + '.'); return; }
+    S.commit([[r + ',' + c, tok]], `Tapped node ${name} into the line (same hydraulic node, branch point)`);
+    S.setTool('select');
+    S.select(r + ',' + c);
+    hint(`Branch point ${name} inserted – it is the same hydraulic node as ${name}, results stay identical. Draw a line from here to add a branch.`);
+  }
   function installLineInsert() {
     const S = W.S;
     W.colorUndo = [];
     const pc = S.placeComponent, pn = S.placeNode, un = S.undo;
     S.placeComponent = (kk, r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return insertIntoLine(kk, r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + ' – choose a free cell or a straight line.'); } return pc(kk, r, c); };
-    S.placeNode = (r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) { hint('A node alone cannot sit on a line: nodes connect only through components. Insert a component instead – the required node is created automatically.'); return; } return pn(r, c); };
+    S.placeNode = (r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return tapNode(r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + '.'); return; } return pn(r, c); };
     S.undo = () => { un(); const top = W.colorUndo[W.colorUndo.length - 1]; if (top && JSON.stringify(D) === top.snap && typeof customColors !== 'undefined') { for (const k in customColors) delete customColors[k]; Object.assign(customColors, top.colors); W.colorUndo.pop(); if (typeof updateUI === 'function') updateUI(); } };
   }
 
@@ -1242,4 +1263,3 @@
 
   window.BohemeWorkbench = { init, state: W, renderAll, circuits, checks, recolorTree, validate, renderValidation, insertIntoLine };
 })();
-                                                                        

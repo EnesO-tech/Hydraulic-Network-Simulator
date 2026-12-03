@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='17';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+window.BOHEME_V='18';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0;(function next(){if(i>=c.length)return;var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V;l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -131,6 +131,14 @@ td.c.custom-color{color:#fff}
 #node3dTooltip{position:absolute;pointer-events:none;background:rgba(15,15,31,0.92);border:1px solid #e94560;border-radius:6px;padding:6px 12px;font-size:12px;color:#fff;display:none;z-index:100;white-space:nowrap;font-family:Consolas,monospace;box-shadow:0 2px 12px rgba(0,0,0,0.5)}
 #node3dTooltip .tt-id{color:#ffdd44;font-weight:bold;font-size:14px}
 #node3dTooltip .tt-desc{color:#aab3cc;font-size:11px;margin-top:2px}
+#node3dTooltip{white-space:normal;max-width:400px;font-family:'Segoe UI',Arial,sans-serif}
+#node3dTooltip .tt-sub{font-size:11.5px;margin:1px 0 4px;color:inherit}
+#node3dTooltip .tt-tab{border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+#node3dTooltip .tt-tab td{padding:1px 0;vertical-align:top}
+#node3dTooltip .tt-k{color:#8a8f99;padding-right:10px!important;white-space:nowrap}
+#node3dTooltip .tt-v{color:inherit;white-space:normal;min-width:180px}
+body.bh-light #node3dTooltip .tt-k{color:#666}
+body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#111}
 #right-panel{flex:1.2;display:flex;flex-direction:column;background:#1a1a2e;border-left:1px solid #2a2a4a;min-width:350px}
 #sidebar{flex:0.6;background:#0f0f1f;border-top:1px solid #2a2a4a;padding:6px 10px;overflow-y:auto;min-height:80px}
 #sidebar h3{color:#e94560;font-size:14px;margin-bottom:4px}
@@ -306,7 +314,7 @@ td.c.custom-color{color:#fff}
 <section id="viewer3d">
 <div id="three-container"></div>
 <div id="node3dTooltip"><span class="tt-id"></span><div class="tt-desc"></div></div>
-<div class="viewer-hint">Rotate: drag mouse | Zoom: scroll | Node: click</div>
+<div class="viewer-hint">Rotate: drag mouse | Zoom: scroll | Hover: pipe / node info | Node: click to edit</div>
 </section>
 <section id="right-panel" style="flex:0.8;">
 <div class="toolbar">
@@ -1133,7 +1141,11 @@ const customColors = {};
 let loadedResults = null;
 let rlfState = true;
 let nodePositions = {};
-let jsonNodeBase = {}, userNodeOverrides = [];
+let jsonNodeBase = {}, userNodeOverrides = [], pickMeshes = [];
+const PICK_RADIUS = 0.03;
+let PICK_MAT = null;
+const COMP_KIND_LABEL = {R:'Pipe',RZ:'Fitting / orifice (ζ)',RK:'Valve (kv)',RR:'Pressure regulator',RL:'Linear resistance (laminar)',U:'Consumer – actuator',UCP:'Centrifugal pump',UPR:'Pressure regulator (universal)',UCV:'Check valve',UPT:'PTU',UPM:'Engine-driven pump (pressure-compensated)',P:'Pump (fixed flow)'};
+const COMP_ROLE = {U1L:'Spoiler 1 left',U1R:'Spoiler 1 right',U5L:'Spoiler 5 left',U5R:'Spoiler 5 right',UAL:'Aileron left',UAR:'Aileron right',UFL:'Flaps PCU',USL:'Slats PCU',ULE:'Elevator left',URU:'Rudder',UTS:'Trimmable horizontal stabilizer (THS)',UYD:'Yaw damper',UPM1:'Engine-driven pump, engine 1',UPT1A:'PTU motor (drives the shaft)',UPT1B:'PTU pump (system B side)',UCV1:'Check valve to reservoir',RL_F:'Linear restrictor RL_F',RL_F1:'Linear restrictor RL_F'};
 let networkJsonComponents = [];
 let networkLoadPromise = null;
 let pyodide = null;
@@ -1246,7 +1258,7 @@ function redrawPipesForNode(name){
     window.pipeSegments.forEach(seg=>{
         if(seg.n1===name||seg.n2===name){
             const a=nodePositions[seg.n1],b=nodePositions[seg.n2];
-            if(a&&b){const g=pipeTubeGeometry(pipePoints3D(seg.n1,seg.n2),seg.radius||0.007);seg.line.geometry.dispose();seg.line.geometry=g;}
+            if(a&&b){const g=pipeTubeGeometry(pipePoints3D(seg.n1,seg.n2),seg.radius||0.007);seg.line.geometry.dispose();seg.line.geometry=g;if(seg.pick){seg.pick.geometry.dispose();seg.pick.geometry=pipeTubeGeometry(pipePoints3D(seg.n1,seg.n2),PICK_RADIUS);}}
         }
     });
 }
@@ -1652,6 +1664,8 @@ return new THREE.TubeGeometry(path,Math.max(6,(points.length-1)*6),radius,8,fals
 function drawNetwork(data) {
 latestNetworkData = data;
 nodeMeshes = [];
+pickMeshes = [];
+if (typeof hoverClear === 'function') hoverClear();
 clearSelectedNode();
 
 if (!pipeGroup) {
@@ -1736,7 +1750,11 @@ const line = new THREE.Mesh(pipeTubeGeometry(pipePoints3D(k1, k2), radius), new 
 line.renderOrder = 2;
 line.userData = {kind: 'component', name: c.name, n1: k1, n2: k2, radius};
 pipeGroup.add(line);
-window.pipeSegments.push({line:line, n1:k1, n2:k2, radius});
+const pick = new THREE.Mesh(pipeTubeGeometry(pipePoints3D(k1, k2), PICK_RADIUS), PICK_MAT || (PICK_MAT = new THREE.MeshBasicMaterial({visible:false})));
+pick.userData = {kind: 'pick', comp: c, line, n1: k1, n2: k2};
+pipeGroup.add(pick);
+pickMeshes.push(pick);
+window.pipeSegments.push({line:line, pick, n1:k1, n2:k2, radius});
 renderedComponents++;
 });
 
@@ -2494,49 +2512,96 @@ clearSelectedNode();
 }
 });
 
-let hoveredMesh = null;
+let hoveredMesh = null, hoveredPick = null, hoveredColor = null;
 const hoverPointer = new THREE.Vector2();
 const hoverRaycaster = new THREE.Raycaster();
-
+if(!PICK_MAT)PICK_MAT=new THREE.MeshBasicMaterial({visible:false});
+window.hoverClear=function(){
+if(hoveredPick){try{hoveredPick.userData.line.material.color.setHex(hoveredColor);}catch(e){}hoveredPick=null;}
+if(hoveredMesh){hoveredMesh.material = new THREE.MeshPhongMaterial({color: 0xffdd44});hoveredMesh=null;}
+};
+function hoverEsc(t){return String(t==null?'':t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));}
+function hoverNodeP(id){const d=latestNetworkData;if(!d||!Array.isArray(d.nodes))return NaN;const n=d.nodes.find(x=>String(x.id).trim()===String(id).trim());return n?Number(n.ptot):NaN;}
+function hoverRow(k,v){return '<tr><td class="tt-k">'+k+'</td><td class="tt-v">'+v+'</td></tr>';}
+function hoverCompHtml(ud){
+const c=ud.comp,name=String(c.name).trim(),kind=String(c.type||'').toUpperCase();
+const f=sceneToMetres();let L3=NaN;if(f){const pts=pipePoints3D(ud.n1,ud.n2);let L=0;for(let i=0;i<pts.length-1;i++)L+=pts[i].distanceTo(pts[i+1]);L3=L*f;}
+const role=COMP_ROLE[name.toUpperCase()]||'';
+const n1=String(c.n1).trim(),n2=String(c.n2).trim();
+const isLine=/^(R|RZ|RK|RL|RR)$/.test(kind),isPump=kind==='UPM'||kind==='P'||name.toUpperCase().endsWith('B')&&kind==='UPT';
+const solved=Number.isFinite(Number(c.q))&&!!(latestNetworkData&&Array.isArray(latestNetworkData.nodes)&&latestNetworkData.nodes.length);
+let h='<div class="tt-sub">'+hoverEsc(COMP_KIND_LABEL[kind]||kind)+(role?' · '+hoverEsc(role):'')+'</div><table class="tt-tab">';
+const dmm=Number(c.d)*1000;if(isLine&&dmm>0&&dmm<900)h+=hoverRow('Inner diameter d',dmm.toFixed(1)+' mm');
+const Ls=Number(c.l);
+if(kind==='R'&&Ls>0){h+=hoverRow('Schematic length',Ls.toFixed(1)+' m <span class="tt-k">(used by the solver)</span>');if(Number.isFinite(L3)){const r=L3/Ls;h+=hoverRow('3D route length',L3.toFixed(1)+' m <span style="color:'+(r<0.75||r>1.25?'#c2410c':'#2e7d32')+'">('+r.toFixed(2)+'×)</span>');}}
+else if(Number.isFinite(L3))h+=hoverRow('3D route length',L3.toFixed(1)+' m <span class="tt-k">(display only)</span>');
+if(solved){
+const q=Number(c.q),dp=Number(c.dp),p1=hoverNodeP(n1),p2=hoverNodeP(n2);
+const fwd=q>=0,from=fwd?n1:n2,to=fwd?n2:n1,pf=fwd?p1:p2,pt=fwd?p2:p1,dpf=fwd?dp:-dp;
+if(Math.abs(q)<1e-9)h+=hoverRow('Flow','0 (no flow)')+hoverRow('Nodes',hoverEsc(n1)+' – '+hoverEsc(n2));
+else{h+=hoverRow('Flow',Math.abs(q).toFixed(3)+' m³/h = '+(Math.abs(q)/0.06).toFixed(1)+' L/min');h+=hoverRow('Direction',hoverEsc(from)+' → '+hoverEsc(to));}
+if(Number.isFinite(pf)&&Number.isFinite(pt))h+=hoverRow('Pressure',hoverEsc(from)+' '+pf.toFixed(1)+' bar → '+hoverEsc(to)+' '+pt.toFixed(1)+' bar');
+h+=hoverRow(dpf<0?'Pressure rise':'Pressure drop',Math.abs(dpf).toFixed(2)+' bar');
+const u=Number(c.u);if(isLine&&Number.isFinite(u))h+=hoverRow('Velocity · Re',u.toFixed(2)+' m/s · Re '+Number(c.reD||0).toFixed(0)+(Number(c.reD||0)<2320?' (laminar)':' (turbulent)'));
+const pw=Math.abs(Number(c.pow));if(Number.isFinite(pw)&&pw>1e-4)h+=hoverRow(isLine?'Power loss':(dpf<0?'Hydraulic power out':'Hydraulic power in'),pw.toFixed(pw<0.1?3:2)+' kW');
+h+=hoverRow('<span class="tt-k">solver sign</span>','<span class="tt-k">Q = '+q.toFixed(3)+', Δp = p('+hoverEsc(n1)+') − p('+hoverEsc(n2)+') = '+dp.toFixed(2)+'</span>');
+}else h+=hoverRow('Nodes',hoverEsc(n1)+' – '+hoverEsc(n2))+hoverRow('Results','press Solve');
+return h+'</table>';
+}
+function hoverNodeHtml(ud){
+let h='<div class="tt-sub">'+hoverEsc(ud.desc||'Node')+'</div><table class="tt-tab">';
+if(ud.loc)h+=hoverRow('Location',hoverEsc(ud.loc));
+const p=hoverNodeP(ud.name==='S_Y'?'S':ud.name);if(Number.isFinite(p))h+=hoverRow('Pressure p',p.toFixed(2)+' bar');
+const d=latestNetworkData;
+if(d&&Array.isArray(d.components)){
+const conn=d.components.filter(c=>resolveNodeKey(c.n1,c.n2,c.name)===ud.name||resolveNodeKey(c.n2,c.n1,c.name)===ud.name);
+if(conn.length){const solved=Array.isArray(d.nodes)&&d.nodes.length>0;
+h+=hoverRow('Connected',conn.slice(0,8).map(c=>{const nm=hoverEsc(String(c.name).trim());if(!solved||!Number.isFinite(Number(c.q)))return nm;const q=Number(c.q),into=(resolveNodeKey(c.n2,c.n1,c.name)===ud.name)===(q>=0);return nm+' '+(Math.abs(q)/0.06).toFixed(1)+' L/min '+(Math.abs(q)<1e-9?'':(into?'in':'out'));}).join('<br>')+(conn.length>8?'<br>…':''));}
+}
+return h+'</table>';
+}
 renderer.domElement.addEventListener('mousemove', (event)=>{
 const tooltip = document.getElementById('node3dTooltip');
-if(!tooltip || !camera || nodeMeshes.length === 0) return;
-
+if(!tooltip || !camera || (nodeMeshes.length === 0 && pickMeshes.length === 0)) return;
 const rect = renderer.domElement.getBoundingClientRect();
 hoverPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
 hoverPointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
 hoverRaycaster.setFromCamera(hoverPointer, camera);
-const hits = hoverRaycaster.intersectObjects(nodeMeshes, false);
-
-if(hits.length){
-const mesh = hits[0].object;
-const ud = mesh.userData;
-if(hoveredMesh !== mesh){
-hoveredMesh = mesh;
-mesh.material = new THREE.MeshPhongMaterial({color: 0xff6644, emissive: 0x442200});
-}
-tooltip.style.display = 'block';
-tooltip.style.left = (event.clientX - rect.left + 16) + 'px';
-tooltip.style.top = (event.clientY - rect.top - 10) + 'px';
-tooltip.querySelector('.tt-id').textContent = ud.name || '?';
-tooltip.querySelector('.tt-desc').textContent = ud.desc || '';
+const nh = hoverRaycaster.intersectObjects(nodeMeshes, false);
+const ph = nh.length ? [] : hoverRaycaster.intersectObjects(pickMeshes, false);
+let html = null, title = '';
+if(nh.length){
+const mesh = nh[0].object;
+if(hoveredPick)window.hoverClear();
+if(hoveredMesh !== mesh){ if(hoveredMesh)hoveredMesh.material = new THREE.MeshPhongMaterial({color: 0xffdd44}); hoveredMesh = mesh; mesh.material = new THREE.MeshPhongMaterial({color: 0xff6644, emissive: 0x442200}); }
+title = mesh.userData.name || '?'; html = hoverNodeHtml(mesh.userData);
+} else if(ph.length){
+const pk = ph[0].object;
+if(hoveredMesh){hoveredMesh.material = new THREE.MeshPhongMaterial({color: 0xffdd44}); hoveredMesh = null;}
+if(hoveredPick !== pk){ if(hoveredPick){try{hoveredPick.userData.line.material.color.setHex(hoveredColor);}catch(e){}} hoveredPick = pk; hoveredColor = pk.userData.line.material.color.getHex(); pk.userData.line.material.color.setHex(0xff2d55); }
+title = String(pk.userData.comp.name).trim(); html = hoverCompHtml(pk.userData);
 } else {
-if(hoveredMesh){
-hoveredMesh.material = new THREE.MeshPhongMaterial({color: 0xffdd44});
-hoveredMesh = null;
-}
+window.hoverClear();
 tooltip.style.display = 'none';
+renderer.domElement.style.cursor = '';
+return;
 }
+renderer.domElement.style.cursor = 'pointer';
+tooltip.querySelector('.tt-id').textContent = title;
+tooltip.querySelector('.tt-desc').innerHTML = html;
+tooltip.style.display = 'block';
+const tw = tooltip.offsetWidth, tht = tooltip.offsetHeight;
+let x = event.clientX - rect.left + 16, y = event.clientY - rect.top - 10;
+if(x + tw > rect.width - 6) x = event.clientX - rect.left - tw - 16;
+if(y + tht > rect.height - 6) y = rect.height - tht - 6;
+tooltip.style.left = Math.max(6, x) + 'px';
+tooltip.style.top = Math.max(6, y) + 'px';
 });
 
 renderer.domElement.addEventListener('mouseleave', ()=>{
 const tooltip = document.getElementById('node3dTooltip');
 if(tooltip) tooltip.style.display = 'none';
-if(hoveredMesh){
-hoveredMesh.material = new THREE.MeshPhongMaterial({color: 0xffdd44});
-hoveredMesh = null;
-}
+window.hoverClear();
 });
 
 controls=new THREE.OrbitControls(camera,renderer.domElement);

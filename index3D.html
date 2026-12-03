@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='23';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+window.BOHEME_V='24';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0;(function next(){if(i>=c.length)return;var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V;l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -2340,7 +2340,7 @@ const tok=String(D[key]).trim().split(/\s+/)[0]||'';
 const comp=comps.get(tok);
 if(comp){
 const q=Number(comp.q),aq=Math.abs(q);
-const band=aq<1e-6?0:(aq<qmax/3?1:(aq<2*qmax/3?2:3));
+const band=aq<1e-3?0:(aq<qmax/3?1:(aq<2*qmax/3?2:3));
 const vl=ValveRegistry.valves.get(tok);
 const ang={'→':0,'↓':90,'←':180,'↑':270}[rvArrow(comp.orient,q)]||0;
 const sym=(vl&&!vl.open)?'<span class="rv-zero">⊘</span>':(band===0?'<span class="rv-zero">×</span>':'<span class="rvx b'+band+'"><svg viewBox="0 0 20 12" style="transform:rotate('+ang+'deg)"><path d="M2 6H16M12 2L17 6L12 10"/></svg></span>');

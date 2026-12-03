@@ -627,7 +627,7 @@
           el('stop', { offset: 0, 'stop-color': ca }, gr);
           el('stop', { offset: 1, 'stop-color': cb }, gr);
           stroke = `url(#${id})`;
-          if (aq > 1e-6 && !dimmed && !st.opts.plain) el('line', { x1: e.x, y1: e.y, x2: cx, y2: cy, stroke: cb, opacity: 0.5, 'stroke-width': width * 2.2, 'stroke-linecap': 'round', filter: 'url(#bs-softglow)' }, L.pipesGlow);
+          if (aq > 1e-3 && !dimmed && !st.opts.plain) el('line', { x1: e.x, y1: e.y, x2: cx, y2: cy, stroke: cb, opacity: 0.5, 'stroke-width': width * 2.2, 'stroke-linecap': 'round', filter: 'url(#bs-softglow)' }, L.pipesGlow);
         }
         el('line', { x1: e.x, y1: e.y, x2: cx, y2: cy, stroke, 'stroke-width': width, 'stroke-linecap': 'round', opacity: dimmed ? 0.1 : closed ? 0.35 : 1, class: 'bs-pipe' }, L.pipes);
         if (!res) el('line', { x1: e.x, y1: e.y, x2: cx, y2: cy, stroke: 'rgba(255,255,255,.25)', 'stroke-width': 1, 'stroke-linecap': 'round' }, L.pipes);
@@ -641,11 +641,11 @@
         ang = opposite ? Math.atan2(d1[1] - d0[1], d1[0] - d0[0]) * 180 / Math.PI : Math.atan2(-d0[1], -d0[0]) * 180 / Math.PI;
       }
       const gp = el('g', { transform: `translate(${cx},${cy})`, class: 'bs-comp' + (dimOf(comp.cell.key) ? ' bs-dim' : '') + (st.hl && st.hl.has(comp.cell.key) ? ' bs-hl' : ''), 'data-key': comp.cell.key }, L.comps);
-      if (res && aq > 1e-6 && !closed && !st.opts.plain) el('circle', { r: 30, fill: pcol(pT(sc, pc), 0.18), filter: 'url(#bs-softglow)' }, gp);
+      if (res && aq > 1e-3 && !closed && !st.opts.plain) el('circle', { r: 30, fill: pcol(pT(sc, pc), 0.18), filter: 'url(#bs-softglow)' }, gp);
       const sg = el('g', { transform: `rotate(${ang})` }, gp);
       symbol(comp.kk || '?', sg, { closed });
       sg.querySelectorAll('.bs-upright').forEach(t => t.setAttribute('transform', `rotate(${-ang} 0 0)`));
-      if (res && /^(P|UPM|UCP|UPTa|UPTb)$/.test(comp.kk)) { const imp = sg.querySelector('.bs-impeller'); if (imp) imp.style.animationDuration = Math.max(0.25, 2.2 - 2 * Math.sqrt(aq / sc.qmax)) + 's'; imp && imp.classList.add('spin'); }
+      if (res && aq > 1e-3 && !closed && /^(P|UPM|UCP|UPTa|UPTb)$/.test(comp.kk)) { const imp = sg.querySelector('.bs-impeller'); if (imp) imp.style.animationDuration = Math.max(0.25, 2.2 - 2 * Math.sqrt(aq / sc.qmax)) + 's'; imp && imp.classList.add('spin'); }
       if (comp.error) el('circle', { r: 34, fill: 'none', stroke: '#ff4d6d', 'stroke-width': 2, 'stroke-dasharray': '5 5', class: 'bs-err' }, gp);
       if (closed && res) el('circle', { r: 30, fill: 'none', stroke: '#ff4d6d', 'stroke-width': 2.5, class: 'bs-pulse' }, gp);
       const vertical = Math.abs(Math.sin(ang * Math.PI / 180)) > 0.7;
@@ -654,7 +654,7 @@
       const lab = el('g', { transform: vertical ? `translate(${cx + 26},${cy})` : `translate(${cx},${cy + 32})`, class: dimOf(comp.cell.key) ? 'bs-dim' : '' }, L.labels);
       el('rect', { x: vertical ? 0 : -tw / 2, y: -9, width: tw, height: 18, rx: 9, class: res ? 'bs-chip bs-chip-res' : 'bs-chip' }, lab);
       el('text', { x: vertical ? tw / 2 : 0, y: 4, 'text-anchor': 'middle', class: 'bs-chip-t' }, lab).textContent = txt;
-      if (res && ends.length === 2 && aq > 1e-6 && !closed && !dimOf(comp.cell.key)) {
+      if (res && ends.length === 2 && aq > 1e-3 && !closed && !dimOf(comp.cell.key)) {
         const n1 = String(res.n1 || '').trim().toUpperCase();
         let a = ends[0], b = ends[1];
         if (b.name.toUpperCase() === n1 && a.name.toUpperCase() !== n1) { const t = a; a = b; b = t; }

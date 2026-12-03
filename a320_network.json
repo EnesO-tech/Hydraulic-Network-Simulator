@@ -30,8 +30,8 @@
    "x": -0.0,
    "y": -0.6,
    "z": 0.321,
-   "desc": "Return manifold node",
-   "loc": "Fuselage bottom, return collector"
+   "desc": "Pressure manifold (~201 bar) – feeds both wings, the 18 m trunk R11 to the tail and the high-lift drives",
+   "loc": "Fuselage bottom, wing centre"
   },
   {
    "id": "N05",
@@ -46,7 +46,7 @@
    "x": 1.6634,
    "y": -0.2547,
    "z": -0.153,
-   "desc": "Left wing return node",
+   "desc": "Left wing pressure branch – feeds aileron (R07) and spoiler 5 (U5L)",
    "loc": "Left wing inner"
   },
   {
@@ -118,32 +118,32 @@
    "x": -0.0535,
    "y": 0.4909,
    "z": -2.5975,
-   "desc": "Yaw Damper inlet (before UYD)",
-   "loc": "Tail, before rudder"
+   "desc": "Yaw damper inlet (before UYD)",
+   "loc": "Tail cone, below the fin"
   },
   {
    "id": "N16",
    "x": -0.0414,
    "y": 1.0275,
    "z": -2.5928,
-   "desc": "Rudder Upper inlet (before URU)",
-   "loc": "Vertical stabilizer top"
+   "desc": "Rudder inlet (before URU)",
+   "loc": "Vertical stabilizer, rudder servo controls (lower fin)"
   },
   {
    "id": "N17",
    "x": -0.0264,
    "y": 1.2361,
    "z": -2.8251,
-   "desc": "Rudder Upper outlet (after URU)",
-   "loc": "Vertical stabilizer top"
+   "desc": "Rudder outlet (after URU)",
+   "loc": "Vertical stabilizer, rudder servo controls (lower fin)"
   },
   {
    "id": "N18",
    "x": -0.0108,
    "y": 0.8865,
    "z": -2.8189,
-   "desc": "Yaw Damper outlet (after UYD)",
-   "loc": "Tail, after rudder"
+   "desc": "Yaw damper outlet (after UYD)",
+   "loc": "Tail cone, below the fin"
   },
   {
    "id": "N19",
@@ -246,7 +246,7 @@
    "x": -1.6634,
    "y": -0.2547,
    "z": -0.153,
-   "desc": "Right wing return",
+   "desc": "Right wing pressure branch – feeds aileron (R32) and spoiler 5 (U5R)",
    "loc": "Right wing inner"
   },
   {

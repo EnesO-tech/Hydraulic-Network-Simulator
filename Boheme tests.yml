@@ -1,0 +1,31 @@
+name: BOHEME browser tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm install --no-save --no-audit --no-fund @playwright/test@1.63.0
+      - name: Install browsers (Chrome, Firefox, Safari engine)
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run tests on laptop and iPad sizes
+        run: npx playwright test --config tests/playwright.config.js
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boheme-test-report
+          path: |
+            tests/report
+            tests/test-results
+          retention-days: 14

@@ -1,0 +1,119 @@
+const { test, expect } = require('@playwright/test');
+
+test.describe.configure({ mode: 'serial' });
+
+let page;
+const errors = [];
+
+test.beforeAll(async ({ browser }, info) => {
+  const ctx = await browser.newContext(info.project.use);
+  page = await ctx.newPage();
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource|favicon|Context Lost|Context Restored|Error creating WebGL context/i.test(m.text())) errors.push('console: ' + m.text()); });
+  if (process.env.BOHEME_ROUTES) await require(process.env.BOHEME_ROUTES)(page);
+  await page.goto('index3D.html', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.BohemeWorkbench && !document.getElementById('bhSplash'), null, { timeout: 120000 });
+});
+
+test.afterAll(async () => { if (page) await page.context().close(); });
+
+async function solve() {
+  await page.evaluate(() => { window.__done = false; window.__err = null; Promise.resolve(compute()).then(() => { window.__done = true; }).catch(e => { window.__err = String(e); window.__done = true; }); });
+  await page.waitForFunction(() => window.__done, null, { timeout: 240000 });
+  expect(await page.evaluate(() => window.__err)).toBeNull();
+}
+
+const res = () => page.evaluate(() => {
+  const r = (typeof loadedResults !== 'undefined' && loadedResults) || {};
+  const q = n => { const c = (r.components || []).find(c => String(c.name).trim() === n); return c ? Number(c.q) : NaN; };
+  const p = n => { const c = (r.nodes || []).find(c => String(c.id).trim() === n); return c ? Number(c.ptot) : NaN; };
+  return { it: r.iterations, upm1: q('Upm1'), upta: q('Upt1a'), uptb: q('Upt1b'), n02: p('N02'), mode: r.ptu && r.ptu.mode };
+});
+
+test('page loads, version and no horizontal scrolling', async () => {
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(25);
+  const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
+});
+
+test('solve A320 baseline (PTU AUTO)', async () => {
+  await page.evaluate(() => setPtuMode('AUTO'));
+  await solve();
+  const r = await res();
+  expect(r.mode).toBe('AUTO');
+  expect(r.n02).toBeGreaterThan(205.9);
+  expect(r.n02).toBeLessThan(206.1);
+  expect(r.upm1).toBeGreaterThan(6.9);
+  expect(r.upm1).toBeLessThan(7.1);
+  expect(Math.abs(r.upta)).toBeGreaterThan(1.9);
+});
+
+test('PTU OFF stops the PTU flow', async () => {
+  await page.evaluate(() => setPtuMode('OFF'));
+  await solve();
+  const r = await res();
+  expect(r.mode).toBe('OFF');
+  expect(Math.abs(r.upta)).toBeLessThan(1e-3);
+  expect(Math.abs(r.uptb)).toBeLessThan(1e-3);
+  expect(r.upm1).toBeGreaterThan(4.8);
+  expect(r.upm1).toBeLessThan(5.0);
+  await page.evaluate(() => setPtuMode('AUTO'));
+  await solve();
+});
+
+test('aircraft 3D view renders (or shows the clear no-WebGL note)', async () => {
+  await page.click('.tab-btn[onclick*="view3d"]');
+  await page.waitForFunction(() => document.getElementById('gl3dNote').classList.contains('on') || (typeof aircraftGroup !== 'undefined' && aircraftGroup && aircraftGroup.children.length > 0 && typeof pickMeshes !== 'undefined' && pickMeshes.length > 0), null, { timeout: 120000 });
+  const noGl = await page.evaluate(() => document.getElementById('gl3dNote').classList.contains('on'));
+  test.info().annotations.push({ type: 'WebGL', description: noGl ? 'not available – note shown' : 'available' });
+  if (noGl) return;
+  await page.waitForTimeout(1500);
+  const g = await page.evaluate(() => { const c = document.getElementById('three-container'); return { cw: c.clientWidth, ch: c.clientHeight, vw: renderer.domElement.clientWidth, frames: renderer.info.render.frame, pipes: pickMeshes.length }; });
+  expect(g.pipes).toBeGreaterThanOrEqual(50);
+  expect(g.cw).toBeGreaterThan(200);
+  expect(Math.abs(g.vw - g.cw)).toBeLessThanOrEqual(2);
+  expect(g.frames).toBeGreaterThan(0);
+});
+
+test('3D side panel buttons', async () => {
+  if (await page.evaluate(() => document.getElementById('gl3dNote').classList.contains('on'))) test.skip();
+  const cw = () => page.evaluate(() => [document.getElementById('three-container').clientWidth, document.getElementById('right-panel').offsetWidth, renderer.domElement.clientWidth]);
+  const before = await cw();
+  await page.click('#rpHide');
+  await page.waitForTimeout(400);
+  const hidden = await cw();
+  expect(hidden[1]).toBe(0);
+  expect(hidden[0]).toBeGreaterThan(before[0]);
+  expect(Math.abs(hidden[2] - hidden[0])).toBeLessThanOrEqual(2);
+  await page.click('#rpShow');
+  await page.waitForTimeout(400);
+  const shown = await cw();
+  expect(Math.abs(shown[0] - before[0])).toBeLessThanOrEqual(2);
+  for (let i = 0; i < 3; i++) { await page.click('#rpWidth'); await page.waitForTimeout(250); }
+  expect(await page.textContent('#rpWidth')).toContain('M');
+});
+
+test('Comp panel buttons', async () => {
+  await page.click('.tab-btn[onclick*="comp"]');
+  await page.waitForTimeout(500);
+  const out = await page.evaluate(async () => {
+    const b = a => document.querySelector('[data-act="' + a + '"]');
+    const o = [];
+    for (let i = 0; i < 3; i++) { b('sizeL').click(); await new Promise(r => setTimeout(r, 150)); o.push(document.querySelector('.wb-left').offsetWidth); }
+    for (let i = 0; i < 3; i++) { b('sizeB').click(); await new Promise(r => setTimeout(r, 150)); o.push(document.getElementById('wbBottom').offsetHeight); }
+    return o;
+  });
+  expect(new Set(out.slice(0, 3)).size).toBe(3);
+  expect(new Set(out.slice(3)).size).toBe(3);
+});
+
+test('ISO check passes', async () => {
+  await page.click('.tab-btn[onclick*="iso"]');
+  await page.waitForTimeout(800);
+  await expect(page.locator('body')).toContainText('All checks passed');
+});
+
+test('no JavaScript errors', async () => {
+  await page.screenshot({ path: test.info().outputPath('final.png') });
+  expect(errors).toEqual([]);
+});

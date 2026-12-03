@@ -31,7 +31,7 @@
   function pos(r, c) { return new THREE.Vector3((c - 0.5) * U, Y, (r - 0.5) * U); }
   function fmt(v, n) { return Number.isFinite(v) ? (Math.abs(v) >= 1e4 ? v.toFixed(0) : v.toFixed(n == null ? 3 : n)) : '–'; }
   function wb() { return (window.BohemeWorkbench && BohemeWorkbench.state) || {}; }
- 
+
   function mats() {
     const M = st.mats;
     const std = (c, m, r) => new THREE.MeshStandardMaterial({ color: col(c), metalness: m, roughness: r });
@@ -48,7 +48,7 @@
     M.geom = std('#8f99a6', 0.2, 0.55);
     M.geomErr = std('#d46a6a', 0.1, 0.6);
   }
- 
+
   function gradientBg() {
     const cv = document.createElement('canvas');
     cv.width = 4; cv.height = 512;
@@ -62,7 +62,7 @@
     t.encoding = THREE.sRGBEncoding;
     return t;
   }
- 
+
   function environment() {
     const pm = new THREE.PMREMGenerator(st.renderer);
     const env = new THREE.Scene();
@@ -75,7 +75,7 @@
     st.scene.environment = pm.fromScene(env, 0.06).texture;
     pm.dispose();
   }
- 
+
   function makeTriad() {
     const sc = new THREE.Scene();
     const cam = new THREE.OrthographicCamera(-1.6, 1.6, 1.6, -1.6, 0.1, 10);
@@ -101,7 +101,7 @@
     sc.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), new THREE.MeshBasicMaterial({ color: 0x555555 })));
     return { scene: sc, cam };
   }
- 
+
   function init(S) {
     st.S = S;
     if (!webglOK()) return false;
@@ -117,7 +117,12 @@
     st.wrap = wrap;
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false }); } catch (e) { wrap.remove(); return false; }
-    renderer.setPixelRatio(Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)));
+    st.glRatio = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(st.glRatio);
+    st.fps = { t0: 0, n: 0, slow: 0 };
+    renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.addEventListener('webglcontextlost', () => { st.lost = true; if (st.help) st.help.textContent = 'The device reset the graphics – restoring the 3D view …'; });
+    renderer.domElement.addEventListener('webglcontextrestored', () => { st.lost = false; syncControls(); schedule(); });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -188,7 +193,7 @@
     setActive(true);
     return true;
   }
- 
+
   function addToggle() {
     const bar = $('#wbModes');
     if (!bar) return;
@@ -196,7 +201,7 @@
     bar.querySelectorAll('[data-dim]').forEach(b => b.addEventListener('click', () => setActive(b.dataset.dim === '3d')));
   }
   function markToggle() { document.querySelectorAll('[data-dim]').forEach(b => b.classList.toggle('on', (b.dataset.dim === '3d') === st.on)); }
- 
+
   function gridMode(on) {
     const vp = $('#wbViewport');
     let box = $('#wbGrid2d');
@@ -222,7 +227,7 @@
     if (st.on) { resize(); st.sig = ''; build(); if (!st.fitted) { view('iso', true); st.fitted = true; } loop(); }
     else { cancelAnimationFrame(st.raf); st.raf = 0; }
   }
- 
+
   function resize() {
     if (!st.renderer) return;
     const w = st.wrap.clientWidth || 800, h = st.wrap.clientHeight || 600;
@@ -230,7 +235,7 @@
     st.camera.aspect = w / h;
     st.camera.updateProjectionMatrix();
   }
- 
+
   let schedT = 0;
   function schedule() { if (!st.on) return; clearTimeout(schedT); schedT = setTimeout(build, 30); }
   function disposeTree(o) { o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.__own) x.material.dispose(); }); }
@@ -238,7 +243,7 @@
     const s = st.S.state, w = wb();
     return JSON.stringify([typeof D !== 'undefined' ? D : {}, s.results ? s.results.iterations + ':' + s.results.residual : 0, s.stale, s.colorMode, [...(s.dim || [])], s.hl ? [...s.hl] : 0, typeof ValveRegistry !== 'undefined' ? [...ValveRegistry.valves.values()].map(v => v.open) : 0, w.probesOff, w.labelsOff]);
   }
- 
+
   function tube(points, radius, colors, mat) {
     const path = new THREE.CurvePath();
     for (let i = 1; i < points.length; i++) path.add(new THREE.LineCurve3(points[i - 1], points[i]));
@@ -325,8 +330,8 @@
     }
     return g;
   }
- 
- 
+
+
   function foldCorner(g, dWorld) {
     const inv = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, g.rotation.y, 0)).invert();
     const dl = dWorld.clone().applyQuaternion(inv);
@@ -338,7 +343,7 @@
     });
     g.userData.corner = true;
   }
- 
+
   function nodeModel(color, ground, nr) {
     const M = st.mats;
     const g = new THREE.Group();
@@ -357,7 +362,7 @@
     addEdges(g);
     return g;
   }
- 
+
   function build() {
     if (!st.on || !st.renderer) return;
     const S = st.S, s = S.state, w = wb();
@@ -541,7 +546,7 @@
     sc2.left = sc2.bottom = -st.size * 0.72 - 4; sc2.right = sc2.top = st.size * 0.72 + 4; sc2.near = 1; sc2.far = st.size * 3 + 80; sc2.updateProjectionMatrix();
     markSel();
   }
- 
+
   const tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dirV = new THREE.Vector3();
   function placeArrows(dt) {
     const im = st.arrows;
@@ -562,7 +567,7 @@
     }
     im.instanceMatrix.needsUpdate = true;
   }
- 
+
   function addLabel(P, text, cls, key, prio) {
     const el = document.createElement('div');
     el.className = 's3-l ' + cls;
@@ -570,7 +575,7 @@
     st.lblBox.appendChild(el);
     st.labels.push({ P, el, key, prio });
   }
- 
+
   function objOf(k) { return st.root.children.find(o => o.userData.key === k && !o.isMesh) || st.root.children.find(o => o.userData.key === k); }
   function markSel() {
     const k = st.S.state.sel;
@@ -585,7 +590,7 @@
     st.selBox.renderOrder = 10;
     st.scene.add(st.selBox);
   }
- 
+
   function view(name, instant) {
     if (!st.center) build();
     const c = st.center || new THREE.Vector3();
@@ -615,7 +620,7 @@
     };
   }
   function zoomBy(f) { const off = st.camera.position.clone().sub(st.controls.target).multiplyScalar(1 / f); tweenTo(st.controls.target.clone(), st.controls.target.clone().add(off), 250); }
- 
+
   function ndc(e) { const rc = st.renderer.domElement.getBoundingClientRect(); return new THREE.Vector2(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1); }
   function pickKey(e) {
     const rc = new THREE.Raycaster();
@@ -647,7 +652,7 @@
     if (st.grid) st.grid.visible = t !== 'select';
     if (t === 'select') ghostCells([]);
   }
- 
+
   function events() {
     const cv = st.renderer.domElement;
     cv.addEventListener('pointerdown', e => {
@@ -699,7 +704,7 @@
       if ((e.key === 'Delete' || e.key === 'Backspace') && S.state.sel) { S.commit([[S.state.sel, null]], 'Deleted ' + String(D[S.state.sel] || '').split(/\s+/)[0]); S.select(null); e.preventDefault(); }
     });
   }
- 
+
   let hoverT = 0;
   function hover(e) {
     const now = performance.now();
@@ -731,11 +736,11 @@
     st.tip.style.left = Math.min(rc.width - 310, e.clientX - rc.left + 16) + 'px';
     st.tip.style.top = Math.min(rc.height - 150, e.clientY - rc.top + 14) + 'px';
   }
- 
+
   function loop() {
     if (!st.on) { st.raf = 0; return; }
     st.raf = requestAnimationFrame(loop);
-    if (!st.wrap.offsetParent) return;
+    if (!st.wrap.offsetParent || document.hidden || st.lost) { st.fps.t0 = 0; return; }
     const dt = Math.min(0.05, st.clock.getDelta());
     if (st.anim) st.anim(performance.now());
     st.controls.update();
@@ -753,8 +758,16 @@
     r.render(st.triad.scene, st.triad.cam);
     r.setScissorTest(false);
     labels();
+    const now = performance.now(), f = st.fps;
+    if (!f.t0) { f.t0 = now; f.n = 0; return; }
+    f.n++;
+    if (now - f.t0 > 2000) {
+      f.slow = f.n * 1000 / (now - f.t0) < 28 ? f.slow + 1 : 0;
+      if (f.slow >= 2 && st.glRatio > 1) { st.glRatio = Math.max(1, st.glRatio - 0.5); r.setPixelRatio(st.glRatio); resize(); f.slow = 0; }
+      f.t0 = now; f.n = 0;
+    }
   }
- 
+
   const proj = new THREE.Vector3();
   function labels() {
     const w = st.wrap.clientWidth, h = st.wrap.clientHeight;
@@ -769,7 +782,6 @@
       l.el.style.transform = l.prio === 2 ? `translate(${(x + 6).toFixed(1)}px,${(y - 22).toFixed(1)}px)` : `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     }
   }
- 
+
   window.BohemeScene3D = { init, setActive, setNav, gridMode, fit, view: n => { st.lastView = n; view(n); }, zoomBy, active: () => st.on, state: st, rebuild: () => { st.sig = ''; build(); } };
 })();
- 

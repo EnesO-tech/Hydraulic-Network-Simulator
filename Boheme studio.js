@@ -387,9 +387,12 @@
   function onUp() {
     if (st.drag) { st.drag = null; return; }
     if (st.wirePaint) {
-      const ops = st.wirePaint.cells.filter(([r, c]) => !data()[key(r, c)]).map(([r, c]) => [key(r, c), 'I']);
+      const w = st.wirePaint;
       st.wirePaint = null;
       st.layers.overlay.innerHTML = '';
+      const api = window.BohemeStudio;
+      if (api && typeof api.finishWire === 'function') { api.finishWire(w.cells, w.axis || 'v'); redraw(); return; }
+      const ops = w.cells.filter(([r, c]) => !data()[key(r, c)]).map(([r, c]) => [key(r, c), w.axis === 'h' ? '-' : 'I']);
       if (ops.length) commit(ops); else redraw();
     }
   }
@@ -753,9 +756,11 @@ ${r.ptu && r.ptu.present ? `<div><span>PTU</span><b>${r.ptu.active ? 'active' : 
     if (isComponentText(t)) {
       const tok = parseTok(t), kk = kindKey(tok.name), rr = resultFor(tok.name);
       h = `<b>${tok.name}</b> <small>${KIND[kk] ? KIND[kk].title : ''}</small>`;
-      if (rr && !st.stale) {
-        const aq = Math.abs(Number(rr.q));
-        h += `<div class="bs-tip-g"><span>Q</span><b>${fmt(aq)} m³/h</b><span>U</span><b>${fmt(Math.abs(Number(rr.u)))} m/s</b><span>Δp</span><b>${fmt(Number(rr.dp), 2)} bar</b><span>Re</span><b>${fmt(Number(rr.reD), 0)} · ${regime(Number(rr.reD))}</b><span>Power</span><b>${fmt(Number(rr.pow))} kW</b><span>From → to</span><b>${(Number(rr.q) >= 0 ? rr.n1 + ' → ' + rr.n2 : rr.n2 + ' → ' + rr.n1)}</b></div>`;
+      const info0 = KIND[kk], fv = info0 ? fieldValues(kk, tok) : [], fi = id => info0 ? info0.fields.findIndex(f => f[0] === id) : -1;
+      const live = rr && !st.stale ? rr : null;
+      const rows = typeof window.bohemeTipRows === 'function' ? window.bohemeTipRows(tok.name, kk, live, (st.results && st.results.nodes) || [], fi('L') >= 0 ? Number(fv[fi('L')]) : NaN, fi('d') >= 0 ? Number(fv[fi('d')]) : NaN) : [];
+      if (rows.length) h += '<div class="bs-tip-g">' + rows.map(r => `<span>${r[0]}</span><b>${r[1]}</b>`).join('') + '</div>';
+      if (live) {
       } else {
         const info = KIND[kk];
         if (info) { const v = fieldValues(kk, tok); h += '<div class="bs-tip-g">' + info.fields.map((f, i) => `<span>${f[1]}</span><b>${fmt(v[i], 3)} ${f[2]}</b>`).join('') + '</div>'; }
@@ -763,7 +768,8 @@ ${r.ptu && r.ptu.present ? `<div><span>PTU</span><b>${r.ptu.active ? 'active' : 
     } else if (isNodeText(t)) {
       const p = t.split(/\s+/);
       const rr = st.results && !st.stale && (st.results.nodes || []).find(n => String(n.id).trim().toUpperCase() === p[0].toUpperCase());
-      h = `<b>${p[0]}</b> <small>${p[0][0] === 'S' ? 'reservoir' : 'node'} · z = ${Number(p[1]) || 0} m</small>` + (rr ? `<div class="bs-tip-g"><span>Ptot</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Pstat</span><b>${fmt(Number(rr.pstat), 3)} bar</b></div>` : '');
+      const ni = typeof window.bohemeNodeInfo === 'function' ? window.bohemeNodeInfo(p[0]) : null;
+      h = `<b>${p[0]}</b> <small>${p[0][0] === 'S' ? 'reservoir' : 'node'} · z = ${Number(p[1]) || 0} m</small>` + (ni && ni.desc ? `<div style="margin-top:2px;max-width:240px">${ni.desc}</div>` : '') + (rr ? `<div class="bs-tip-g"><span>Ptot</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Pstat</span><b>${fmt(Number(rr.pstat), 3)} bar</b></div>` : '');
     }
     const rc = st.svg.getBoundingClientRect();
     st.tip.innerHTML = h;

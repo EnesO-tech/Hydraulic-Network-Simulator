@@ -1162,9 +1162,12 @@ const pts=pipePoints3D(k1,k2);let L=0;for(let i=0;i<pts.length-1;i++)L+=pts[i].d
 (function(){
 let tip=null;
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-function hide(){if(tip)tip.style.display='none';}
-document.addEventListener('mouseover',e=>{
+let lastTd=null;
+function hide(){lastTd=null;if(tip)tip.style.display='none';}
+document.addEventListener('mousemove',e=>{
 const td=e.target&&e.target.closest?e.target.closest('td[id^="t"]'):null;
+if(td&&td===lastTd&&tip&&tip.style.display==='block')return;
+lastTd=td;
 if(!td||!/^t\d+_\d+$/.test(td.id)||!td.closest('#grid')){hide();return;}
 const S=window.BohemeStudio;if(!S||typeof window.bohemeTipRows!=='function'){hide();return;}
 const rc=td.id.slice(1).split('_').map(Number),v=String(D[k(rc[0],rc[1])]||'').trim();if(!v){hide();return;}
@@ -1826,7 +1829,7 @@ line.renderOrder = 2;
 line.userData = {kind: 'component', name: c.name, n1: k1, n2: k2, radius};
 pipeGroup.add(line);
 const pick = new THREE.Mesh(pipeTubeGeometry(pipePoints3D(k1, k2), PICK_RADIUS), PICK_MAT || (PICK_MAT = new THREE.MeshBasicMaterial({visible:false})));
-pick.userData = {kind: 'pick', comp: c, line, n1: k1, n2: k2};
+pick.userData = {kind: 'pick', comp: c, line, n1: k1, n2: k2, pts: pipePoints3D(k1, k2)};
 pipeGroup.add(pick);
 pickMeshes.push(pick);
 window.pipeSegments.push({line:line, pick, n1:k1, n2:k2, radius});
@@ -2626,6 +2629,18 @@ h+=hoverRow('Connected',conn.slice(0,8).map(c=>{const nm=hoverEsc(String(c.name)
 }
 return h+'</table>';
 }
+function nearestPick(ray, hits){
+const lim = hits[0].distance + 4*PICK_RADIUS;
+let best = hits[0].object, bd = Infinity;
+const seen = new Set();
+for(const h of hits){
+if(h.distance > lim) break;
+const o = h.object; if(seen.has(o)) continue; seen.add(o);
+const P = o.userData.pts || [];
+for(let i=0;i<P.length-1;i++){const d = ray.distanceSqToSegment(P[i], P[i+1]); if(d < bd){bd = d; best = o;}}
+}
+return best;
+}
 renderer.domElement.addEventListener('mousemove', (event)=>{
 const tooltip = document.getElementById('node3dTooltip');
 if(!tooltip || !camera || (nodeMeshes.length === 0 && pickMeshes.length === 0)) return;
@@ -2642,7 +2657,7 @@ if(hoveredPick)window.hoverClear();
 if(hoveredMesh !== mesh){ if(hoveredMesh)hoveredMesh.material = new THREE.MeshPhongMaterial({color: 0xffdd44}); hoveredMesh = mesh; mesh.material = new THREE.MeshPhongMaterial({color: 0xff6644, emissive: 0x442200}); }
 title = mesh.userData.name || '?'; html = hoverNodeHtml(mesh.userData);
 } else if(ph.length){
-const pk = ph[0].object;
+const pk = nearestPick(hoverRaycaster.ray, ph);
 if(hoveredMesh){hoveredMesh.material = new THREE.MeshPhongMaterial({color: 0xffdd44}); hoveredMesh = null;}
 if(hoveredPick !== pk){ if(hoveredPick){try{hoveredPick.userData.line.material.color.setHex(hoveredColor);}catch(e){}} hoveredPick = pk; hoveredColor = pk.userData.line.material.color.getHex(); pk.userData.line.material.color.setHex(0xff2d55); }
 title = String(pk.userData.comp.name).trim(); html = hoverCompHtml(pk.userData);

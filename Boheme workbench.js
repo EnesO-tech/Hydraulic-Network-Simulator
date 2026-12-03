@@ -383,7 +383,7 @@
 
   function act(a) {
     const S = W.S;
-    if (a === 'select' || a === 'wire' || a === 'node' || a === 'erase') { S.setTool(a); hint({ select: '', wire: 'Drag across cells to draw a straight connection line.', node: 'Click a free cell to place a node.', erase: 'Click cells to erase them.' }[a]); }
+    if (a === 'select' || a === 'wire' || a === 'node' || a === 'erase') { S.setTool(a); hint({ select: '', wire: 'Drag a straight line from a component to a node. Node to node: a pipe is inserted automatically. Lines cannot bend – put a node at a corner.', node: 'Click a free cell to place a node.', erase: 'Click cells to erase them.' }[a]); }
     else if (a === 'nav-pan' || a === 'nav-rot') { if (window.BohemeScene3D) BohemeScene3D.setNav(a === 'nav-pan' ? 'pan' : 'rotate'); }
     else if (a === 'zin' && $('#wbViewport').classList.contains('wb-is-grid')) { W.gz = Math.min(2, (W.gz || 1) * 1.15); const g = $('#grid'); if (g) g.style.zoom = W.gz; }
     else if (a === 'zout' && $('#wbViewport').classList.contains('wb-is-grid')) { W.gz = Math.max(0.4, (W.gz || 1) / 1.15); const g = $('#grid'); if (g) g.style.zoom = W.gz; }
@@ -1238,8 +1238,56 @@
     S.select(r + ',' + c);
     hint(`Branch point ${name} inserted – it is the same hydraulic node as ${name}, results stay identical. Draw a line from here to add a branch.`);
   }
+  function finishWire(cells, axis) {
+    const S = W.S;
+    const Dd = Object.assign({}, D);
+    const wch = axis === 'h' ? '-' : 'I';
+    const ops = cells.filter(([r, c]) => !Dd[r + ',' + c]).map(([r, c]) => [r + ',' + c, wch]);
+    if (cells.length < 2) { if (ops.length) S.commit(ops, 'Drew a connection line (' + ops.length + ' cells)'); return; }
+    const tokAt = ([r, c]) => String(Dd[r + ',' + c] || '').trim();
+    const kindOf = t => !t ? 'empty' : S.isNodeText(t) ? 'node' : S.isComponentText(t) ? 'comp' : wireAxis(t) ? 'wire' : 'other';
+    const nm = t => t.split(/\s+/)[0];
+    const a = cells[0], b = cells[cells.length - 1], ta = tokAt(a), tb = tokAt(b), ka = kindOf(ta), kb = kindOf(tb);
+    const inner = cells.slice(1, -1);
+    const innerComp = inner.some(cell => kindOf(tokAt(cell)) === 'comp');
+    const target = Object.assign({}, Dd); ops.forEach(([k, v]) => { target[k] = v; });
+    if (ka === 'node' && kb === 'node' && !innerComp) {
+      const na = nm(ta), nb = nm(tb);
+      if (na.toUpperCase() === nb.toUpperCase()) { if (ops.length) S.commit(ops, 'Drew a connection line'); hint(`Both ends are ${na} – the same hydraulic node. A line between them carries nothing.`); return; }
+      const free = inner.map((cell, i) => ({ cell, i })).filter(o => ['empty', 'wire'].includes(kindOf(tokAt(o.cell))));
+      if (!free.length) { if (ops.length) S.commit(ops, 'Drew a connection line'); hint(`${na} and ${nb} sit directly next to each other – leave at least one free cell between them; a pipe is then placed there automatically. Nodes are only connected through components.`); return; }
+      const mid = (inner.length - 1) / 2;
+      free.sort((p, q) => Math.abs(p.i - mid) - Math.abs(q.i - mid));
+      const info = S.KIND.R, name = freeName('R', target), exp = [na.toUpperCase(), nb.toUpperCase()].sort().join('|');
+      const before = endsByComp(analyseState(target));
+      for (const { cell } of free) {
+        const key = cell[0] + ',' + cell[1], t2 = Object.assign({}, target);
+        t2[key] = S.buildTok(name, info.fields.map(f => f[3]), '^', []);
+        const after = endsByComp(analyseState(t2));
+        const changed = Object.keys(before).filter(k => before[k] !== after[k]);
+        if (after[name] === exp && !changed.length) {
+          S.commit(ops.filter(o => o[0] !== key).concat([[key, t2[key]]]), `Connected ${na} ↔ ${nb} with new pipe ${name}`);
+          S.setTool('select'); S.select(key);
+          hint(`${na} and ${nb} are now connected by the new pipe ${name} (L = ${info.fields[0][3]} m, d = ${info.fields[1][3]} mm) – set its length and diameter on the right. Two nodes are only connected through a component.`);
+          return;
+        }
+      }
+      if (ops.length) S.commit(ops, 'Drew a connection line');
+      hint(`Line drawn, but a pipe between ${na} and ${nb} would touch other connections – place a component on the line yourself (Component ▾).`);
+      return;
+    }
+    if (ops.length) S.commit(ops, 'Drew a connection line (' + ops.length + ' cells)');
+    const M = analyseState(target), ends = endsByComp(M);
+    if ((ka === 'comp') !== (kb === 'comp') && (ka === 'node' || kb === 'node')) {
+      const cn = nm(ka === 'comp' ? ta : tb), e = ends[cn];
+      if (e && !e.endsWith('!') && e.split('|').length === 2) hint(`${cn} now connects ${e.split('|').join(' ↔ ')}.`);
+      else hint(`${cn} is attached on this side – it still needs a node at its other end.`);
+    } else if (ka === 'comp' && kb === 'comp') hint('A line between two components needs a node in between – click the line with the Node tool (N).');
+    else hint('This line does not join a component to a node yet. Flow runs from a component along the line to the next node.');
+  }
   function installLineInsert() {
     const S = W.S;
+    S.finishWire = finishWire;
     W.colorUndo = [];
     const pc = S.placeComponent, pn = S.placeNode, un = S.undo;
     S.placeComponent = (kk, r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return insertIntoLine(kk, r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + ' – choose a free cell or a straight line.'); } return pc(kk, r, c); };

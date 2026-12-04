@@ -375,11 +375,12 @@
     if (st.wirePaint) {
       const [r, c] = cellAt(e);
       const w = st.wirePaint;
-      if (!w.axis && (r !== w.r || c !== w.c)) w.axis = Math.abs(r - w.r) >= Math.abs(c - w.c) ? 'v' : 'h';
-      w.cells = [];
-      if (w.axis === 'v') for (let i = Math.min(r, w.r); i <= Math.max(r, w.r); i++) w.cells.push([i, w.c]);
-      else if (w.axis === 'h') for (let j = Math.min(c, w.c); j <= Math.max(c, w.c); j++) w.cells.push([w.r, j]);
-      else w.cells = [[w.r, w.c]];
+      if (r === w.r && c === w.c) w.axis = null;
+      else if (!w.axis) w.axis = Math.abs(r - w.r) >= Math.abs(c - w.c) ? 'v' : 'h';
+      w.cells = linePath(w.r, w.c, r, c, w.axis);
+      const api = window.BohemeStudio;
+      w.plan = api && typeof api.planWire === 'function' && w.cells.length > 1 ? api.planWire(w.cells) : null;
+      if (w.plan && typeof api.wireHint === 'function') api.wireHint((w.plan.ok ? '✓ ' : '✕ ') + w.plan.msg);
       preview(); return;
     }
     hover(e);
@@ -396,10 +397,20 @@
       if (ops.length) commit(ops); else redraw();
     }
   }
+  function linePath(r0, c0, r1, c1, ax) {
+    const out = [[r0, c0]];
+    let r = r0, c = c0;
+    const go = (tr, tc) => { while (r !== tr) { r += Math.sign(tr - r); out.push([r, c]); } while (c !== tc) { c += Math.sign(tc - c); out.push([r, c]); } };
+    if (ax === 'h') { go(r0, c1); go(r1, c1); } else { go(r1, c0); go(r1, c1); }
+    return out;
+  }
   function preview() {
     const L = st.layers.overlay;
     L.innerHTML = '';
-    for (const [r, c] of st.wirePaint.cells) { const [x, y] = center(r, c); el('rect', { x: x - S / 2 + 4, y: y - S / 2 + 4, width: S - 8, height: S - 8, rx: 10, fill: 'rgba(56,225,200,.12)', stroke: '#38e1c8', 'stroke-dasharray': '4 4' }, L); }
+    const pl = st.wirePaint.plan, bad = pl && !pl.ok;
+    const col = bad ? '#e5484d' : '#38e1c8', fill = bad ? 'rgba(229,72,77,.14)' : 'rgba(56,225,200,.12)';
+    const pipeKeys = new Set(pl && pl.ok ? pl.pipes.map(p => p.key) : []);
+    for (const [r, c] of st.wirePaint.cells) { const [x, y] = center(r, c); const pk = pipeKeys.has(key(r, c)); el('rect', { x: x - S / 2 + 4, y: y - S / 2 + 4, width: S - 8, height: S - 8, rx: 10, fill: pk ? 'rgba(255,190,60,.35)' : fill, stroke: pk ? '#e0a020' : col, 'stroke-dasharray': '4 4' }, L); }
   }
   function onKey(e) {
     const kk = e.key.toLowerCase();

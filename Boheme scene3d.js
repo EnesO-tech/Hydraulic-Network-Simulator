@@ -393,6 +393,15 @@
     const geomC = col('#8f99a6'), errC = col('#d46a6a');
     const arrows = [];
     let pmaxN = null, pminN = null, cmax = null, cmin = null;
+    const pipeRad = dmm => Math.max(0.12, Math.min(0.36, 0.0085 * dmm));
+    const nodeRad = new Map();
+    for (const comp of M0.comps) {
+      if (!/^(R|RZ|RR)$/.test(comp.kk || '')) continue;
+      const di = (S.KIND[comp.kk] || { fields: [] }).fields.findIndex(f => f[0] === 'd');
+      const dm = di >= 0 ? Number(S.fieldValues(comp.kk, comp.tok)[di]) : NaN;
+      if (!(Number.isFinite(dm) && dm > 0 && dm < 200)) continue;
+      for (const e of comp.ends) { const nm = String(e.node.text).split(/\s+/)[0].toUpperCase(); if (nm[0] === 'S') continue; nodeRad.set(nm, Math.max(nodeRad.get(nm) || 0, pipeRad(dm))); }
+    }
     for (const comp of M0.comps) {
       const k = comp.cell.key;
       const C = pos(comp.cell.r, comp.cell.c);
@@ -406,7 +415,9 @@
       const dIdx = (S.KIND[comp.kk] || { fields: [] }).fields.findIndex(f => f[0] === 'd');
       const dmm = dIdx >= 0 ? Number(S.fieldValues(comp.kk, comp.tok)[dIdx]) : 12;
       const dMatters = /^(R|RZ|RR)$/.test(comp.kk || '') && Number.isFinite(dmm) && dmm > 0 && dmm < 200;
-      const rad = dMatters ? Math.max(0.12, Math.min(0.36, 0.0085 * dmm)) : 0.2;
+      const lumped = !/^(R|RZ|RR)$/.test(comp.kk || '');
+      const endRad = e => (lumped && nodeRad.get(e.name.toUpperCase())) || 0.2;
+      const rad = dMatters ? pipeRad(dmm) : Math.max(...ends.map(endRad), 0.12);
       const pc = ends.length === 2 ? 0.5 * ((Number.isFinite(ends[0].p) ? ends[0].p : 0) + (Number.isFinite(ends[1].p) ? ends[1].p : 0)) : NaN;
       let valT = null;
       if (contour && r) {
@@ -417,10 +428,10 @@
       for (const e of ends) {
         let cf;
         if (contour && r) {
-          if (mode === 'p') { const ta = pT(e.p), tb = pT(pc); cf = t => band(ta + (tb - ta) * t); }
+          if (mode === 'p') { const ta = pT(e.p), tb = lumped ? ta : pT(pc); cf = t => band(ta + (tb - ta) * t); }
           else { const c = valT != null ? band(valT) : geomC; cf = () => c; }
         } else { const c = comp.error ? errC : geomC; cf = () => c; }
-        const t = tube([e.P, C], rad, cf, dim ? pipeDim : pipeMat);
+        const t = tube([e.P, C], dMatters ? rad : endRad(e), cf, dim ? pipeDim : pipeMat);
         t.userData.key = k;
         t.castShadow = !dim;
         st.root.add(t);
@@ -647,7 +658,7 @@
     st.controls.mouseButtons.LEFT = t === 'select' ? (pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE) : null;
     st.controls.mouseButtons.RIGHT = pan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
     st.controls.mouseButtons.MIDDLE = THREE.MOUSE.DOLLY;
-    if (st.help) st.help.innerHTML = (pan ? 'Pan: left drag · Rotate: right drag · Zoom: wheel' : 'Rotate: left drag · Pan: right drag · Zoom: wheel') + '<br>Line thickness ∝ inner diameter d for pipes R / Rz / Rr (d sets the pressure loss) · all other components drawn uniform';
+    if (st.help) st.help.innerHTML = (pan ? 'Pan: left drag · Rotate: right drag · Zoom: wheel' : 'Rotate: left drag · Pan: right drag · Zoom: wheel') + '<br>Line thickness ∝ inner diameter d for pipes R / Rz / Rr (d sets the pressure loss) · other components keep the diameter of the connected pipe, their pressure changes inside the component body';
     document.querySelectorAll('[data-act="nav-pan"],[data-act="nav-rot"]').forEach(b => b.classList.toggle('on', (b.dataset.act === 'nav-pan') === pan));
     if (st.grid) st.grid.visible = t !== 'select';
     if (t === 'select') ghostCells([]);

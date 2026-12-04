@@ -1,4 +1,4 @@
-#const { defineConfig, devices } = require('@playwright/test');
+const { defineConfig, devices } = require('@playwright/test');
 const PORT = Number(process.env.BOHEME_PORT || 8765);
 const GL = { launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } };
 module.exports = defineConfig({

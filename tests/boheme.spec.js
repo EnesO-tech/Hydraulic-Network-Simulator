@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(25);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(26);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -48,11 +48,11 @@ test('solve A320 baseline (PTU AUTO)', async () => {
   expect(Math.abs(r.upta)).toBeGreaterThan(1.9);
 });
 
-test('PTU OFF stops the PTU flow', async () => {
-  await page.evaluate(() => setPtuMode('OFF'));
-  await solve();
+test('PTU OFF switch stops the PTU flow', async () => {
+  await page.click('[data-tl="toggles"]');
+  await page.click('.wb-seg [data-ptu="OFF"]');
+  await page.waitForFunction(() => typeof loadedResults !== 'undefined' && loadedResults && loadedResults.ptu && loadedResults.ptu.mode === 'OFF' && !window.BohemeStudio.state.stale, null, { timeout: 240000 });
   const r = await res();
-  expect(r.mode).toBe('OFF');
   expect(Math.abs(r.upta)).toBeLessThan(1e-3);
   expect(Math.abs(r.uptb)).toBeLessThan(1e-3);
   expect(r.upm1).toBeGreaterThan(4.8);
@@ -96,15 +96,23 @@ test('3D side panel buttons', async () => {
 test('Comp panel buttons', async () => {
   await page.click('.tab-btn[onclick*="comp"]');
   await page.waitForTimeout(500);
-  const out = await page.evaluate(async () => {
-    const b = a => document.querySelector('[data-act="' + a + '"]');
-    const o = [];
-    for (let i = 0; i < 3; i++) { b('sizeL').click(); await new Promise(r => setTimeout(r, 150)); o.push(document.querySelector('.wb-left').offsetWidth); }
-    for (let i = 0; i < 3; i++) { b('sizeB').click(); await new Promise(r => setTimeout(r, 150)); o.push(document.getElementById('wbBottom').offsetHeight); }
-    return o;
-  });
-  expect(new Set(out.slice(0, 3)).size).toBe(3);
-  expect(new Set(out.slice(3)).size).toBe(3);
+  const size = () => page.evaluate(() => [document.querySelector('.wb-left').offsetWidth, document.getElementById('wbBottom').offsetHeight]);
+  const w = [], h = [];
+  for (const a of ['lw-', 'lw-', 'lw+', 'lw+']) { await page.evaluate(a => document.querySelector(`.wb-pctl [data-act="${a}"]`).click(), a); await page.waitForTimeout(200); w.push((await size())[0]); }
+  for (const a of ['bh-', 'bh-', 'bh+', 'bh+']) { await page.evaluate(a => document.querySelector(`.wb-pctl [data-act="${a}"]`).click(), a); await page.waitForTimeout(200); h.push((await size())[1]); }
+  expect(new Set(w).size).toBe(3);
+  expect(new Set(h).size).toBe(3);
+  await page.click('.wb-pctl [data-act="toggleL"]');
+  await page.click('.wb-pctl [data-act="toggleB"]');
+  await expect(page.locator('.wb-restore-l')).toBeVisible();
+  await expect(page.locator('.wb-restore-b')).toBeVisible();
+  await page.click('.wb-restore-l');
+  await page.click('.wb-restore-b');
+  const back = await size();
+  expect(back[0]).toBeGreaterThan(100);
+  expect(back[1]).toBeGreaterThan(100);
+  const vw = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(vw[0]).toBeLessThanOrEqual(vw[1] + 1);
 });
 
 test('ISO check passes', async () => {

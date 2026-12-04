@@ -37,22 +37,66 @@ class WebNetwork(ThesisNetwork):
         M = np.array([[A[i][j] for j in range(1, n + 1)] for i in range(1, n + 1)], dtype=float)
         rhs = np.array([b[i] for i in range(1, n + 1)], dtype=float)
         off = np.abs(M[~np.eye(n, dtype=bool)])
-        off = off[off > 0]
-        if off.size == 0:
-            return None
-        cap = 1e10 * float(np.median(off))
-        for i in range(n):
-            for j in range(n):
-                if i != j and M[i, j] < -cap:
-                    M[i, i] += M[i, j] + cap
-                    M[i, j] = -cap
-        try:
-            sol = np.linalg.solve(M, rhs)
-        except np.linalg.LinAlgError:
-            return None
-        if not np.all(np.isfinite(sol)):
-            return None
-        return [0.0] + list(sol)
+        off = off[np.isfinite(off) & (off > 0)]
+        if off.size and np.all(np.isfinite(M)) and np.all(np.isfinite(rhs)):
+            cap = 1e10 * float(np.median(off))
+            for i in range(n):
+                for j in range(n):
+                    if i != j and M[i, j] < -cap:
+                        M[i, i] += M[i, j] + cap
+                        M[i, j] = -cap
+            try:
+                sol = np.linalg.solve(M, rhs)
+                if np.all(np.isfinite(sol)):
+                    return [0.0] + list(sol)
+            except np.linalg.LinAlgError:
+                pass
+        self.RaiseUndefinedNodes(M)
+
+    def RaiseUndefinedNodes(self, M):
+        import numpy as np
+        names = {}
+        for c in self.Comp:
+            for idx, nm in ((getattr(c, 'n1', 0), getattr(c, 'Nam1', '')), (getattr(c, 'n2', 0), getattr(c, 'Nam2', ''))):
+                if idx:
+                    names[idx] = str(nm).strip()
+        bad_comps = [str(c.Name).strip() for c in self.Comp if not np.isfinite(getattr(c, 'Rd', 0.0))]
+        diag = np.abs(np.diag(M))
+        ref = float(np.median(diag[np.isfinite(diag) & (diag > 0)])) if np.any(np.isfinite(diag) & (diag > 0)) else 1.0
+        weak = [i for i in range(M.shape[0]) if not np.isfinite(diag[i]) or diag[i] <= 1e-12 * ref]
+        if not weak and np.all(np.isfinite(M)):
+            try:
+                sc = np.sqrt(np.where(diag > 0, diag, 1.0))
+                Ms = M / sc[:, None] / sc[None, :]
+                _, sv, vt = np.linalg.svd(Ms)
+                if sv[-1] <= 1e-9 * sv[0]:
+                    v = np.abs(vt[-1])
+                    weak = [i for i in range(len(v)) if v[i] > 0.1 * v.max()]
+            except Exception:
+                weak = []
+        weak_names = [names.get(i + 1, '?') for i in weak]
+        hang = []
+        wset = set(i + 1 for i in weak)
+        for c in self.Comp:
+            a1, a2 = getattr(c, 'n1', 0), getattr(c, 'n2', 0)
+            if (a1 in wset) != (a2 in wset):
+                hang.append(str(c.Name).strip())
+        if not hang:
+            for c in self.Comp:
+                if getattr(c, 'n1', 0) in wset or getattr(c, 'n2', 0) in wset:
+                    hang.append(str(c.Name).strip())
+        if weak_names:
+            msg = ("The pressure at " + ", ".join(weak_names) + " cannot be determined: "
+                   + ("it hangs only on " if len(weak_names) == 1 else "they hang only on ")
+                   + ", ".join(sorted(set(hang))) + ", which cannot fix its pressure here (e.g. a pump without suction line, or a check valve, "
+                   "regulator or closed valve on a dead end). Connect the node to the rest of the network or remove this branch.")
+        elif bad_comps:
+            msg = ("No defined resistance for " + ", ".join(bad_comps)
+                   + " in this configuration (no flow through it, e.g. on a dead end). Connect it into a flowing branch or remove it.")
+        else:
+            msg = ("The network equations have no unique solution - part of the network is not connected to a pressure source "
+                   "or reservoir (S). Check the Model Check list for loose nodes and components.")
+        raise Exception(msg)
 
     # ---------------------------------------------------------
     # Parameters

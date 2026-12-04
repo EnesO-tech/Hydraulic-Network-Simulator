@@ -1,5 +1,5 @@
 {
- "info": "A320 hydraulic node coordinates, calibrated to the STL model and verified inside the hull (generalised winding number). Node positions are placed so that every pipe R has a 3D route length within ±25 % of its schematic length. x=span (positive=starboard), y=height (positive=up), z=longitudinal (positive=nose, negative=tail). Coordinates affect only the 3D visualization; hydraulic topology and physics stay in the solver.",
+ "info": "A320 hydraulic node coordinates, calibrated to the STL model and verified inside the hull (generalised winding number). Node positions are placed so that every pipe R has a 3D route length within ±25 % of its schematic length. x=span (positive=port/left wing, negative=starboard/right wing), y=height (positive=up), z=longitudinal (positive=nose, negative=tail). Coordinates affect only the 3D visualization; hydraulic topology and physics stay in the solver.",
  "nodes": [
   {
    "id": "N01",
@@ -230,7 +230,7 @@
    "x": 0.0502,
    "y": -0.0543,
    "z": -0.6748,
-   "desc": "Right side after RLF",
+   "desc": "High-lift feed after the flap/slat valve Rl_F (from the N04 manifold) – feeds R23 to the flap/slat distributor N23",
    "loc": "Wing centre box"
   },
   {

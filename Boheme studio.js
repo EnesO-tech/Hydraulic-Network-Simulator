@@ -622,7 +622,7 @@
           let ca, cb;
           if (mode === 'u') { const t = Math.sqrt(Math.min(1, Math.abs(Number(res.u)) / sc.umax)); ca = cb = pcol(t); }
           else if (mode === 'q') { const t = Math.sqrt(aq / sc.qmax); ca = cb = pcol(t); }
-          else { ca = pcol(pT(sc, e.p)); cb = pcol(pT(sc, pc)); }
+          else { ca = pcol(pT(sc, e.p)); cb = /^(R|RZ|RR)$/.test(comp.kk || '') ? pcol(pT(sc, pc)) : ca; }
           const gr = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: e.x, y1: e.y, x2: cx, y2: cy }, L.pipes);
           el('stop', { offset: 0, 'stop-color': ca }, gr);
           el('stop', { offset: 1, 'stop-color': cb }, gr);
@@ -670,7 +670,7 @@
           for (let i = 0; i < n; i++) {
             const dot = el('circle', { r: rad, class: 'bs-dot' }, L.particles);
             const tu = mode === 'u' ? Math.sqrt(Math.min(1, u / sc.umax)) : mode === 'q' ? Math.sqrt(aq / sc.qmax) : null;
-            st.particles.push({ dot, pts, seg, len, s: (i / n) * len, speed, pa: tu == null ? pT(sc, a.p) : tu, pb: tu == null ? pT(sc, b.p) : tu });
+            st.particles.push({ dot, pts, seg, len, s: (i / n) * len, speed, pa: tu == null ? pT(sc, a.p) : tu, pb: tu == null ? pT(sc, b.p) : tu, jump: /^(R|RZ|RR)$/.test(comp.kk || '') ? 0 : seg[0] });
           }
           const mx = (a.x + cx) / 2, my = (a.y + cy) / 2, an = Math.atan2(cy - a.y, cx - a.x) * 180 / Math.PI;
           el('path', { d: 'M-7 -7L3 0L-7 7', fill: 'none', stroke: '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: `translate(${mx},${my}) rotate(${an})`, opacity: 0.9 }, L.labels);
@@ -710,7 +710,7 @@
       let s = p.s, x, y;
       if (s <= p.seg[0]) { const f = s / (p.seg[0] || 1); x = p.pts[0][0] + (p.pts[1][0] - p.pts[0][0]) * f; y = p.pts[0][1] + (p.pts[1][1] - p.pts[0][1]) * f; }
       else { const f = (s - p.seg[0]) / (p.seg[1] || 1); x = p.pts[1][0] + (p.pts[2][0] - p.pts[1][0]) * f; y = p.pts[1][1] + (p.pts[2][1] - p.pts[1][1]) * f; }
-      const tt = p.pa + (p.pb - p.pa) * (p.s / p.len);
+      const tt = p.jump ? (p.s < p.jump ? p.pa : p.pb) : p.pa + (p.pb - p.pa) * (p.s / p.len);
       p.dot.setAttribute('cx', x.toFixed(1));
       p.dot.setAttribute('cy', y.toFixed(1));
       p.dot.setAttribute('fill', pcol(tt));

@@ -105,7 +105,7 @@
       ${rbtn('wire', 'wire', 'Line', 'Draw a connection: drag from a node or component – pipe and end node are added automatically (W)')}
       ${rbtn('node', 'node', 'Node', 'Place a node (N)')}
       ${rbtn('erase', 'erase', 'Erase', 'Erase cells (E)')}
-      ${rbtn('cleanup', 'erase', 'Clean lines', 'Remove loose line pieces that connect nothing (shown as small dots)')}
+      ${rbtn('cleanup', 'erase', 'Clean up', 'Remove loose line pieces (small dots) and nodes that are not connected to anything')}
     </div><div class="wb-rg-l">Edit</div></div>
     <div class="wb-rg" data-rtab="home"><div class="wb-rg-b">
       <button class="wb-rb" id="wbLibBtn" title="Insert a component">${icon('lib', 24)}<span>Component ▾</span></button>
@@ -335,6 +335,7 @@
     if (rb) rb.addEventListener('click', e => { const tr = e.target.closest('tr'); if (!tr) return; const name = (tr.cells[0] || {}).textContent; const k = keyOfName(name && name.trim()); if (k) S.focusKey(k, 1.0); const nn = (tr.cells[16] || {}).textContent; if (!k && nn) { const kn = keyOfName(nn.trim()); if (kn) S.focusKey(kn, 1.0); } });
     document.addEventListener('keydown', e => {
       if (!$('#tab-comp').classList.contains('active')) return;
+      if (window.bohemeGridActive && window.bohemeGridActive()) return;
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); S.undo(); }
@@ -424,7 +425,7 @@
     else if (a === 'anim') { S.setAnim(!S.state.anim); markTools(); }
     else if (a.startsWith('m-')) setMode(a.slice(2));
     else if (a === 'undo') S.undo();
-    else if (a === 'cleanup') { const lw = looseWires(); if (!lw.length) hint('No loose lines – every line connects a component to a node.'); else { S.commit(lw.map(k => [k, null]), `Removed ${lw.length} loose line cell${lw.length > 1 ? 's' : ''}`); hint(`Removed ${lw.length} loose line cell${lw.length > 1 ? 's' : ''} (Undo brings them back).`); } }
+    else if (a === 'cleanup') { const lw = looseWires(), ln = looseNodes(); if (!lw.length && !ln.length) hint('Nothing to clean – every line and every node is connected.'); else { const parts = []; if (lw.length) parts.push(`${lw.length} loose line cell${lw.length > 1 ? 's' : ''}`); if (ln.length) parts.push(`${ln.length} unconnected node${ln.length > 1 ? 's' : ''}`); S.commit([...lw, ...ln].map(k => [k, null]), 'Removed ' + parts.join(' and ')); hint(`Removed ${parts.join(' and ')} (Undo brings them back).`); } }
     else if (a === 'redo') S.redo();
     else if (a === 'open') { const fi = $('#fileInput'); if (fi) fi.click(); }
     else if (a === 'save') { if (typeof saveDataToFile === 'function') saveDataToFile(); addHistory('file', 'Saved the project file'); }
@@ -678,7 +679,8 @@
     else p.innerHTML = '<div class="wb-note">Unknown component type – edit the token in the cell grid.</div>';
     const apply = () => {
       const nm = $('#wbName').value.trim() || tok.name;
-      if (S.kindOf(nm) !== S.kindOf(tok.name)) { $('#wbName').classList.add('bad'); return; }
+      if (S.kindOf(nm) !== S.kindOf(tok.name)) { $('#wbName').classList.add('bad'); hint('The name must keep its type prefix (e.g. R… for a pipe).'); return; }
+      if (nm.toUpperCase() !== tok.name.toUpperCase() && Object.keys(D).some(q => q !== k && String(D[q] || '').trim().split(/\s+/)[0].toUpperCase() === nm.toUpperCase())) { $('#wbName').classList.add('bad'); hint(`The name ${nm} already exists – every component needs its own name.`); return; }
       const nv = info ? $$('input[data-i]', p).map(i => Number(String(i.value).replace(',', '.'))) : tok.nums;
       if (nv.some(v => !Number.isFinite(v))) { $$('input[data-i]', p).forEach(i => i.classList.toggle('bad', !Number.isFinite(Number(String(i.value).replace(',', '.'))))); return; }
       S.commit([[k, S.buildTok(nm, nv, tok.orient, tok.rest)]], 'Changed ' + nm);
@@ -873,6 +875,13 @@
     M.comps.forEach(c => c.ends.forEach(e => e.path.forEach(w => used.add(w.key))));
     return M.wires.filter(w => !used.has(w.key)).map(w => w.key);
   }
+  function looseNodes() {
+    const M = model() || W.S.analyse();
+    if (!M) return [];
+    const used = new Set();
+    M.comps.forEach(c => c.ends.forEach(e => used.add(String(e.node.text).split(/\s+/)[0].toUpperCase())));
+    return M.nodes.filter(n => !used.has(n.name.toUpperCase()) && n.name[0].toUpperCase() !== 'S').map(n => n.cell.key);
+  }
   function checks() {
     const M = model();
     if (!M) return [];
@@ -880,7 +889,7 @@
     M.comps.forEach(c => { if (c.error) out.push({ lvl: 'err', key: c.cell.key, text: `${c.name}: ${c.error}` }); });
     const used = new Set();
     M.comps.forEach(c => c.ends.forEach(e => used.add(String(e.node.text).trim().split(/\s+/)[0].toUpperCase())));
-    M.nodes.forEach(n => { if (!used.has(n.name.toUpperCase()) && n.name[0].toUpperCase() !== 'S') out.push({ lvl: 'warn', key: n.cell.key, text: `${n.name} is not connected to any component – ignored by the solver` }); });
+    M.nodes.forEach(n => { if (!used.has(n.name.toUpperCase()) && n.name[0].toUpperCase() !== 'S') out.push({ lvl: 'warn', key: n.cell.key, text: `${n.name} is not connected to any component – ignored by the solver (Home → Clean up removes it)` }); });
     const names = {};
     M.comps.forEach(c => { names[c.name.toUpperCase()] = (names[c.name.toUpperCase()] || 0) + 1; });
     Object.keys(names).filter(n => names[n] > 1).forEach(n => out.push({ lvl: 'warn', key: keyOfName(M.comps.find(c => c.name.toUpperCase() === n).name), text: `Component name ${n} is used ${names[n]} times` }));
@@ -891,7 +900,7 @@
       if (K && !K.conv) out.push({ lvl: 'err', key: null, text: 'Solver did not converge within niter – results are not valid' });
     }
     const lw = looseWires();
-    if (lw.length) out.push({ lvl: 'warn', key: lw[0], text: `${lw.length} loose line cell${lw.length > 1 ? 's' : ''} connect${lw.length > 1 ? '' : 's'} nothing (small dots) – Home → Clean lines removes them` });
+    if (lw.length) out.push({ lvl: 'warn', key: lw[0], text: `${lw.length} loose line cell${lw.length > 1 ? 's' : ''} connect${lw.length > 1 ? '' : 's'} nothing (small dots) – Home → Clean up removes them` });
     const vs = typeof ValveRegistry !== 'undefined' ? [...ValveRegistry.valves.values()].filter(v => !v.open) : [];
     vs.forEach(v => out.push({ lvl: 'info', key: keyOfName(v.name), text: `${v.name} is closed` }));
     return out;
@@ -1354,7 +1363,7 @@
     const info = S.KIND.R;
     role.forEach((r, i) => {
       const key = cells[i][0] + ',' + cells[i][1];
-      if (r === 'pipe') { const n = freeName('R', target, extra); extra.push(n); pipes.push({ name: n, key, i }); target[key] = S.buildTok(n, info.fields.map(f => f[3]), axisAt(i) === 'h' ? '>' : '^', []); }
+      if (r === 'pipe') { const n = freeName('R', target, extra); extra.push(n); pipes.push({ name: n, key, i }); const nx = cells[Math.min(i + 1, last)], pv = cells[Math.max(i - 1, 0)], to = i < last ? nx : cells[i], fr = i < last ? cells[i] : pv; const o = to[0] > fr[0] ? 'v' : to[0] < fr[0] ? '^' : to[1] > fr[1] ? '>' : '<'; target[key] = S.buildTok(n, info.fields.map(f => f[3]), o, []); }
       else if (r === 'empty') target[key] = axisAt(i) === 'h' ? '-' : 'I';
     });
     const M0 = analyseState(Dd), M1 = analyseState(target);
@@ -1427,7 +1436,7 @@
           if (!Object.keys(before).some(k => before[k] !== after[k])) {
             S.commit(ops.concat([[key, keep]]), `Merged ${looseName} into ${keepName} (branch point)`);
             selQuiet(key);
-            hint(`${looseName} merged into ${keepName}: this cell is now a branch point of ${keepName} – the same hydraulic node, results unchanged. Place a component next to it to branch off. For a pipe between two different nodes leave one free cell between them.`);
+            hint(`${looseName} was directly next to ${keepName} – no room for a pipe in between, so ${looseName} is now simply part of ${keepName} (same point, results unchanged). To attach something to ${keepName}: drag Line from ${keepName} into free space – pipe and new node are added automatically.`);
             return;
           }
         }
@@ -1489,7 +1498,10 @@
     const pc = S.placeComponent, pn = S.placeNode, un = S.undo;
     S.placeComponent = (kk, r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return insertIntoLine(kk, r, c); if (t && S.isComponentText(t) && S.kindKey(S.parseTok(t).name) === 'R' && kk !== 'R') return replacePipe(kk, r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + ' – choose a free cell or a straight line.'); } return pc(kk, r, c); };
     S.placeNode = (r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return tapNode(r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + '.'); return; } return pn(r, c); };
-    S.undo = () => { un(); const top = W.colorUndo[W.colorUndo.length - 1]; if (top && JSON.stringify(D) === top.snap && typeof customColors !== 'undefined') { for (const k in customColors) delete customColors[k]; Object.assign(customColors, top.colors); W.colorUndo.pop(); if (typeof updateUI === 'function') updateUI(); } };
+    const valveSync = () => { if (typeof ValveRegistry === 'undefined') return; const before = JSON.stringify(D); ValveRegistry.refresh(); ValveRegistry.applyAll(); if (JSON.stringify(D) !== before && typeof S.redraw === 'function') S.redraw(); };
+    const re = S.redo;
+    S.redo = () => { re(); valveSync(); };
+    S.undo = () => { un(); const top = W.colorUndo[W.colorUndo.length - 1]; if (top && JSON.stringify(D) === top.snap && typeof customColors !== 'undefined') { for (const k in customColors) delete customColors[k]; Object.assign(customColors, top.colors); W.colorUndo.pop(); if (typeof updateUI === 'function') updateUI(); } valveSync(); };
   }
 
   function init() {

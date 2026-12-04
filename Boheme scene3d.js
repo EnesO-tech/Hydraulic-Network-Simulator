@@ -668,19 +668,21 @@
     const cv = st.renderer.domElement;
     cv.addEventListener('pointerdown', e => {
       st.down = { x: e.clientX, y: e.clientY, b: e.button };
-      if (e.button === 0 && st.S.state.tool === 'wire') { const c = cellOf(e); if (c) { st.paint = { r: c[0], c: c[1], cells: [c], axis: null }; cv.setPointerCapture(e.pointerId); ghostCells([c], 0x00a000); } }
+      if (e.button === 0 && st.S.state.tool === 'wire') { st.tip.style.display = 'none'; const c = cellOf(e); if (c) { st.paint = { r: c[0], c: c[1], cells: [c], axis: null }; cv.setPointerCapture(e.pointerId); ghostCells([c], 0x00a000); } }
     });
     cv.addEventListener('pointermove', e => {
       const t = st.S.state.tool;
       if (st.paint) {
         const c = cellOf(e); if (!c) return;
         const w = st.paint;
-        if (!w.axis && (c[0] !== w.r || c[1] !== w.c)) w.axis = Math.abs(c[0] - w.r) >= Math.abs(c[1] - w.c) ? 'v' : 'h';
-        w.cells = [];
-        if (w.axis === 'v') for (let i = Math.min(c[0], w.r); i <= Math.max(c[0], w.r); i++) w.cells.push([i, w.c]);
-        else if (w.axis === 'h') for (let j = Math.min(c[1], w.c); j <= Math.max(c[1], w.c); j++) w.cells.push([w.r, j]);
-        else w.cells = [[w.r, w.c]];
-        ghostCells(w.cells, 0x00a000);
+        if (c[0] === w.r && c[1] === w.c) w.axis = null;
+        else if (!w.axis) w.axis = Math.abs(c[0] - w.r) >= Math.abs(c[1] - w.c) ? 'v' : 'h';
+        w.cells = [[w.r, w.c]];
+        { let r = w.r, cc = w.c; const go = (tr, tc) => { while (r !== tr) { r += Math.sign(tr - r); w.cells.push([r, cc]); } while (cc !== tc) { cc += Math.sign(tc - cc); w.cells.push([r, cc]); } }; if (w.axis === 'h') { go(w.r, c[1]); go(c[0], c[1]); } else { go(c[0], w.c); go(c[0], c[1]); } }
+        const S = st.S;
+        const pl = typeof S.planWire === 'function' && w.cells.length > 1 ? S.planWire(w.cells) : null;
+        if (pl && typeof S.wireHint === 'function') S.wireHint((pl.ok ? '✓ ' : '✕ ') + pl.msg);
+        ghostCells(w.cells, pl && !pl.ok ? 0xd03030 : 0x00a000);
         return;
       }
       if (t !== 'select') { const c = cellOf(e); if (c) ghostCells([c], t === 'erase' ? 0xc62828 : 0x00a000); }

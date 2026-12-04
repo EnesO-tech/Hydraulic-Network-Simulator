@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(30);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(33);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -152,6 +152,31 @@ test('Line tool adds pipe and end node, bends, refuses loose lines', async () =>
   expect(out.ok).toBe(true);
   expect(out.loose).toBe(0);
   expect(out.restored).toBe(true);
+  await solve();
+});
+
+test('model edits while playing: number gaps, loose parts and dead ends are handled', async () => {
+  await page.click('.tab-btn[onclick*="comp"]');
+  const out = await page.evaluate(async () => {
+    const S = BohemeStudio, snap = JSON.stringify(D), o = {};
+    S.commit([['12,3', 'R90 1 12.7 v'], ['13,3', 'I'], ['14,3', 'N60 0']], 'gap');
+    await compute(); o.gap = document.getElementById('statusInfo').textContent;
+    o.n60 = !!loadedResults.nodes.find(n => String(n.id).trim() === 'N60');
+    S.commit([['30,30', 'U77 -5 0.01 999 ^']], 'loose');
+    await compute(); o.loose = document.getElementById('statusInfo').textContent;
+    S.commit([['12,3', 'Ucv77 1 1 12.7 v']], 'dead end');
+    await compute(); o.dead = document.getElementById('statusInfo').textContent;
+    for (let i = 0; i < 3; i++) S.undo();
+    o.back = JSON.stringify(D) === snap;
+    return o;
+  });
+  expect(out.gap).toContain('Done');
+  expect(out.n60).toBe(true);
+  expect(out.loose).toContain('Done');
+  expect(out.loose).toContain('U77');
+  expect(out.dead).toContain('N60');
+  expect(out.dead).not.toContain('Traceback');
+  expect(out.back).toBe(true);
   await solve();
 });
 

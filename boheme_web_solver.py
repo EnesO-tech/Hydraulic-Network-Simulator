@@ -29,10 +29,10 @@ from Bachelorthesis import (
 class WebNetwork(ThesisNetwork):
 
     def LoesungsVektor(self, A, b):
-        x = super().LoesungsVektor(A, b)
-        if x is not None:
-            return x
         import numpy as np
+        x = super().LoesungsVektor(A, b)
+        if x is not None and np.all(np.isfinite(np.asarray(x[1:], dtype=float))):
+            return x
         n = self.Nnode
         M = np.array([[A[i][j] for j in range(1, n + 1)] for i in range(1, n + 1)], dtype=float)
         rhs = np.array([b[i] for i in range(1, n + 1)], dtype=float)

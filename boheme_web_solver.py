@@ -28,6 +28,32 @@ from Bachelorthesis import (
 
 class WebNetwork(ThesisNetwork):
 
+    def LoesungsVektor(self, A, b):
+        x = super().LoesungsVektor(A, b)
+        if x is not None:
+            return x
+        import numpy as np
+        n = self.Nnode
+        M = np.array([[A[i][j] for j in range(1, n + 1)] for i in range(1, n + 1)], dtype=float)
+        rhs = np.array([b[i] for i in range(1, n + 1)], dtype=float)
+        off = np.abs(M[~np.eye(n, dtype=bool)])
+        off = off[off > 0]
+        if off.size == 0:
+            return None
+        cap = 1e10 * float(np.median(off))
+        for i in range(n):
+            for j in range(n):
+                if i != j and M[i, j] < -cap:
+                    M[i, i] += M[i, j] + cap
+                    M[i, j] = -cap
+        try:
+            sol = np.linalg.solve(M, rhs)
+        except np.linalg.LinAlgError:
+            return None
+        if not np.all(np.isfinite(sol)):
+            return None
+        return [0.0] + list(sol)
+
     # ---------------------------------------------------------
     # Parameters
     # ---------------------------------------------------------

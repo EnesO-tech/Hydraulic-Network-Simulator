@@ -149,7 +149,7 @@
 <div class="wb-main">
   <aside class="wb-left">
     <div class="wb-box">
-      <div class="wb-tabs"><button data-tl="objects">${icon('nodes', 13)} Outline</button><button data-tl="toggles">${icon('gear', 13)} Toggle Buttons</button><button data-tl="library">${icon('lib', 13)} Library</button></div>
+      <div class="wb-tabs"><button data-tl="objects">${icon('nodes', 13)} Outline</button><button data-tl="toggles">${icon('gear', 13)} Toggle Buttons</button><button data-tl="library">${icon('lib', 13)} Library</button><span class="wb-pctl">${pbtn('lw-', '◂', 'Narrower side panel')}${pbtn('lw+', '▸', 'Wider side panel')}${pbtn('toggleL', '✕', 'Hide side panel – the button “Side panel ▸” in the view brings it back')}</span></div>
       <div class="wb-pane" data-pl="objects">
         <div class="wb-search">${icon('search', 13)}<input id="wbSearch" placeholder="Search outline" autocomplete="off"></div>
         <div class="wb-tree" id="wbTree"></div>
@@ -181,12 +181,14 @@
     <div class="wb-viewport" id="wbViewport">
       <div class="wb-leg" id="wbCard"></div>
       <div class="wb-zoom" id="wbZoom">100 %</div>
+      <button class="wb-restore wb-restore-l" data-act="toggleL" title="Show the side panel again">Side panel ▸</button>
+      <button class="wb-restore wb-restore-b" data-act="toggleB" title="Show the table panel again">Tables ▴</button>
     </div>
   </section>
 </div>
 <div class="wb-bottom" id="wbBottom">
   <div class="wb-bhandle" id="wbBHandle"></div>
-  <div class="wb-tabs wb-btabs"><button data-tb="results">Tabular Data</button><button data-tb="charts">Graph</button><button data-tb="check">Model Check <i id="wbCheckBadge"></i></button><button data-tb="history">Messages</button><button data-tb="raster">Cell Grid (Expert)</button><span class="wb-btab-actions" id="wbBActions"></span></div>
+  <div class="wb-tabs wb-btabs"><button data-tb="results">Tabular Data</button><button data-tb="charts">Graph</button><button data-tb="check">Model Check <i id="wbCheckBadge"></i></button><button data-tb="history">Messages</button><button data-tb="raster">Cell Grid (Expert)</button><span class="wb-btab-actions" id="wbBActions"></span><span class="wb-pctl">${pbtn('bh-', '▾', 'Lower table panel')}${pbtn('bh+', '▴', 'Higher table panel')}${pbtn('toggleB', '✕', 'Hide table panel – the button “Tables ▴” in the view brings it back')}</span></div>
   <div class="wb-bpane" data-pb="results" id="wbResults"></div>
   <div class="wb-bpane" data-pb="charts" id="wbCharts"></div>
   <div class="wb-bpane" data-pb="check" id="wbCheck"></div>
@@ -212,12 +214,14 @@
     return true;
   }
   function rbtn(act, ic, label, title) { return `<button class="wb-rb" data-act="${act}" title="${esc(title)}">${icon(ic, 24)}<span>${label}</span></button>`; }
+  function pbtn(act, txt, title) { return `<button class="wb-pb" type="button" data-act="${act}" title="${esc(title)}">${txt}</button>`; }
   function vbtn(act, ic, title) { return `<button class="wb-ib" data-act="${act}" title="${esc(title)}">${icon(ic, 16)}</button>`; }
 
   function rowOf(id) { const e = document.getElementById(id); return e ? (e.closest('.toggle-item') || e) : null; }
   function section(container, id, title, ic, bodyHTML, opts) {
     const sec = document.createElement('div');
-    sec.className = 'wb-sec' + (W.collapsed[id] ? ' closed' : '') + (opts && opts.cls ? ' ' + opts.cls : '');
+    const closed = W.collapsed[id] === undefined ? !!(opts && opts.closed) : !!W.collapsed[id];
+    sec.className = 'wb-sec' + (closed ? ' closed' : '') + (opts && opts.cls ? ' ' + opts.cls : '');
     sec.dataset.sec = id;
     sec.innerHTML = `<div class="wb-sec-h">${icon(ic, 15)}<span>${title}</span>${opts && opts.extra ? opts.extra : ''}<i class="wb-sec-c">${icon('chev', 14)}</i></div><div class="wb-sec-b"></div>`;
     const b = sec.querySelector('.wb-sec-b');
@@ -232,11 +236,34 @@
     const box = $('#wbToggles');
     box.innerHTML = '';
     const note = t => `<div class="wb-note">${t}</div>`;
-    const t1 = section(box, 't-toggle', 'Toggle Buttons', 'gear', note('As in Excel sheet “Comp” · Rl_on/Rl_off and Rk_on/Rk_off are written into the valve cells Rl_…/Rk_… · values go directly into the solver'));
-    ['tglRlOn', 'tglRlOff', 'tglRkOn1', 'tglRkOn54', 'tglRkOff'].forEach(id => { const r = rowOf(id); if (r) t1.appendChild(r); });
-    const t2 = section(box, 't-iter', 'Iteration Controls', 'solver', '');
-    ['itLambda', 'itDUcrit', 'itNiter', 'itKReD', 'itProtect', 'itZanke'].forEach(id => { const r = rowOf(id); if (r) t2.appendChild(r); });
-    const t3 = section(box, 't-fluid', 'Fluid', 'fluid', '');
+    const bar = document.createElement('div');
+    bar.className = 'wb-tglbar';
+    bar.innerHTML = '<span>Most used first · advanced settings below</span><button type="button" class="wb-btn" data-all="open">Expand all</button><button type="button" class="wb-btn" data-all="close">Collapse all</button>';
+    box.appendChild(bar);
+    const t4 = section(box, 't-ptu', 'PTU (power transfer unit)', 'bolt', note('<b>AUTO</b>: runs only if the Green–Yellow pressure difference without PTU exceeds the threshold (A320: 500 psi) · <b>ON</b>: always running · <b>OFF</b>: switched off, no transfer. A change re-solves automatically.'));
+    const pr = rowOf('itPtuLogic'), pb = document.getElementById('itPtuLogic');
+    if (pr && pb) {
+      const seg = document.createElement('div');
+      seg.className = 'wb-seg';
+      seg.innerHTML = ['AUTO', 'ON', 'OFF'].map(m => `<button type="button" data-ptu="${m}">${m}</button>`).join('');
+      pb.style.display = 'none';
+      pr.appendChild(seg);
+      t4.appendChild(pr);
+      const sync = () => { const m = typeof ptuMode === 'function' ? ptuMode() : 'AUTO'; seg.querySelectorAll('[data-ptu]').forEach(b => b.classList.toggle('on', b.dataset.ptu === m)); };
+      seg.addEventListener('click', e => { const b = e.target.closest('[data-ptu]'); if (!b) return; if (typeof setPtuMode === 'function') setPtuMode(b.dataset.ptu); sync(); setTimeout(afterValve, 30); });
+      new MutationObserver(sync).observe(pb, { childList: true, characterData: true, subtree: true });
+      sync();
+    }
+    { const r = rowOf('itPtuDp'); if (r) t4.appendChild(r); }
+    const t5 = section(box, 't-valves', 'Valves (ON / OFF)', 'valve', note('One button per valve cell in the schematic: “Rl_…” (linear resistance, ON = Rl_on, OFF = Rl_off) and “Rk_…” (k<sub>V</sub> valve, ON = Rk_on_0.1 or Rk_on_0.54, OFF = Rk_off).'));
+    const list = $('#valveList');
+    if (list) t5.appendChild(list);
+    const add = document.createElement('div');
+    add.className = 'wb-row-btns';
+    add.innerHTML = `<button class="wb-btn" data-place="RK">${icon('plus', 14)} Add k<sub>V</sub> valve (Rk_)</button><button class="wb-btn" data-place="RL">${icon('plus', 14)} Add Rl valve (Rl_)</button>`;
+    t5.appendChild(add);
+    add.querySelectorAll('[data-place]').forEach(b => b.addEventListener('click', () => { W.S.setPlace(b.dataset.place); hint('Click a free cell in the model to place the valve.'); }));
+    const t3 = section(box, 't-fluid', 'Fluid and temperature', 'fluid', '');
     const fp = $('#fluidPreset');
     if (fp) { const d = document.createElement('div'); d.className = 'wb-field-full'; d.appendChild(fp); t3.appendChild(d); }
     ['fluidT', 'fluidRho', 'fluidMue'].forEach(id => { const r = rowOf(id); if (r) t3.appendChild(r); });
@@ -246,17 +273,13 @@
     t3.appendChild(nu);
     const fm = $('#fluidModel');
     if (fm) t3.appendChild(fm);
-    ['pamb', 'grav', 'krough', 'redcrit'].forEach(id => { const r = rowOf(id); if (r) t3.appendChild(r); });
-    const t4 = section(box, 't-ptu', 'PTU activation', 'bolt', note('The PTU only runs if the Green–Yellow pressure difference without PTU exceeds the threshold (A320: 500 psi).'));
-    ['itPtuLogic', 'itPtuDp'].forEach(id => { const r = rowOf(id); if (r) t4.appendChild(r); });
-    const t5 = section(box, 't-valves', 'Valves (Toggle Buttons)', 'valve', note('One button per valve cell in the schematic: “Rl_…” (linear resistance, ON = Rl_on, OFF = Rl_off) and “Rk_…” (k<sub>V</sub> valve, ON = Rk_on_0.1 or Rk_on_0.54, OFF = Rk_off).'));
-    const list = $('#valveList');
-    if (list) t5.appendChild(list);
-    const add = document.createElement('div');
-    add.className = 'wb-row-btns';
-    add.innerHTML = `<button class="wb-btn" data-place="RK">${icon('plus', 14)} Add k<sub>V</sub> valve (Rk_)</button><button class="wb-btn" data-place="RL">${icon('plus', 14)} Add Rl valve (Rl_)</button>`;
-    t5.appendChild(add);
-    add.querySelectorAll('[data-place]').forEach(b => b.addEventListener('click', () => { W.S.setPlace(b.dataset.place); hint('Click a free cell in the model to place the valve.'); }));
+    const t6 = section(box, 't-env', 'Environment and pipes', 'gear', note('Ambient pressure, gravity, pipe wall roughness and the laminar/turbulent transition Reynolds number.'), { closed: true });
+    ['pamb', 'grav', 'krough', 'redcrit'].forEach(id => { const r = rowOf(id); if (r) t6.appendChild(r); });
+    const t1 = section(box, 't-toggle', 'Valve ON / OFF values (Rl, Rk)', 'gear', note('As in Excel sheet “Comp” · Rl_on/Rl_off and Rk_on/Rk_off are written into the valve cells Rl_…/Rk_… · values go directly into the solver'), { closed: true });
+    ['tglRlOn', 'tglRlOff', 'tglRkOn1', 'tglRkOn54', 'tglRkOff'].forEach(id => { const r = rowOf(id); if (r) t1.appendChild(r); });
+    const t2 = section(box, 't-iter', 'Iteration controls (solver)', 'solver', note('Only for solver experts – the defaults converge for the A320 network.'), { closed: true });
+    ['itLambda', 'itDUcrit', 'itNiter', 'itKReD', 'itProtect', 'itZanke'].forEach(id => { const r = rowOf(id); if (r) t2.appendChild(r); });
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-all]'); if (!b) return; const cl = b.dataset.all === 'close'; box.querySelectorAll('.wb-sec').forEach(sec => { sec.classList.toggle('closed', cl); W.collapsed[sec.dataset.sec] = cl; }); save(); });
     box.addEventListener('change', () => setTimeout(() => { renderNu(); renderStatus(); renderTree(); }, 30));
     box.addEventListener('click', e => { const path = e.composedPath ? e.composedPath() : []; if (path.some(n => n && (n.id === 'valveList' || n.id === 'itPtuLogic')) && path.some(n => n && (n.tagName === 'BUTTON' || n.tagName === 'SELECT'))) setTimeout(afterValve, 30); });
     box.addEventListener('change', e => { if (e.target.closest && e.target.closest('#valveList')) setTimeout(afterValve, 30); });
@@ -280,7 +303,7 @@
 
   function wire() {
     const S = W.S;
-    $$('.wb-ribbon [data-act], .wb-gtool [data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+    $$('.wb-ribbon [data-act], .wb-gtool [data-act], .wb-pctl [data-act], .wb-restore[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
     $$('[data-rt]').forEach(b => b.addEventListener('click', () => { W.tabRt = b.dataset.rt; tabs(); save(); }));
     const sp = $('#wbSplit');
     sp.addEventListener('pointerdown', e => {
@@ -408,12 +431,15 @@
     else if (a === 'toggleL') { W.hideL = !W.hideL; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
     else if (a === 'toggleR') { W.hideR = !W.hideR; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
     else if (a === 'toggleB') { W.hideB = !W.hideB; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
+    else if (a === 'lw-' || a === 'lw+') { W.leftW = stepSize(W.leftW || 'M', a.endsWith('+') ? 1 : -1); W.hideL = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
+    else if (a === 'bh-' || a === 'bh+') { W.bottomH = BOTTOM_H[stepSize(bottomSize(), a.endsWith('+') ? 1 : -1)](); W.hideB = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
     else if (a === 'sizeL') { W.leftW = nextSize(W.leftW || 'M'); W.hideL = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
     else if (a === 'sizeB') { const z = nextSize(bottomSize()); W.bottomH = BOTTOM_H[z](); W.hideB = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
   }
   const LEFT_W = { S: 'min(280px,34vw)', M: 'min(400px,42vw)', L: 'min(560px,55vw)' };
   const BOTTOM_H = { S: () => 130, M: () => 210, L: () => Math.round(window.innerHeight * 0.5) };
   function nextSize(z) { return { S: 'M', M: 'L', L: 'S' }[z] || 'M'; }
+  function stepSize(z, d) { const o = ['S', 'M', 'L']; const i = Math.max(0, o.indexOf(z)); return o[Math.min(2, Math.max(0, i + d))]; }
   function bottomSize() { const h = W.bottomH || 190; return h < 170 ? 'S' : h < window.innerHeight * 0.38 ? 'M' : 'L'; }
 
   function setMode(m) { W.mode = m; save(); W.S.setColorMode(m); markTools(); renderCard(); }
@@ -431,6 +457,10 @@
     $$('[data-act="toggleB"]').forEach(b => b.classList.toggle('on', !W.hideB));
     $$('[data-act="sizeL"] span').forEach(e => { e.textContent = 'Outline ' + (W.leftW || 'M'); });
     $$('[data-act="sizeB"] span').forEach(e => { e.textContent = 'Tables ' + bottomSize(); });
+    $$('[data-act="lw-"]').forEach(b => { b.disabled = (W.leftW || 'M') === 'S'; });
+    $$('[data-act="lw+"]').forEach(b => { b.disabled = (W.leftW || 'M') === 'L'; });
+    $$('[data-act="bh-"]').forEach(b => { b.disabled = bottomSize() === 'S'; });
+    $$('[data-act="bh+"]').forEach(b => { b.disabled = bottomSize() === 'L'; });
     $$('[data-act="focus"]').forEach(b => b.classList.toggle('on', $('#wb').classList.contains('wb-focus')));
     if (tool === 'place' && st.place) hint('Click a free cell to place: ' + S.KIND[st.place].title + ' · Esc cancels');
   }

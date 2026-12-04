@@ -875,12 +875,13 @@
     M.comps.forEach(c => c.ends.forEach(e => e.path.forEach(w => used.add(w.key))));
     return M.wires.filter(w => !used.has(w.key)).map(w => w.key);
   }
+  function cellLabel(k) { const [r, c] = String(k).split(',').map(Number); let n = c, s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s + r; }
   function looseNodes() {
     const M = model() || W.S.analyse();
     if (!M) return [];
-    const used = new Set();
-    M.comps.forEach(c => c.ends.forEach(e => used.add(String(e.node.text).split(/\s+/)[0].toUpperCase())));
-    return M.nodes.filter(n => !used.has(n.name.toUpperCase()) && n.name[0].toUpperCase() !== 'S').map(n => n.cell.key);
+    const usedCells = new Set();
+    M.comps.forEach(c => c.ends.forEach(e => usedCells.add(e.node.key)));
+    return M.nodes.filter(n => !usedCells.has(n.cell.key) && n.name[0].toUpperCase() !== 'S').map(n => n.cell.key);
   }
   function checks() {
     const M = model();
@@ -890,6 +891,7 @@
     const used = new Set();
     M.comps.forEach(c => c.ends.forEach(e => used.add(String(e.node.text).trim().split(/\s+/)[0].toUpperCase())));
     M.nodes.forEach(n => { if (!used.has(n.name.toUpperCase()) && n.name[0].toUpperCase() !== 'S') out.push({ lvl: 'warn', key: n.cell.key, text: `${n.name} is not connected to any component – ignored by the solver (Home → Clean up removes it)` }); });
+    { const uc = new Set(); M.comps.forEach(c => c.ends.forEach(e => uc.add(e.node.key))); M.nodes.forEach(n => { if (used.has(n.name.toUpperCase()) && !uc.has(n.cell.key) && n.name[0].toUpperCase() !== 'S') out.push({ lvl: 'warn', key: n.cell.key, text: `Extra ${n.name} cell (cell ${cellLabel(n.cell.key)}) is connected to nothing – Home → Clean up removes it` }); }); }
     const names = {};
     M.comps.forEach(c => { names[c.name.toUpperCase()] = (names[c.name.toUpperCase()] || 0) + 1; });
     Object.keys(names).filter(n => names[n] > 1).forEach(n => out.push({ lvl: 'warn', key: keyOfName(M.comps.find(c => c.name.toUpperCase() === n).name), text: `Component name ${n} is used ${names[n]} times` }));
@@ -1430,15 +1432,24 @@
         M0.comps.forEach(x => x.ends.forEach(e => used.add(String(e.node.text).trim().split(/\s+/)[0].toUpperCase())));
         const ua = used.has(na.toUpperCase()), ub = used.has(nb.toUpperCase());
         if (ua !== ub) {
-          const loose = ua ? b : a, keep = ua ? ta : tb, looseName = ua ? nb : na, keepName = ua ? na : nb;
-          const key = loose[0] + ',' + loose[1], t2 = Object.assign({}, target); t2[key] = keep;
-          const before = endsByComp(analyseState(target)), after = endsByComp(analyseState(t2));
-          if (!Object.keys(before).some(k => before[k] !== after[k])) {
-            S.commit(ops.concat([[key, keep]]), `Merged ${looseName} into ${keepName} (branch point)`);
-            selQuiet(key);
-            hint(`${looseName} was directly next to ${keepName} – no room for a pipe in between, so ${looseName} is now simply part of ${keepName} (same point, results unchanged). To attach something to ${keepName}: drag Line from ${keepName} into free space – pipe and new node are added automatically.`);
-            return;
+          const loose = ua ? b : a, kept = ua ? a : b, looseTok = ua ? tb : ta, looseName = ua ? nb : na, keepName = ua ? na : nb;
+          const dr = loose[0] - kept[0], dc = loose[1] - kept[1], far = [loose[0] + dr, loose[1] + dc];
+          const lk = loose[0] + ',' + loose[1], fk = far[0] + ',' + far[1];
+          if (far[0] >= 1 && far[1] >= 1 && !String(target[fk] || '').trim()) {
+            const info = S.KIND.R, pname = freeName('R', target), o = dr > 0 ? 'v' : dr < 0 ? '^' : dc > 0 ? '>' : '<';
+            const t2 = Object.assign({}, target); t2[lk] = S.buildTok(pname, info.fields.map(f => f[3]), o, []); t2[fk] = looseTok;
+            const before = endsByComp(analyseState(target)), after = endsByComp(analyseState(t2));
+            const okOld = !Object.keys(before).some(k => before[k] !== after[k]);
+            const pe = after[pname] || '';
+            if (okOld && !pe.endsWith('!') && pe.split('|').length === 2) {
+              S.commit(ops.concat([[lk, t2[lk]], [fk, looseTok]]), `Moved ${looseName} one cell and connected it to ${keepName} with ${pname}`);
+              selQuiet(lk);
+              hint(`${looseName} was directly next to ${keepName}, so it was moved one cell further and the new pipe ${pname} now connects ${keepName} ↔ ${looseName}. Set length and diameter on the right.`);
+              return;
+            }
           }
+          hint(`${looseName} sits directly next to ${keepName} and there is no free cell behind it – nothing was changed. Delete ${looseName} (or press Clean up) and drag Line from ${keepName} at least 2 cells into free space.`);
+          return;
         }
         if (ops.length) S.commit(ops, 'Drew a connection line');
         hint(ua && ub ? `${na} and ${nb} are two different nodes directly next to each other – there is no cell for a component. Leave one free cell between them; a pipe is then placed there automatically.` : `${na} and ${nb} sit directly next to each other – leave at least one free cell between them; a pipe is then placed there automatically. Nodes are only connected through components.`);

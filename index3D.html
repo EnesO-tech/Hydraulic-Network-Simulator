@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='30';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+window.BOHEME_V='33';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0;(function next(){if(i>=c.length)return;var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V;l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -665,6 +665,7 @@ function qrLive(){
     if(pr.special==='upm'){
         const Pset=qrNum('Pset',pr.Pset), Qmax=qrNum('Qmax',pr.Qmax), band=Math.min(Math.max(qrNum('band',10),0.01),0.9*Pset), etaV=Math.min(Math.max(qrNum('etaV',0.95),0.5),1);
         qrSetSyntax([`Upm1 ${Pset} ${Qmax} ${D} ${dir}`]);
+        if(!(Pset>0&&Qmax>0)){document.getElementById('qr-points').innerHTML='';const cv=document.getElementById('qr-chart');if(cv&&cv.getContext)cv.getContext('2d').clearRect(0,0,cv.width,cv.height);if(note)note.innerHTML='<b style="color:#c62828;">P<sub>set</sub> and Q<sub>max</sub> must be greater than 0 – a pressure-compensated pump needs a set pressure and a maximum flow.</b>';return;}
         const rc=qrResComp('Upm1');let op=null;
         if(rc){const P=Math.max(qrResNodeP(rc.n1),qrResNodeP(rc.n2));if(Number.isFinite(P))op={Q:Math.abs(rc.q),P};}
         const R=qrDrawUpmChart(Pset,Qmax,band,etaV,op);
@@ -716,7 +717,7 @@ function qrLive(){
     html+=`<tr><td colspan="4" style="padding:6px 4px;font-size:11px;color:#888;">${isRL?'Law used by the solver: Δp = R·Q with R = r<sub>d</sub> (linear resistance, no offset).':'Law used by the solver: ΔP = ΔP<sub>oc</sub> + r<sub>d</sub>·Q, with r<sub>d</sub> = −ΔP<sub>oc</sub>/Q<sub>sc</sub>.'} ΔP = P<sub>node 1</sub> − P<sub>node 2</sub>, Q positive in the arrow direction.${isUcv?' Check valve: no flow while ΔP &lt; ΔP<sub>oc</sub>.':''}</td></tr>`;
     document.getElementById('qr-points').innerHTML=html;
     let extra=null,noteHtml='';
-    if(t==='P'){extra={ideal:Qsc};noteHtml='<b>Real curve:</b> a positive-displacement pump delivers Q<sub>th</sub> = n·V minus internal leakage; the leakage through the clearances is laminar and therefore proportional to Δp (Hagen–Poiseuille; MathWorks pump models), so the real delivery line is straight – the solver line is the physical characteristic. Dashed: ideal pump without leakage. A real circuit limits the pressure with a relief valve. Scale check: with these example values the pump loses '+(100/(rd*Math.abs(Qsc||1))).toPrecision(2)+' % of Q<sub>th</sub> per bar; a real aircraft piston pump loses only about 5 % at 206 bar (r<sub>d</sub> ≈ '+(206/(0.05*Math.abs(Qsc||1))).toFixed(0)+' bar/(m³/h) for this Q<sub>th</sub>).';}
+    if(t==='P'){extra={ideal:Qsc};noteHtml='<b>Real curve:</b> a positive-displacement pump delivers Q<sub>th</sub> = n·V minus internal leakage; the leakage through the clearances is laminar and therefore proportional to Δp (Hagen–Poiseuille; MathWorks pump models), so the real delivery line is straight – the solver line is the physical characteristic. Dashed: ideal pump without leakage. A real circuit limits the pressure with a relief valve. Scale check: with these example values the pump loses '+(Math.abs(rd)>1e-12?(100/(Math.abs(rd)*Math.abs(Qsc||1))).toPrecision(2)+' %':'nothing (r<sub>d</sub> = 0, ideal)')+' of Q<sub>th</sub> per bar; a real aircraft piston pump loses only about 5 % at 206 bar (r<sub>d</sub> ≈ '+(206/(0.05*Math.abs(Qsc||1))).toFixed(0)+' bar/(m³/h) for this Q<sub>th</sub>).';}
     else if(isRL){const Re=qrReD(Qr,D),Rc=decNum(document.getElementById('pRecrit')?.value)||2320;extra={Re,Rc,D,rd};noteHtml='<b>Real curve:</b> laminar flow through a pipe or capillary follows Hagen–Poiseuille, Δp = 128·μ·L/(π·D⁴)·Q – exactly linear. At the end of this range Re = '+(Re<10?Re.toFixed(2):Re.toFixed(0))+(Re<Rc?' &lt; '+Rc+', so the straight line is the real characteristic.':' &gt; '+Rc+': above the critical Reynolds number the flow turns turbulent and Δp rises with about Q<sup>1.75</sup> (Blasius, dashed).');}
     else if(real)noteHtml=real.note;
     else if(op)noteHtml='<b>Real curve:</b> not drawn – for these values (sign of ΔP<sub>oc</sub>, r<sub>d</sub> ≤ 0 or Q<sub>0</sub> outside the valid range) no physical curve of this type is tangent to the solver line. Try a Q<sub>0</sub> closer to zero.';
@@ -1421,13 +1422,48 @@ return Number.isFinite(value) ? value : fallback;
 
 function buildSchematicForPython() {
 const schematic = Array.from({length: R}, () => Array(C).fill(''));
+const skip = new Set(), drop = new Set();
+window.bohemeSkipped = [];
+window.bohemeNodeMap = null;
+let rename = null;
+try {
+const M = window.BohemeStudio && BohemeStudio.analyse ? BohemeStudio.analyse() : null;
+if (M) {
+M.comps.forEach(c => { if (c.ends.length !== 2 || c.error) { skip.add(c.cell.key); window.bohemeSkipped.push(c.name); } });
+const halves = {}; M.comps.forEach(c => { const m = /^upt(\d+)([ab])$/i.exec(c.name); if (m && !skip.has(c.cell.key)) (halves[m[1]] = halves[m[1]] || {})[m[2].toLowerCase()] = c; });
+Object.values(halves).forEach(h => { if (!(h.a && h.b)) { const c = h.a || h.b; skip.add(c.cell.key); window.bohemeSkipped.push(c.name + ' (PTU partner missing)'); } });
+const nm = e => { const n = String(e.node.text).trim().split(/\s+/)[0].toUpperCase(); return n[0] === 'S' ? 'S' : n; };
+const live = M.comps.filter(c => !skip.has(c.cell.key));
+const adj = {};
+live.forEach(c => { const [a, b] = c.ends.map(nm); (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); });
+const ptuPair = {}; live.forEach(c => { const m = /^upt(\d+)([ab])$/i.exec(c.name); if (m) (ptuPair[m[1]] = ptuPair[m[1]] || []).push(c); });
+Object.values(ptuPair).forEach(p => { if (p.length === 2) { const a = nm(p[0].ends[0]), b = nm(p[1].ends[0]); (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); } });
+const seen = new Set(['S']), q = ['S'];
+while (q.length) { const n = q.shift(); (adj[n] || []).forEach(m => { if (!seen.has(m)) { seen.add(m); q.push(m); } }); }
+live.forEach(c => { if (!c.ends.map(nm).some(n => seen.has(n))) { skip.add(c.cell.key); window.bohemeSkipped.push(c.name + ' (not connected to a reservoir S)'); } });
+const used = new Set();
+M.comps.filter(c => !skip.has(c.cell.key)).forEach(c => c.ends.forEach(e => used.add(nm(e))));
+const nums = [...used].filter(n => /^N\d+$/.test(n)).sort((x, y) => parseInt(x.slice(1), 10) - parseInt(y.slice(1), 10));
+rename = {}; const back = {};
+nums.forEach((n, i) => { const sn = 'N' + String(i + 1).padStart(2, '0'); rename[n] = sn; back[sn] = n; });
+window.bohemeNodeMap = back;
+M.nodes.forEach(n => { const u = String(n.name).toUpperCase(); if (/^N\d+$/.test(u) && !used.has(u)) drop.add(n.cell.key); });
+}
+} catch (e) { rename = null; }
 for (const [key, value] of Object.entries(D)) {
+if (skip.has(key) || drop.has(key)) continue;
 const [r, c] = key.split(',').map(Number);
 if (r >= 1 && r <= R && c >= 1 && c <= C) {
-schematic[r - 1][c - 1] = String(value ?? '');
+let v = String(value ?? '');
+if (rename) { const t = v.trim().split(/\s+/); const u = (t[0] || '').toUpperCase(); if (rename[u]) { t[0] = rename[u]; v = t.join(' '); } }
+schematic[r - 1][c - 1] = v;
 }
 }
 return schematic;
+}
+function bohemeMapBack(name) {
+const m = window.bohemeNodeMap, t = String(name ?? '').trim();
+return m && m[t.toUpperCase()] ? m[t.toUpperCase()] : t;
 }
 
 function getSolverParameters() {
@@ -1506,7 +1542,9 @@ const params = getSolverParameters();
 pyodide.globals.set('boheme_schematic_json', JSON.stringify(schematic));
 pyodide.globals.set('boheme_params_json', JSON.stringify(params));
 
-const resultJson = await pyodide.runPythonAsync(`
+let resultJson;
+try {
+resultJson = await pyodide.runPythonAsync(`
 import json, math
 from boheme_web_solver import WebNetwork
 
@@ -1588,8 +1626,16 @@ json.dumps({
    'ptu': ptu_info
 })
 `);
-
-return JSON.parse(resultJson);
+} catch (e) {
+const msg = String(e && e.message || e).replace(/\bN\d+\b/g, x => bohemeMapBack(x));
+throw new Error(msg);
+}
+const res = JSON.parse(resultJson);
+if (window.bohemeNodeMap) {
+(res.nodes || []).forEach(n => { n.id = bohemeMapBack(n.id); });
+(res.components || []).forEach(c => { c.n1 = bohemeMapBack(c.n1); c.n2 = bohemeMapBack(c.n2); });
+}
+return res;
 }
 
 function disposeGroupChildren(group) {
@@ -1661,14 +1707,31 @@ function placeProvisionalNodes(usedNodeNames,components){
   if(!missing.length)return [];
   const nb={};
   components.forEach(c=>{const a=c.n1,b=c.n2;if(!a||!b)return;(nb[a]=nb[a]||[]).push(b);(nb[b]=nb[b]||[]).push(a);});
-  const placed=[];let pending=missing.slice(),guard=0;
+  const placed=[],fanOut={};let pending=missing.slice(),guard=0;
   while(pending.length&&guard++<10){
     const still=[];
     pending.forEach(n=>{
-      const pts=(nb[n]||[]).filter(m=>m!=='S'&&nodePositions[m]).map(m=>nodePositions[m]);
+      const nbs=(nb[n]||[]).filter(m=>m!=='S'&&nodePositions[m]);
+      const pts=nbs.map(m=>nodePositions[m]);
       if(!pts.length){still.push(n);return;}
+      if(pts.length===1){
+        const m=nbs[0],P=nodePositions[m];
+        const comp=components.find(c=>(c.n1===n&&c.n2===m)||(c.n1===m&&c.n2===n));
+        const Lm=comp&&String(comp.type||'').toUpperCase()==='R'&&Number(comp.l)>0?Number(comp.l):0.5;
+        const f=(typeof sceneToMetres==='function'&&sceneToMetres())||7.849;
+        const toS=q=>nodePoint3D(q);
+        const others=(nb[m]||[]).filter(o=>o!==n&&o!=='S'&&nodePositions[o]&&!nodePositions[o].provisional).map(o=>toS(nodePositions[o]));
+        const Ps=toS(P);
+        let dir=new THREE.Vector3(0,-1,0);
+        if(others.length){const cen=others.reduce((a,v)=>a.add(v),new THREE.Vector3()).multiplyScalar(1/others.length);const d=Ps.clone().sub(cen);if(d.lengthSq()>1e-8)dir=d.normalize();}
+        const k=(fanOut[m]=(fanOut[m]||0)+1)-1;
+        if(k)dir.applyAxisAngle(new THREE.Vector3(0,1,0),(k%2?1:-1)*Math.ceil(k/2)*0.6);
+        const Q=Ps.clone().addScaledVector(dir,Lm/f);
+        nodePositions[n]={x:Q.x/NODE_VIS_SCALE_X,y:(Q.y-NODE_VIS_OFFSET_Y)/NODE_VIS_SCALE_Y,z:(Q.z-NODE_VIS_OFFSET_Z)/NODE_VIS_SCALE_Z,desc:'NEW node – provisional position ('+Lm+' m from '+m+', like the schematic pipe), click it to place it exactly',loc:'not placed yet',provisional:true};
+        placed.push(n);return;
+      }
       const avg=k=>pts.reduce((s,q)=>s+q[k],0)/pts.length;
-      nodePositions[n]={x:avg('x'),y:avg('y')+0.06,z:avg('z'),desc:'NEW node – provisional position (midpoint of neighbours), please place',loc:'not placed yet',provisional:true};
+      nodePositions[n]={x:avg('x'),y:avg('y')+0.06,z:avg('z'),desc:'NEW node – provisional position (midpoint of neighbours), click it to place it exactly',loc:'not placed yet',provisional:true};
       placed.push(n);
     });
     if(still.length===pending.length)break;pending=still;
@@ -2038,6 +2101,7 @@ function styleBoolToggle(el){const on=isTrueText(el.value);el.value=on?'TRUE':'F
 function applyToggle(el){
   const id=el.id;
   let val=String(el.value).trim();
+  if(/^[-+]?\d*,\d+$/.test(val)){val=val.replace(',','.');el.value=val;}
   if(TOGGLE_TO_CHECK[id]){styleBoolToggle(el);val=el.value;const cb=document.getElementById(TOGGLE_TO_CHECK[id]);if(cb)cb.checked=isTrueText(val);}
   else if(val!==''&&!Number.isFinite(Number(val))){el.style.borderColor='#e94560';el.title='Please enter a number';return;}
   el.style.borderColor='';el.title='';
@@ -2388,7 +2452,11 @@ function rc(r,c){if(resultViewOn){let t0=document.getElementById(`t${r}_${c}`);i
 function mv(dr,dc){let nr=sr+dr,nc=sc+dc;if(nr>=1&&nr<=R&&nc>=1&&nc<=C)sel(nr,nc)}
 function handleFI(e){if(e.key==='Enter'){cf(true);e.preventDefault()}if(e.key==='Tab'){cf(false);mv(0,1);e.preventDefault()}if(e.key==='Escape')xf()}
 
+let gridKeysActive=false;
+document.addEventListener('pointerdown',e=>{gridKeysActive=!!(e.target&&e.target.closest&&e.target.closest('#grid, .formula-bar, #fi'));},true);
+window.bohemeGridActive=()=>{const g=document.getElementById('grid');return gridKeysActive&&!!(g&&g.offsetParent);};
 document.addEventListener('keydown',e=>{
+if(!window.bohemeGridActive())return;
 const ae=document.activeElement;
 if(ae===document.getElementById('fi'))return;
 if(ae&&(ae.tagName==='INPUT'||ae.tagName==='SELECT'||ae.tagName==='TEXTAREA'||ae.isContentEditable))return;
@@ -2500,11 +2568,13 @@ status.style.color = notConverged ? '#ff6b6b' : '';
 if (result.ptu && result.ptu.present) { status.textContent += result.ptu.mode === 'OFF' ? ' | PTU switched OFF (no transfer)' : result.ptu.enabled ? (' | PTU AUTO: ' + (result.ptu.active ? 'active' : 'inactive') + ' (Δp without PTU ' + Math.round(result.ptu.dpOffPsi) + ' psi ' + (result.ptu.active ? '≥ ' : '< ') + Math.round(result.ptu.thresholdPsi) + ' psi)') : ' | PTU ON (always running)'; }
 const solvedNodes = new Set((result.nodes||[]).map(n => String(n.id).trim().toUpperCase()));
 const unconnected = [...new Set(Object.values(D).map(v => String(v).trim().match(/^N\d+\b/i)).filter(Boolean).map(m => m[0].toUpperCase()))].filter(n => !solvedNodes.has(n));
+if (window.bohemeSkipped && window.bohemeSkipped.length) { status.textContent += ' | ⚠ not included (not connected on both sides): ' + window.bohemeSkipped.join(', '); if(!notConverged) status.style.color = '#b26a00'; }
 if (unconnected.length) { status.textContent += ' | ⚠ ' + unconnected.join(', ') + (unconnected.length>1?' are':' is') + ' not connected to any component – ignored by the solver'; if(!notConverged) status.style.color = '#ffb347'; }
 } catch (err) {
-console.error(err);
-status.textContent = 'Solver error: ' + (err?.message || err);
-alert('Solver error:\n' + (err?.message || err));
+console.warn(err);
+const em=String(err?.message||err);const ex=em.split('\n').map(x=>x.trim()).filter(Boolean).reverse().find(x=>/^(\w+Error|Exception)\b/.test(x));
+status.textContent = 'Solver error: ' + (ex?ex.replace(/^\w+(Error)?:\s*|^Exception:\s*/,''):em.split('\n').pop());
+status.style.color='#ff6b6b';
 }
 }
 

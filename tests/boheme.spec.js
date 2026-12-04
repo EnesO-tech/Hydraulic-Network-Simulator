@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(27);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(28);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -59,6 +59,20 @@ test('PTU OFF switch stops the PTU flow', async () => {
   expect(r.upm1).toBeLessThan(5.0);
   await page.evaluate(() => setPtuMode('AUTO'));
   await solve();
+});
+
+test('solver stays robust at other temperatures', async () => {
+  for (const T of ['18', '51.5', '-51.5', '107', '-54']) {
+    await page.evaluate(t => { const e = document.getElementById('fluidT'); e.value = t; e.dispatchEvent(new Event('change', { bubbles: true })); }, T);
+    await solve();
+    expect(await page.evaluate(() => document.getElementById('statusInfo').textContent)).toContain('Done');
+  }
+  await page.evaluate(() => { const e = document.getElementById('fluidT'); e.value = '-40'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  await solve();
+  const r = await res();
+  expect(r.n02).toBeGreaterThan(205.9);
+  expect(r.upm1).toBeGreaterThan(6.9);
+  expect(r.upm1).toBeLessThan(7.1);
 });
 
 test('aircraft 3D view renders (or shows the clear no-WebGL note)', async () => {
@@ -119,6 +133,17 @@ test('ISO check passes', async () => {
   await page.click('.tab-btn[onclick*="iso"]');
   await page.waitForTimeout(800);
   await expect(page.locator('body')).toContainText('All checks passed');
+});
+
+test('Excel reference v1.4 regression (18 iterations, N02 = 209.2373 bar)', async () => {
+  page.once('dialog', d => d.accept());
+  await page.click('.tab-btn[onclick*="schematic"]');
+  await page.evaluate(() => spLoadExcelReference());
+  await page.waitForTimeout(500);
+  await solve();
+  const r = await res();
+  expect(r.it).toBe(18);
+  expect(Math.abs(r.n02 - 209.2373)).toBeLessThan(0.0005);
 });
 
 test('no JavaScript errors', async () => {

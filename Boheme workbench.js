@@ -102,9 +102,10 @@
   <div class="wb-rgroups">
     <div class="wb-rg" data-rtab="home"><div class="wb-rg-b">
       ${rbtn('select', 'select', 'Select', 'Select objects (V)')}
-      ${rbtn('wire', 'wire', 'Line', 'Draw connection lines (W)')}
+      ${rbtn('wire', 'wire', 'Line', 'Draw a connection: drag from a node or component – pipe and end node are added automatically (W)')}
       ${rbtn('node', 'node', 'Node', 'Place a node (N)')}
       ${rbtn('erase', 'erase', 'Erase', 'Erase cells (E)')}
+      ${rbtn('cleanup', 'erase', 'Clean lines', 'Remove loose line pieces that connect nothing (shown as small dots)')}
     </div><div class="wb-rg-l">Edit</div></div>
     <div class="wb-rg" data-rtab="home"><div class="wb-rg-b">
       <button class="wb-rb" id="wbLibBtn" title="Insert a component">${icon('lib', 24)}<span>Component ▾</span></button>
@@ -288,7 +289,7 @@
   function buildLibrary() {
     const lib = $('#wbLib');
     const S = W.S;
-    lib.innerHTML = '<div class="wb-note">Click a component, then click a free cell in the schematic – or drag it onto the canvas.</div>' + S.PALETTE.map(([kk]) => {
+    lib.innerHTML = '<div class="wb-note">Click a component, then click a free cell, a line or a pipe in the schematic (on a pipe it takes the pipe’s place) – or drag it onto the canvas. Tip: draw the connection first with Line, then drop the component onto the new pipe.</div>' + S.PALETTE.map(([kk]) => {
       const k = S.KIND[kk];
       return `<div class="wb-libc" draggable="true" data-kk="${kk}">${S.symbolSVG(kk, 64, 46)}<div><b>${k.title}</b><small>${LIB_TEXT[kk] || ''}</small><code>${k.prefix}… ${k.fields.map(f => f[0]).join(' ')} ^</code></div></div>`;
     }).join('');
@@ -408,7 +409,7 @@
 
   function act(a) {
     const S = W.S;
-    if (a === 'select' || a === 'wire' || a === 'node' || a === 'erase') { S.setTool(a); hint({ select: '', wire: 'Drag a straight line from a component to a node. Node to node: a pipe is inserted automatically. Lines cannot bend – put a node at a corner.', node: 'Click a free cell to place a node.', erase: 'Click cells to erase them.' }[a]); }
+    if (a === 'select' || a === 'wire' || a === 'node' || a === 'erase') { S.setTool(a); hint({ select: '', wire: 'Drag from a node or component to where the new line should go – it may have one bend. A pipe and, at a free end, a new node are added automatically. Green = possible, red = not possible (reason shown here).', node: 'Click a free cell to place a node.', erase: 'Click cells to erase them.' }[a]); }
     else if (a === 'nav-pan' || a === 'nav-rot') { if (window.BohemeScene3D) BohemeScene3D.setNav(a === 'nav-pan' ? 'pan' : 'rotate'); }
     else if (a === 'zin' && $('#wbViewport').classList.contains('wb-is-grid')) { W.gz = Math.min(2, (W.gz || 1) * 1.15); const g = $('#grid'); if (g) g.style.zoom = W.gz; }
     else if (a === 'zout' && $('#wbViewport').classList.contains('wb-is-grid')) { W.gz = Math.max(0.4, (W.gz || 1) / 1.15); const g = $('#grid'); if (g) g.style.zoom = W.gz; }
@@ -423,6 +424,7 @@
     else if (a === 'anim') { S.setAnim(!S.state.anim); markTools(); }
     else if (a.startsWith('m-')) setMode(a.slice(2));
     else if (a === 'undo') S.undo();
+    else if (a === 'cleanup') { const lw = looseWires(); if (!lw.length) hint('No loose lines – every line connects a component to a node.'); else { S.commit(lw.map(k => [k, null]), `Removed ${lw.length} loose line cell${lw.length > 1 ? 's' : ''}`); hint(`Removed ${lw.length} loose line cell${lw.length > 1 ? 's' : ''} (Undo brings them back).`); } }
     else if (a === 'redo') S.redo();
     else if (a === 'open') { const fi = $('#fileInput'); if (fi) fi.click(); }
     else if (a === 'save') { if (typeof saveDataToFile === 'function') saveDataToFile(); addHistory('file', 'Saved the project file'); }
@@ -864,6 +866,13 @@
     c.style.display = '';
   }
 
+  function looseWires() {
+    const M = model() || W.S.analyse();
+    if (!M) return [];
+    const used = new Set();
+    M.comps.forEach(c => c.ends.forEach(e => e.path.forEach(w => used.add(w.key))));
+    return M.wires.filter(w => !used.has(w.key)).map(w => w.key);
+  }
   function checks() {
     const M = model();
     if (!M) return [];
@@ -881,6 +890,8 @@
       const K = kpis();
       if (K && !K.conv) out.push({ lvl: 'err', key: null, text: 'Solver did not converge within niter – results are not valid' });
     }
+    const lw = looseWires();
+    if (lw.length) out.push({ lvl: 'warn', key: lw[0], text: `${lw.length} loose line cell${lw.length > 1 ? 's' : ''} connect${lw.length > 1 ? '' : 's'} nothing (small dots) – Home → Clean lines removes them` });
     const vs = typeof ValveRegistry !== 'undefined' ? [...ValveRegistry.valves.values()].filter(v => !v.open) : [];
     vs.forEach(v => out.push({ lvl: 'info', key: keyOfName(v.name), text: `${v.name} is closed` }));
     return out;
@@ -1207,6 +1218,7 @@
     });
     return { axis, sides };
   }
+  function selQuiet(k) { const s3 = window.BohemeScene3D && window.BohemeScene3D.state; if (s3) s3.focusNext = false; try { W.S.select(k); } finally { if (s3) s3.focusNext = true; } }
   function insertIntoLine(kk, r, c) {
     const S = W.S, info = S.KIND[kk];
     if (!info) return;
@@ -1258,7 +1270,7 @@
     S.commit(ops, `Inserted ${info.title} ${name} into the line${newNodes.length ? ' with new node ' + newNodes.join(', ') : ''}${shifted ? ' (' + (shifted.axis === 'r' ? 'row' : 'column') + ' inserted to make room)' : ''}`);
     if (colorsBefore) W.colorUndo.push({ snap: snapBefore, colors: colorsBefore });
     S.setTool('select');
-    S.select(r + ',' + c);
+    selQuiet(r + ',' + c);
     hint(`${name} inserted${newNodes.length ? ', new node ' + newNodes.join(', ') : ''}${shifted ? ' – a ' + (shifted.axis === 'r' ? 'row' : 'column') + ' was inserted to make room' : ''}.`);
   }
   function endsByComp(M) { const o = {}; M.comps.forEach(x => { o[x.name] = x.ends.map(e => String(e.node.text).trim().split(/\s+/)[0].toUpperCase()).sort().join('|') + (x.error ? '!' : ''); }); return o; }
@@ -1279,10 +1291,115 @@
     if (changed.length || Object.keys(after).length !== Object.keys(before).length) { hint('Not inserted: the node tap would change the connections of ' + (changed.join(', ') || 'the network') + '.'); return; }
     S.commit([[r + ',' + c, tok]], `Tapped node ${name} into the line (same hydraulic node, branch point)`);
     S.setTool('select');
-    S.select(r + ',' + c);
+    selQuiet(r + ',' + c);
     hint(`Branch point ${name} inserted – it is the same hydraulic node as ${name}, results stay identical. Draw a line from here to add a branch.`);
   }
+  function planWire(cells) {
+    const S = W.S;
+    const Dd = Object.assign({}, D);
+    const fail = msg => ({ ok: false, msg });
+    if (!cells || cells.length < 2) return fail('Drag from a node or component to where the line should go.');
+    const tokAt = ([r, c]) => String(Dd[r + ',' + c] || '').trim();
+    const kindOf = t => !t ? 'empty' : S.isNodeText(t) ? 'node' : S.isComponentText(t) ? 'comp' : wireAxis(t) ? 'wire' : 'other';
+    const nm = t => t.split(/\s+/)[0];
+    const kinds = cells.map(cell => kindOf(tokAt(cell)));
+    const last = cells.length - 1;
+    if (kinds[0] !== 'node' && kinds[0] !== 'comp' && kinds[last] !== 'node' && kinds[last] !== 'comp') return fail('Start or end the line on a node (yellow) or a component – a line on its own connects nothing.');
+    if (kinds[0] === 'wire' || kinds[last] === 'wire' || kinds[0] === 'other' || kinds[last] === 'other') return fail('End the line on a node, a component or an empty cell – not on another line.');
+    let corner = -1;
+    for (let i = 1; i < last; i++) { const p = cells[i - 1], q = cells[i + 1]; if (p[0] !== q[0] && p[1] !== q[1]) corner = i; }
+    for (let i = 1; i < last; i++) if (kinds[i] === 'other') return fail('The line crosses a text cell.');
+    const axisAt = i => { const q = cells[Math.min(i + 1, last)], p = cells[Math.max(i - 1, 0)]; return (i === corner) ? null : (p[1] === q[1] ? 'v' : 'h'); };
+    for (let i = 1; i < last; i++) if (kinds[i] === 'wire' && i !== corner && wireAxis(tokAt(cells[i])) !== axisAt(i)) return fail('The line crosses another line – put a node where lines meet.');
+    if (corner > 0 && kinds[corner] === 'wire') return fail('A line cannot bend on an existing line – choose another corner.');
+    const role = cells.map((cell, i) => kinds[i]);
+    const newNodes = [], target = Object.assign({}, Dd);
+    const extra = [];
+    const newNode = i => { const n = freeName('N', target, extra); extra.push(n); newNodes.push(n); role[i] = 'node'; target[cells[i][0] + ',' + cells[i][1]] = n + ' 0'; };
+    if (role[0] === 'empty') newNode(0);
+    if (role[last] === 'empty') newNode(last);
+    const segsWithComp = (lo, hi) => { for (let i = lo + 1; i < hi; i++) if (role[i] === 'comp') return true; return false; };
+    if (corner > 0 && role[corner] === 'empty') {
+      let lo = corner, hi = corner;
+      while (lo > 0 && role[lo - 1] !== 'node' && role[lo - 1] !== 'comp') lo--;
+      while (hi < last && role[hi + 1] !== 'node' && role[hi + 1] !== 'comp') hi++;
+      const leftEnd = lo - 1 >= 0 ? role[lo - 1] : null, rightEnd = hi + 1 <= last ? role[hi + 1] : null;
+      if (leftEnd === 'node' && rightEnd === 'node') role[corner] = 'pipe';
+      else newNode(corner);
+    }
+    const pipes = [];
+    const stops = [];
+    role.forEach((r, i) => { if (r === 'node' || r === 'comp' || r === 'pipe') stops.push(i); });
+    for (let s = 0; s < stops.length - 1; s++) {
+      const i = stops[s], j = stops[s + 1];
+      const ri = role[i], rj = role[j];
+      if (ri === 'pipe' || rj === 'pipe') continue;
+      if (ri === 'node' && rj === 'node') {
+        const na = nm(target[cells[i][0] + ',' + cells[i][1]]), nb = nm(target[cells[j][0] + ',' + cells[j][1]]);
+        if (na.toUpperCase() === nb.toUpperCase()) continue;
+        const free = []; for (let x = i + 1; x < j; x++) if (role[x] === 'empty' || role[x] === 'wire') free.push(x);
+        if (!free.length) return fail(`${na} and ${nb} would sit directly next to each other – drag at least one cell further so a pipe fits in between.`);
+        const mid = (i + j) / 2; free.sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid));
+        const x = free[0];
+        if (role[x] === 'wire') return fail('A pipe would have to go onto an existing line – draw the line in a free area.');
+        role[x] = 'pipe';
+      } else if (ri === 'comp' && rj === 'comp') {
+        const free = []; for (let x = i + 1; x < j; x++) if (role[x] === 'empty') free.push(x);
+        if (!free.length) return fail('Two components need a node between them – leave one free cell.');
+        const mid = (i + j) / 2; free.sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid));
+        newNode(free[0]);
+        s = -1; stops.length = 0; role.forEach((r, k) => { if (r === 'node' || r === 'comp' || r === 'pipe') stops.push(k); });
+      }
+    }
+    const info = S.KIND.R;
+    role.forEach((r, i) => {
+      const key = cells[i][0] + ',' + cells[i][1];
+      if (r === 'pipe') { const n = freeName('R', target, extra); extra.push(n); pipes.push({ name: n, key, i }); target[key] = S.buildTok(n, info.fields.map(f => f[3]), axisAt(i) === 'h' ? '>' : '^', []); }
+      else if (r === 'empty') target[key] = axisAt(i) === 'h' ? '-' : 'I';
+    });
+    const M0 = analyseState(Dd), M1 = analyseState(target);
+    const e0 = endsByComp(M0), e1 = endsByComp(M1);
+    const touched = new Set([0, last].filter(i => kinds[i] === 'comp').map(i => nm(tokAt(cells[i])).toUpperCase()));
+    for (const n of Object.keys(e0)) {
+      if (e1[n] === e0[n]) continue;
+      const en = x => String(x || '').replace('!', '').split('|').filter(Boolean);
+      if (touched.has(n.toUpperCase()) && en(e0[n]).length < 2 && en(e1[n]).length > en(e0[n]).length && en(e0[n]).every(x => en(e1[n]).includes(x))) continue;
+      if (touched.has(n.toUpperCase())) return fail(`${n} is already connected on both sides – start the new line at one of its nodes instead.`);
+      return fail(`This line would change how ${n} is connected – draw it somewhere else or put a node in between.`);
+    }
+    for (const p of pipes) if (!e1[p.name] || e1[p.name].endsWith('!') || e1[p.name].split('|').length !== 2) return fail('The new pipe would not end in two nodes here.');
+    for (const n of touched) { const e = Object.keys(e1).find(k => k.toUpperCase() === n); if (e && e1[e].endsWith('!') && !(e0[e] || '').endsWith('!')) return fail(`${n} would lose a connection.`); }
+    const newWires = role.map((r, i) => r === 'empty' ? cells[i][0] + ',' + cells[i][1] : null).filter(Boolean);
+    const usedAll = new Set(); M1.comps.forEach(x => x.ends.forEach(e => e.path.forEach(w => usedAll.add(w.key))));
+    const loose = newWires.filter(k => !usedAll.has(k));
+    if (loose.length) return fail('Part of this line would connect nothing – end it on a node or let it end in an empty cell (a node is added there).');
+    const ops = [];
+    new Set([...Object.keys(Dd), ...Object.keys(target)]).forEach(k => { const x = Dd[k] == null ? null : Dd[k], y = target[k] == null ? null : target[k]; if (x !== y) ops.push([k, y]); });
+    if (!ops.length) return fail('Nothing to add – this connection already exists.');
+    const endName = i => nm(String(target[cells[i][0] + ',' + cells[i][1]] || ''));
+    const parts = [];
+    if (pipes.length) parts.push((pipes.length > 1 ? 'pipes ' : 'pipe ') + pipes.map(p => p.name).join(', '));
+    if (newNodes.length) parts.push((newNodes.length > 1 ? 'new nodes ' : 'new node ') + newNodes.join(', '));
+    const what = parts.join(' and ') || 'connection line';
+    const sel = pipes.length ? pipes[0].key : newNodes.length ? cells[role.findIndex((r, i) => target[cells[i][0] + ',' + cells[i][1]] === newNodes[newNodes.length - 1] + ' 0')].join(',') : null;
+    let doneMsg = null;
+    for (const t of touched) { const e = Object.keys(e1).find(k => k.toUpperCase() === t); if (!e) continue; const en2 = String(e1[e]).replace('!', '').split('|').filter(Boolean); doneMsg = en2.length === 2 ? `${e} now connects ${en2.join(' ↔ ')}.` : `${e} is attached to ${en2.join(', ')} – it still needs a node on its other side.`; }
+    if (doneMsg && (pipes.length || newNodes.length)) doneMsg += ` Added ${what}.`;
+    return { ok: true, ops, pipes, newNodes, sel, msg: `${endName(0)} → ${endName(last)}: adds ${what}${corner > 0 ? ' (with a bend)' : ''}`, done: doneMsg || `${endName(0)} and ${endName(last)} are now connected – added ${what}.${pipes.length ? ' Set length and diameter of the pipe on the right (default L = ' + info.fields[0][3] + ' m, d = ' + info.fields[1][3] + ' mm).' : ''}` };
+  }
   function finishWire(cells, axis) {
+    const straight = cells.length < 2 || cells.every(c => c[0] === cells[0][0]) || cells.every(c => c[1] === cells[0][1]);
+    const tk = cell => String(D[cell[0] + ',' + cell[1]] || '').trim();
+    const S0 = W.S;
+    if (!(straight && cells.length >= 2 && S0.isNodeText(tk(cells[0])) && S0.isNodeText(tk(cells[cells.length - 1])))) {
+      const plan = planWire(cells);
+      if (!plan.ok) { hint(plan.msg); return; }
+      S0.commit(plan.ops, 'Line: ' + plan.msg);
+      if (plan.sel) selQuiet(plan.sel);
+      hint(plan.done);
+      return;
+    }
+    cells = cells.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]);
     const S = W.S;
     const Dd = Object.assign({}, D);
     const wch = axis === 'h' ? '-' : 'I';
@@ -1309,7 +1426,7 @@
           const before = endsByComp(analyseState(target)), after = endsByComp(analyseState(t2));
           if (!Object.keys(before).some(k => before[k] !== after[k])) {
             S.commit(ops.concat([[key, keep]]), `Merged ${looseName} into ${keepName} (branch point)`);
-            S.setTool('select'); S.select(key);
+            selQuiet(key);
             hint(`${looseName} merged into ${keepName}: this cell is now a branch point of ${keepName} – the same hydraulic node, results unchanged. Place a component next to it to branch off. For a pipe between two different nodes leave one free cell between them.`);
             return;
           }
@@ -1329,7 +1446,7 @@
         const changed = Object.keys(before).filter(k => before[k] !== after[k]);
         if (after[name] === exp && !changed.length) {
           S.commit(ops.filter(o => o[0] !== key).concat([[key, t2[key]]]), `Connected ${na} ↔ ${nb} with new pipe ${name}`);
-          S.setTool('select'); S.select(key);
+          selQuiet(key);
           hint(`${na} and ${nb} are now connected by the new pipe ${name} (L = ${info.fields[0][3]} m, d = ${info.fields[1][3]} mm) – set its length and diameter on the right. Two nodes are only connected through a component.`);
           return;
         }
@@ -1347,12 +1464,30 @@
     } else if (ka === 'comp' && kb === 'comp') hint('A line between two components needs a node in between – click the line with the Node tool (N).');
     else hint('This line does not join a component to a node yet. Flow runs from a component along the line to the next node.');
   }
+  function replacePipe(kk, r, c) {
+    const S = W.S, info = S.KIND[kk];
+    if (!info || kk === 'UPTa' || kk === 'UPTb') { hint('A PTU half cannot replace a pipe – place both halves in free cells.'); return; }
+    const key = r + ',' + c, old = S.parseTok(String(D[key]));
+    const Dd = Object.assign({}, D);
+    const name = freeName(info.prefix, Dd);
+    const target = Object.assign({}, Dd);
+    target[key] = S.buildTok(name, info.fields.map(f => f[3]), old.orient || '^', []);
+    const e0 = endsByComp(analyseState(Dd)), e1 = endsByComp(analyseState(target));
+    const ends0 = e0[old.name], ends1 = e1[name];
+    const others = Object.keys(e0).filter(n => n !== old.name && e0[n] !== e1[n]);
+    if (!ends1 || ends1 !== ends0 || ends1.endsWith('!') || others.length) { hint(`${info.title} cannot replace ${old.name} here – the connections would change.`); return; }
+    S.commit([[key, target[key]]], `Replaced pipe ${old.name} by ${info.title} ${name}`);
+    selQuiet(key);
+    hint(`${old.name} replaced by ${info.title} ${name} between ${ends1.split('|').join(' and ')} – set its values on the right (Undo brings the pipe back).`);
+  }
   function installLineInsert() {
     const S = W.S;
     S.finishWire = finishWire;
+    S.planWire = planWire;
+    S.wireHint = hint;
     W.colorUndo = [];
     const pc = S.placeComponent, pn = S.placeNode, un = S.undo;
-    S.placeComponent = (kk, r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return insertIntoLine(kk, r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + ' – choose a free cell or a straight line.'); } return pc(kk, r, c); };
+    S.placeComponent = (kk, r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return insertIntoLine(kk, r, c); if (t && S.isComponentText(t) && S.kindKey(S.parseTok(t).name) === 'R' && kk !== 'R') return replacePipe(kk, r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + ' – choose a free cell or a straight line.'); } return pc(kk, r, c); };
     S.placeNode = (r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return tapNode(r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + '.'); return; } return pn(r, c); };
     S.undo = () => { un(); const top = W.colorUndo[W.colorUndo.length - 1]; if (top && JSON.stringify(D) === top.snap && typeof customColors !== 'undefined') { for (const k in customColors) delete customColors[k]; Object.assign(customColors, top.colors); W.colorUndo.pop(); if (typeof updateUI === 'function') updateUI(); } };
   }

@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='27';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+window.BOHEME_V='28';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0;(function next(){if(i>=c.length)return;var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V;l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -898,8 +898,13 @@ function qrSetSyntax(lines){
 }
 function qrApply(i){
     const box=document.getElementById('qr-syntax');const lines=JSON.parse(box.dataset.lines||'[]');const text=lines[i];if(!text)return;
-    D[k(sr,sc)]=text;rc(sr,sc);updateUI();saveToLocalStorage();
-    const m=document.getElementById('qr-msg');if(m){m.textContent=`“${text}” → written to cell ${cn(sr,sc)}`;m.style.color='#4caf50';}
+    const m=document.getElementById('qr-msg');
+    const key=k(sr,sc),cur=String(D[key]||'').trim(),nm=text.split(/\s+/)[0].toUpperCase();
+    const dup=Object.keys(D).find(q=>q!==key&&String(D[q]||'').trim().split(/\s+/)[0].toUpperCase()===nm);
+    if(dup){if(m){m.textContent=`Not written: the name ${text.split(/\s+/)[0]} already exists in cell ${cn(...dup.split(',').map(Number))} – change the suffix first.`;m.style.color='#c62828';}return;}
+    if(cur&&cur.split(/\s+/)[0].toUpperCase()!==nm){if(m){m.textContent=`Not written: cell ${cn(sr,sc)} already contains “${cur}” – select an empty cell in the Comp tab first.`;m.style.color='#c62828';}return;}
+    D[key]=text;rc(sr,sc);updateUI();saveToLocalStorage();
+    if(m){m.textContent=`“${text}” → written to cell ${cn(sr,sc)}`;m.style.color='#4caf50';}
 }
 function qrDrawCircuit(type,p){
     const svg=document.getElementById('qr-circuit');if(!svg)return;
@@ -1164,7 +1169,7 @@ let jsonNodeBase = {}, userNodeOverrides = [], pickMeshes = [];
 const PICK_RADIUS = 0.03;
 let PICK_MAT = null;
 const COMP_KIND_LABEL = {R:'Pipe',RZ:'Fitting / orifice (ζ)',RK:'Valve (kv)',RR:'Pressure regulator',RL:'Linear resistance (laminar)',U:'Consumer – actuator',UCP:'Centrifugal pump',UPR:'Pressure regulator (universal)',UCV:'Check valve',UPT:'PTU',UPM:'Engine-driven pump (pressure-compensated)',P:'Pump (fixed flow)'};
-const COMP_ROLE = {U1L:'Spoiler 1 left',U1R:'Spoiler 1 right',U5L:'Spoiler 5 left',U5R:'Spoiler 5 right',UAL:'Aileron left',UAR:'Aileron right',UFL:'Flaps PCU',USL:'Slats PCU',ULE:'Elevator left',URU:'Rudder',UTS:'Trimmable horizontal stabilizer (THS)',UYD:'Yaw damper',UPM1:'Engine-driven pump, engine 1',UPT1A:'PTU motor (drives the shaft)',UPT1B:'PTU pump (system B side)',UCV1:'System relief valve to reservoir – opens at 241 bar (≈ 3500 psi)',RL_F:'Linear restrictor to the high-lift drives',RL_F1:'Linear restrictor to the high-lift drives',RZ04:'Pressure-line losses – filter / fittings (ζ = 100)',RZ29:'Return-line losses – filter / fittings (ζ = 100)',RZ40:'System B consumers, lumped as one orifice'};
+const COMP_ROLE = {U1L:'Spoiler 1 left',U1R:'Spoiler 1 right',U5L:'Spoiler 5 left',U5R:'Spoiler 5 right',UAL:'Aileron left',UAR:'Aileron right',UFL:'Flaps PCU',USL:'Slats PCU',ULE:'Elevator left',URU:'Rudder',UTS:'Trimmable horizontal stabilizer (THS)',UYD:'Yaw damper',UPM1:'Engine-driven pump, engine 1',UPT1A:'PTU motor (drives the shaft)',UPT1B:'PTU pump (system B side)',UCV1:'System relief valve to reservoir – opens at 241 bar (≈ 3500 psi)',RL_F:'Flap/slat supply valve – linear restrictor (Toggle Buttons: ON = Rl_on, OFF = Rl_off)',RL_F1:'Flap/slat supply valve – linear restrictor (Toggle Buttons: ON = Rl_on, OFF = Rl_off)',RZ04:'Pressure-line losses – filter / fittings (ζ = 100)',RZ29:'Return-line losses – filter / fittings (ζ = 100)',RZ40:'System B consumers, lumped as one orifice'};
 function bohemeRouteLength(name){
 const d=latestNetworkData;if(!d||!Array.isArray(d.components)||typeof sceneToMetres!=='function')return NaN;
 const f=sceneToMetres();if(!f)return NaN;
@@ -2630,8 +2635,7 @@ const rows=window.bohemeTipRows(name,kind,solved?c:null,solved?d.nodes:[],Number
 const role=COMP_ROLE[name.toUpperCase()]||'';
 let h='<div class="tt-sub">'+hoverEsc(COMP_KIND_LABEL[kind]||kind)+(role?' · '+hoverEsc(role):'')+'</div><table class="tt-tab">';
 h+=rows.map(r=>hoverRow(r[0],r[1])).join('');
-if(solved){const n1=String(c.n1).trim(),n2=String(c.n2).trim();h+=hoverRow('<span class="tt-k">solver sign</span>','<span class="tt-k">Q = '+Number(c.q).toFixed(3)+', Δp = p('+hoverEsc(n1)+') − p('+hoverEsc(n2)+') = '+Number(c.dp).toFixed(2)+'</span>');}
-else h+=hoverRow('Nodes',hoverEsc(String(c.n1).trim())+' – '+hoverEsc(String(c.n2).trim()))+hoverRow('Results','press Solve');
+if(!solved)h+=hoverRow('Nodes',hoverEsc(String(c.n1).trim())+' – '+hoverEsc(String(c.n2).trim()))+hoverRow('Results','press Solve');
 return h+'</table>';
 }
 function hoverNodeHtml(ud){

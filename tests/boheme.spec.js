@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(37);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(38);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -120,6 +120,21 @@ test('Upm compensator info and 3D pipe thickness follow the diameter', async () 
   expect(r.rows).toContain('Displacement (swashplate)');
   expect(r.rows).toContain('Compensator');
   if (r.ratio !== null) expect(Math.abs(r.ratio - 34.4 / 28.2)).toBeLessThan(1e-6);
+});
+
+test('placing above the drawing moves it down instead of failing', async () => {
+  const r = await page.evaluate(() => {
+    const before = JSON.stringify(D);
+    const top = Math.min(...Object.keys(D).filter(k => String(D[k]).trim()).map(k => +k.split(',')[0]));
+    BohemeStudio.placeNode(top - 6, 12);
+    const neg = Object.keys(D).filter(k => +k.split(',')[0] < 1 || +k.split(',')[1] < 1).length;
+    const node = String(D['1,12'] || '');
+    BohemeStudio.undo(); BohemeStudio.undo();
+    return { neg, node, restored: JSON.stringify(D) === before };
+  });
+  expect(r.neg).toBe(0);
+  expect(r.node).toMatch(/^N\d+ 0$/);
+  expect(r.restored).toBe(true);
 });
 
 test('Comp panel buttons', async () => {

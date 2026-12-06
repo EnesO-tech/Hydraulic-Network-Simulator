@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(38);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(39);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -120,6 +120,19 @@ test('Upm compensator info and 3D pipe thickness follow the diameter', async () 
   expect(r.rows).toContain('Displacement (swashplate)');
   expect(r.rows).toContain('Compensator');
   if (r.ratio !== null) expect(Math.abs(r.ratio - 34.4 / 28.2)).toBeLessThan(1e-6);
+});
+
+test('Graph in Tables shows pressure, flow and velocity', async () => {
+  await solve();
+  await page.evaluate(() => document.querySelector('[data-tb="charts"]').click());
+  for (const m of ['p', 'q', 'u']) {
+    await page.evaluate(k => document.querySelector(`[data-cm="${k}"]`).click(), m);
+    const r = await page.evaluate(() => { const b = document.getElementById('wbCharts'); return { bars: b.querySelectorAll('.wb-chart-1 rect').length, bad: /NaN|Infinity|undefined/.test(b.textContent), txt: b.textContent }; });
+    expect(r.bars).toBeGreaterThan(10);
+    expect(r.bad).toBe(false);
+    if (m === 'u') expect(r.txt).toContain('suction');
+  }
+  await page.evaluate(() => { document.querySelector('[data-cm="p"]').click(); document.querySelector('[data-tb="results"]').click(); });
 });
 
 test('placing above the drawing moves it down instead of failing', async () => {

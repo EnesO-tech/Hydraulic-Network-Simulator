@@ -263,7 +263,7 @@
     g.traverse(o => { if (o.isMesh && /^(Cylinder|Box|Cone|Lathe)/.test(o.geometry.type)) list.push(o); });
     list.forEach(o => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 32), st.mats.edge); e.raycast = () => { }; o.add(e); });
   }
-  function model(kk, closed, res, spinRate, isValve) {
+  function model(kk, closed, res, spinRate, isValve, comp) {
     const M = st.mats;
     const g = new THREE.Group();
     const fam = (st.S.KIND[kk] || {}).family || 'pipe';
@@ -295,17 +295,32 @@
       const cap = cyl(0.5, 0.56, 0.12, M.metal, 40); cap.position.y = 0.27; g.add(cap);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.045, 12, 48), acc); ring.rotation.x = Math.PI / 2; ring.position.y = 0.21; g.add(ring);
       const imp = new THREE.Group();
-      for (let i = 0; i < 6; i++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.1), acc); bl.position.x = 0.2; const holder = new THREE.Group(); holder.rotation.y = i * Math.PI / 3; bl.rotation.y = 0.5; holder.add(bl); imp.add(holder); }
-      imp.position.y = 0.36;
+      let tick = null;
+      if (kk === 'UPM') {
+        const fv = comp ? st.S.fieldValues('UPM', comp.tok) : [];
+        const qmax = Number(fv[1]), aq = res ? Math.abs(Number(res.q)) : NaN;
+        const frac = Number.isFinite(aq) && qmax > 0 ? Math.min(1, aq / qmax) : 1;
+        const tilt = 0.32 * frac, R = 0.25, yp = 0.74, ph = 0.36;
+        const barrel = cyl(0.36, 0.36, 0.14, M.metal, 36); barrel.position.y = 0.33; imp.add(barrel);
+        const pistons = [];
+        for (let i = 0; i < 9; i++) { const th = i / 9 * Math.PI * 2; const pc = cyl(0.05, 0.05, ph, M.chrome, 12); pc.position.set(R * Math.cos(th), 0.5, R * Math.sin(th)); pc.userData.th = th; imp.add(pc); pistons.push(pc); }
+        const plate = cyl(0.42, 0.42, 0.045, acc, 40); plate.position.y = yp; plate.rotation.x = tilt; g.add(plate);
+        const trun = axisX(cyl(0.04, 0.04, 0.98, M.dark, 10)); trun.position.y = yp; g.add(trun);
+        const tt = Math.tan(tilt);
+        tick = () => { const psi = imp.rotation.y; for (const pc of pistons) { const zw = R * Math.sin(pc.userData.th - psi); pc.position.y = yp - zw * tt - 0.03 - ph / 2; } };
+        tick();
+      } else {
+        for (let i = 0; i < 6; i++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.1), acc); bl.position.x = 0.2; const holder = new THREE.Group(); holder.rotation.y = i * Math.PI / 3; bl.rotation.y = 0.5; holder.add(bl); imp.add(holder); }
+        imp.position.y = 0.36;
+      }
       g.add(imp);
-      const hub = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), M.chrome); hub.position.y = 0.36; g.add(hub);
+      const hub = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), M.chrome); hub.position.y = kk === 'UPM' ? 0.78 : 0.36; g.add(hub);
       const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 20), acc);
       arrow.rotation.z = kk === 'UPTa' ? Math.PI / 2 : -Math.PI / 2;
       arrow.position.set(kk === 'UPTa' ? 0.45 : 0.78, 0, 0);
       g.add(arrow);
-      if (kk === 'UPM') { const v = cyl(0.03, 0.03, 1.5, acc, 8); v.rotation.z = Math.PI / 4; v.position.y = 0.5; g.add(v); }
       if (kk === 'UPTa' || kk === 'UPTb') { const sh = axisX(cyl(0.07, 0.07, 0.9, M.chrome, 12)); sh.position.set(kk === 'UPTa' ? 0.85 : -0.85, 0.36, 0); g.add(sh); }
-      if (res && spinRate > 0) st.spin.push({ o: imp, w: spinRate });
+      if (res && spinRate > 0) st.spin.push({ o: imp, w: spinRate, tick });
     } else if (kk === 'UCV') {
       const cone = axisX(cyl(0.36, 0.12, 0.5, M.dark, 28)); cone.position.x = -0.2; g.add(cone);
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), closed ? acc : M.chrome); ball.position.x = 0.12; g.add(ball);
@@ -454,7 +469,7 @@
         }
       }
       const sp = r && sc && aq > 1e-3 && !closed ? 0.6 + 6 * Math.sqrt(aq / sc.qmax) : 0;
-      const g = model(comp.kk || '?', closed, r, sp, !!vl);
+      const g = model(comp.kk || '?', closed, r, sp, !!vl, comp);
       g.position.copy(C);
       g.scale.setScalar(1.15);
       if (ends.length) {
@@ -759,7 +774,7 @@
     st.controls.update();
     st.camLight.position.copy(st.camera.position).sub(st.controls.target).normalize();
     const animOn = st.S.state.anim !== false;
-    if (animOn) { st.spin.forEach(s => { s.o.rotation.y -= s.w * dt * 0.5; }); placeArrows(dt); }
+    if (animOn) { st.spin.forEach(s => { s.o.rotation.y -= s.w * dt * 0.5; if (s.tick) s.tick(); }); placeArrows(dt); }
     if (st.arrows) st.arrows.visible = animOn || true;
     const r = st.renderer, w = st.wrap.clientWidth, h = st.wrap.clientHeight;
     r.setViewport(0, 0, w, h); r.setScissorTest(false); r.clear();

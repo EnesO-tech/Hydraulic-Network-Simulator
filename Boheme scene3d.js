@@ -359,15 +359,17 @@
     g.userData.corner = true;
   }
 
-  function nodeModel(color, ground, nr) {
+  function nodeModel(color, ground, nr, tank) {
     const M = st.mats;
     const g = new THREE.Group();
     const mat = color ? new THREE.MeshStandardMaterial({ color, metalness: 0.1, roughness: 0.55 }) : M.metal;
     if (color) mat.__own = true;
     if (ground) {
-      const body = cyl(0.62, 0.62, 1.0, M.metal, 40); g.add(body);
-      const top = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.metal); top.scale.y = 0.35; top.position.y = 0.5; g.add(top);
-      const band = cyl(0.64, 0.64, 0.12, mat, 40); band.position.y = -0.15; g.add(band);
+      let tm = null;
+      if (tank) { tm = new THREE.MeshStandardMaterial({ color: tank, metalness: 0.1, roughness: 0.5 }); tm.__own = true; }
+      const body = cyl(0.62, 0.62, 1.0, tm || M.metal, 40); g.add(body);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), tm || M.metal); top.scale.y = 0.35; top.position.y = 0.5; g.add(top);
+      const band = cyl(0.64, 0.64, 0.12, tm ? M.dark : mat, 40); band.position.y = -0.15; g.add(band);
       const foot = cyl(0.5, 0.56, 0.14, M.dark, 40); foot.position.y = -0.56; g.add(foot);
       g.position.y = -0.0;
     } else {
@@ -520,6 +522,23 @@
       const mid = A.clone().add(B).multiplyScalar(0.5).setY(lift + 0.3);
       addLabel(mid, `PTU ${id || ''} – common shaft (mechanical, no fluid exchange)`.replace('  ', ' '), 'c', h.a.cell.key, 1);
     }
+    const tankOf = (() => {
+      const par = new Map();
+      const find = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+      const nm = e => String(e.node.text).split(/\s+/)[0].toUpperCase();
+      for (const c of M0.comps) { const ns = c.ends.map(nm).filter(n => n[0] !== 'S'); ns.forEach(n => { if (!par.has(n)) par.set(n, n); }); if (ns.length === 2) { const a = find(ns[0]), b = find(ns[1]); if (a !== b) par.set(a, b); } }
+      const tag = new Map();
+      for (const c of M0.comps) { const ns = c.ends.map(nm).filter(n => n[0] !== 'S'); if (!ns.length) continue; const r = find(ns[0]); const t = tag.get(r) || {}; if (c.kk === 'UPTb') t.y = 1; if (c.kk === 'UPM' || c.kk === 'UPTa' || c.kk === 'P' || c.kk === 'UCP') t.g = 1; tag.set(r, t); }
+      const out = new Map();
+      for (const c of M0.comps) for (const e of c.ends) {
+        if (nm(e)[0] !== 'S') continue;
+        const ns = c.ends.map(nm).filter(n => n[0] !== 'S'); if (!ns.length) continue;
+        const t = tag.get(find(ns[0])) || {}, col = t.y && !t.g ? 'Y' : (t.g && !t.y ? 'G' : '-');
+        const key = e.node.r + ',' + e.node.c, prev = out.get(key);
+        out.set(key, prev === undefined || prev === col ? col : '-');
+      }
+      return out;
+    })();
     for (const nd of M0.nodes) {
       const k = nd.cell.key;
       const P = pos(nd.cell.r, nd.cell.c);
@@ -529,14 +548,15 @@
       const p = n ? Number(n.ptot) : NaN;
       const c = contour && Number.isFinite(p) ? (mode === 'p' ? band(pT(p)) : null) : null;
       if (contour && mode === 'p' && Number.isFinite(p) && !ground) { if (!pmaxN || p > pmaxN.v) pmaxN = { v: p, P, key: k }; if (!pminN || p < pminN.v) pminN = { v: p, P, key: k }; }
-      const g = nodeModel(c, ground, nd.nr);
+      const tk = ground ? tankOf.get(k) : null;
+      const g = nodeModel(c, ground, nd.nr, tk === 'G' ? 0x4caf50 : tk === 'Y' ? 0xffd740 : null);
       g.traverse(o => { if (o.isMesh) o.castShadow = true; });
       g.position.add(P);
       g.userData.key = k;
       if (dimOf(k)) g.visible = false;
       st.root.add(g);
       st.pick.push(g);
-      if (!dimOf(k) && !w.labelsOff) addLabel(P.clone().add(new THREE.Vector3(0, ground ? 1.1 : 0.62, 0)), Number.isFinite(p) && contour ? `${nd.name}: ${fmt(p, 2)} bar` : nd.name, 'n', k, 1);
+      if (!dimOf(k) && !w.labelsOff) addLabel(P.clone().add(new THREE.Vector3(0, ground ? 1.1 : 0.62, 0)), Number.isFinite(p) && contour ? `${nd.name}: ${fmt(p, 2)} bar` : (tk === 'G' ? 'S Green' : tk === 'Y' ? 'S Yellow' : nd.name), 'n', k, 1);
     }
     if (contour && !w.probesOff) {
       const mx = mode === 'p' ? pmaxN : cmax, mn = mode === 'p' ? pminN : cmin;

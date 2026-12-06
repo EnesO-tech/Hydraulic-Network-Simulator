@@ -359,6 +359,30 @@
     g.userData.corner = true;
   }
 
+  function tanksFor(M0) {
+      const par = new Map();
+      const find = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+      const nm = e => String(e.node.text).split(/\s+/)[0].toUpperCase();
+      for (const c of M0.comps) { const ns = c.ends.map(nm).filter(n => n[0] !== 'S'); ns.forEach(n => { if (!par.has(n)) par.set(n, n); }); if (ns.length === 2) { const a = find(ns[0]), b = find(ns[1]); if (a !== b) par.set(a, b); } }
+      const tag = new Map();
+      for (const c of M0.comps) { const ns = c.ends.map(nm).filter(n => n[0] !== 'S'); if (!ns.length) continue; const r = find(ns[0]); const t = tag.get(r) || {}; if (c.kk === 'UPTb') t.y = 1; if (c.kk === 'UPM' || c.kk === 'UPTa' || c.kk === 'P' || c.kk === 'UCP') t.g = 1; tag.set(r, t); }
+      const out = new Map();
+      for (const c of M0.comps) for (const e of c.ends) {
+        if (nm(e)[0] !== 'S') continue;
+        const ns = c.ends.map(nm).filter(n => n[0] !== 'S'); if (!ns.length) continue;
+        const t = tag.get(find(ns[0])) || {}, col = t.y && !t.g ? 'Y' : (t.g && !t.y ? 'G' : '-');
+        const key = e.node.r + ',' + e.node.c, prev = out.get(key);
+        out.set(key, prev === undefined || prev === col ? col : '-');
+      }
+      return out;
+  }
+  let tankCache = { sig: null, map: null };
+  window.bohemeTankOf = function (key) {
+    const S = window.BohemeStudio; if (!S || typeof D === 'undefined') return null;
+    const sig = JSON.stringify(D);
+    if (tankCache.sig !== sig) { let M0 = null; try { M0 = S.analyse(); } catch (e) { M0 = null; } tankCache = { sig, map: M0 ? tanksFor(M0) : new Map() }; }
+    return tankCache.map.get(key) || null;
+  };
   function nodeModel(color, ground, nr, tank) {
     const M = st.mats;
     const g = new THREE.Group();
@@ -522,23 +546,7 @@
       const mid = A.clone().add(B).multiplyScalar(0.5).setY(lift + 0.3);
       addLabel(mid, `PTU ${id || ''} – common shaft (mechanical, no fluid exchange)`.replace('  ', ' '), 'c', h.a.cell.key, 1);
     }
-    const tankOf = (() => {
-      const par = new Map();
-      const find = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
-      const nm = e => String(e.node.text).split(/\s+/)[0].toUpperCase();
-      for (const c of M0.comps) { const ns = c.ends.map(nm).filter(n => n[0] !== 'S'); ns.forEach(n => { if (!par.has(n)) par.set(n, n); }); if (ns.length === 2) { const a = find(ns[0]), b = find(ns[1]); if (a !== b) par.set(a, b); } }
-      const tag = new Map();
-      for (const c of M0.comps) { const ns = c.ends.map(nm).filter(n => n[0] !== 'S'); if (!ns.length) continue; const r = find(ns[0]); const t = tag.get(r) || {}; if (c.kk === 'UPTb') t.y = 1; if (c.kk === 'UPM' || c.kk === 'UPTa' || c.kk === 'P' || c.kk === 'UCP') t.g = 1; tag.set(r, t); }
-      const out = new Map();
-      for (const c of M0.comps) for (const e of c.ends) {
-        if (nm(e)[0] !== 'S') continue;
-        const ns = c.ends.map(nm).filter(n => n[0] !== 'S'); if (!ns.length) continue;
-        const t = tag.get(find(ns[0])) || {}, col = t.y && !t.g ? 'Y' : (t.g && !t.y ? 'G' : '-');
-        const key = e.node.r + ',' + e.node.c, prev = out.get(key);
-        out.set(key, prev === undefined || prev === col ? col : '-');
-      }
-      return out;
-    })();
+    const tankOf = tanksFor(M0);
     for (const nd of M0.nodes) {
       const k = nd.cell.key;
       const P = pos(nd.cell.r, nd.cell.c);
@@ -775,8 +783,8 @@
     } else if (S.isNodeText(t)) {
       const p = t.split(/\s+/);
       const rr = !S.state.stale && S.state.results && (S.state.results.nodes || []).find(n => String(n.id).trim().toUpperCase() === p[0].toUpperCase());
-      const ni = typeof window.bohemeNodeInfo === 'function' ? window.bohemeNodeInfo(p[0]) : null;
-      h = `<b>${p[0]}</b> <small>${p[0][0].toUpperCase() === 'S' ? 'reservoir' : /^nr/i.test(p[0]) ? 'pressure set-point' : 'node'}</small>` + (ni && ni.desc ? `<div style="margin-top:2px">${ni.desc}</div>` : '') + (rr ? `<div class="g"><span>Total pressure</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Static</span><b>${fmt(Number(rr.pstat), 3)} bar</b><span>Elevation</span><b>${fmt(Number(rr.z), 2)} m</b></div>` : '');
+      const ni = typeof window.bohemeNodeInfo === 'function' ? window.bohemeNodeInfo(p[0], k) : null;
+      h = `<b>${ni && ni.label ? ni.label : p[0]}</b> <small>${p[0][0].toUpperCase() === 'S' ? 'reservoir' : /^nr/i.test(p[0]) ? 'pressure set-point' : 'node'}</small>` + (ni && ni.desc ? `<div style="margin-top:2px">${ni.desc}</div>` : '') + (rr ? `<div class="g"><span>Total pressure</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Static</span><b>${fmt(Number(rr.pstat), 3)} bar</b><span>Elevation</span><b>${fmt(Number(rr.z), 2)} m</b></div>` : '');
     } else h = `<b>Connection</b> <small>${t}</small>`;
     const rc = st.wrap.getBoundingClientRect();
     st.tip.innerHTML = h;

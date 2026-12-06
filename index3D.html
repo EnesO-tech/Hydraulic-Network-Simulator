@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='34';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+window.BOHEME_V='35';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0;(function next(){if(i>=c.length)return;var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V;l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -512,7 +512,7 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <div style="margin-top:12px;padding:8px;background:#1a1a2e;border-radius:4px;font-family:Consolas,monospace;font-size:13px;color:#ffdd44;" id="qr-syntax"></div>
 <h3 style="color:#6fc3f7;margin-top:18px;">Diagram Points</h3>
 <table style="width:100%;font-size:12px;border-collapse:collapse;">
-<thead><tr style="color:#6fc3f7;border-bottom:1px solid #2a2a4a;"><th style="padding:4px;">Pt</th><th style="padding:4px;">Meaning</th><th style="text-align:right;padding:4px;">Q [m³/h]</th><th style="text-align:right;padding:4px;">ΔP [bar]</th></tr></thead>
+<thead><tr style="color:#6fc3f7;border-bottom:1px solid #2a2a4a;"><th style="padding:4px;">Pt</th><th style="padding:4px;">Meaning</th><th style="text-align:right;padding:4px;">Q [m³/h]</th><th id="qrPHead" style="text-align:right;padding:4px;">ΔP [bar]</th></tr></thead>
 <tbody id="qr-points"></tbody>
 </table>
 </div>
@@ -641,6 +641,7 @@ function qrReal(t,DPoc,rd,Q0,Qr){
 function qrReD(Q,Dmm){const rho=decNum(document.getElementById('pRho')?.value)||1059.6,mu=decNum(document.getElementById('pMue')?.value)||0.343771;return 4*rho*Math.abs(Q)/3600/(Math.PI*mu*Dmm/1000);}
 function qrLive(){
     const t=qrGetType(), pr=qrPresets[t];
+    const qh=document.getElementById('qrPHead');if(qh)qh.textContent=pr.special==='upm'?'P₂ [bar]':'ΔP [bar]';
     const dir=qrStr('dir',pr.dir), D=qrNum('D',pr.D);
     const note=document.getElementById('qr-chart-note');
     const f4=v=>Math.abs(v)>=1000?v.toFixed(0):Math.abs(v)>=1?v.toFixed(3):v.toPrecision(4);
@@ -687,11 +688,12 @@ function qrLive(){
     const isUcv=t==='Ucv';
     const isRL=t==='RL';
     let Qr=Math.min(20,Math.max(0.05,2.5*Math.abs(Qsc)||1));
-    let real=null,op=null,Q0=NaN;
+    let real=null,op=null,Q0=NaN,closedRes=null;
     if(['U','Ucp','Ucv','Upr'].includes(t)){
         const rc=qrResComp(token.split(' ')[0]);
         const same=(a,b)=>Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(a),Math.abs(b));
         const fromRes=!!(rc&&Math.abs(rc.q)>1e-9&&same(rc.dpoc,DPoc)&&same(rc.rd,rd));
+        if((t==='Ucv'||t==='Upr')&&rc&&Math.abs(rc.q)<=1e-9&&same(rc.dpoc,DPoc)&&same(rc.rd,rd)&&Number.isFinite(Number(rc.dp)))closedRes={Q:0,DP:Number(rc.dp)};
         if(t==='Ucp')Qr=Math.max(0.05,1.3*Math.abs(Qsc)||1);
         let auto=fromRes?rc.q:(t==='Ucp'?0.6*Math.abs(Qsc):0.5*Qr);
         qrAuto('Q0',auto);
@@ -713,10 +715,12 @@ function qrLive(){
     const fp=v=>Math.abs(v)<1&&v!==0?v.toFixed(4):v.toFixed(2);
     let html=pts.map((p,i)=>`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;">${i+1}</td><td style="padding:4px;">${p.label}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fq(p.Q)}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fp(p.DP)}</td></tr>`).join('');
     if(op)html+=`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;">●</td><td style="padding:4px;">operating point Q<sub>0</sub> (${op.src}) – solver line touches the real curve here</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fq(op.Q)}</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fp(op.DP)}</td></tr>`;
+    if(closedRes)html+=`<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;color:#2e7d32;">●</td><td style="padding:4px;">last solve: valve closed – Q = 0 at ΔP = ${fp(closedRes.DP)} bar (${closedRes.DP<DPoc?'below':'at'} ΔP<sub>oc</sub> = ${fp(DPoc)} bar)</td><td style="text-align:right;padding:4px;color:#ffdd44;">0</td><td style="text-align:right;padding:4px;color:#ffdd44;">${fp(closedRes.DP)}</td></tr>`;
     if(real)html+=real.rows.map(r=>r[1]===''?`<tr><td style="padding:4px;color:#b5520b;">R</td><td colspan="3" style="padding:4px;color:#b5520b;">${r[0]}</td></tr>`:trow('R',r[0],r[1],r[2])).join('');
     html+=`<tr><td colspan="4" style="padding:6px 4px;font-size:11px;color:#888;">${isRL?'Law used by the solver: Δp = R·Q with R = r<sub>d</sub> (linear resistance, no offset).':'Law used by the solver: ΔP = ΔP<sub>oc</sub> + r<sub>d</sub>·Q, with r<sub>d</sub> = −ΔP<sub>oc</sub>/Q<sub>sc</sub>.'} ΔP = P<sub>node 1</sub> − P<sub>node 2</sub>, Q positive in the arrow direction.${isUcv?' Check valve: no flow while ΔP &lt; ΔP<sub>oc</sub>.':''}</td></tr>`;
     document.getElementById('qr-points').innerHTML=html;
     let extra=null,noteHtml='';
+    if(closedRes)extra={closed:closedRes};
     if(t==='P'){extra={ideal:Qsc};noteHtml='<b>Real curve:</b> a positive-displacement pump delivers Q<sub>th</sub> = n·V minus internal leakage; the leakage through the clearances is laminar and therefore proportional to Δp (Hagen–Poiseuille; MathWorks pump models), so the real delivery line is straight – the solver line is the physical characteristic. Dashed: ideal pump without leakage. A real circuit limits the pressure with a relief valve. Scale check: with these example values the pump loses '+(Math.abs(rd)>1e-12?(100/(Math.abs(rd)*Math.abs(Qsc||1))).toPrecision(2)+' %':'nothing (r<sub>d</sub> = 0, ideal)')+' of Q<sub>th</sub> per bar; a real aircraft piston pump loses only about 5 % at 206 bar (r<sub>d</sub> ≈ '+(206/(0.05*Math.abs(Qsc||1))).toFixed(0)+' bar/(m³/h) for this Q<sub>th</sub>).';}
     else if(isRL){const Re=qrReD(Qr,D),Rc=decNum(document.getElementById('pRecrit')?.value)||2320;extra={Re,Rc,D,rd};noteHtml='<b>Real curve:</b> laminar flow through a pipe or capillary follows Hagen–Poiseuille, Δp = 128·μ·L/(π·D⁴)·Q – exactly linear. At the end of this range Re = '+(Re<10?Re.toFixed(2):Re.toFixed(0))+(Re<Rc?' &lt; '+Rc+', so the straight line is the real characteristic.':' &gt; '+Rc+': above the critical Reynolds number the flow turns turbulent and Δp rises with about Q<sup>1.75</sup> (Blasius, dashed).');}
     else if(real)noteHtml=real.note;
@@ -752,7 +756,7 @@ function qrDrawChart(pts,DPoc,rd,isUcv,Qr,Qsc,real,op,t,extra){
         const span=dpEnd-real.pcr;for(let i=0;i<=300;i++){const dp=real.pcr+span*Math.pow(i/300,1.6);rp.push([real.Qof(dp),dp]);}
     }
     const solverDP=[DPoc+rd*Math.max(-Qr,qMin),DPoc+rd*Qr];
-    const dps=pts.map(p=>p.DP).concat([0],isUcv?[]:solverDP);
+    const dps=pts.map(p=>p.DP).concat([0],isUcv?[]:solverDP,extra&&extra.closed?[extra.closed.DP]:[]);
     let dpMin=Math.min(...dps), dpMax=Math.max(...dps);
     if(rp.length){const vals=rp.map(p=>p[1]);const lo=Math.min(...vals),hi=Math.max(...vals),sp=Math.max(dpMax-dpMin,1e-9);dpMin=Math.min(dpMin,Math.max(lo,dpMin-0.6*sp));dpMax=Math.max(dpMax,Math.min(hi,dpMax+0.6*sp));}
     if(real&&real.kind==='qofdp')dpMin=Math.min(dpMin,0);
@@ -783,6 +787,7 @@ function qrDrawChart(pts,DPoc,rd,isUcv,Qr,Qsc,real,op,t,extra){
     ctx.font='11px "Segoe UI",Arial,sans-serif';
     pts.forEach((p,i)=>{const X=tx(p.Q),Y=ty(p.DP);ctx.fillStyle=QR_SOLV;ctx.beginPath();ctx.arc(X,Y,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#333';ctx.textAlign='right';qrText(ctx,String(i+1),X-7,Y-7);avoid.push([X,Y]);});
     if(op&&Number.isFinite(op.Q)){const X=tx(op.Q),Y=ty(op.DP);qrOpMark(ctx,X,Y,'#111');avoid.push([X,Y]);}
+    if(extra&&extra.closed){const X=tx(0),Y=ty(extra.closed.DP);qrOpMark(ctx,X,Y,'#2e7d32');avoid.push([X,Y]);}
     if(real&&t==='Ucp'){ctx.fillStyle=QR_REAL;ctx.textAlign='left';qrText(ctx,'H₀ = '+real.H0.toFixed(2)+' bar (real shut-off)',tx(0)+8,ty(-real.H0)-8);ctx.beginPath();ctx.arc(tx(real.qro),ty(0),4,0,Math.PI*2);ctx.fill();qrText(ctx,'run-out',tx(real.qro)+6,ty(0)-8);}
     ctx.fillStyle='#c62828';
     ctx.textAlign=isUcv?'left':'right';qrText(ctx,'ΔP_oc = '+(Math.abs(DPoc)<1?DPoc.toFixed(3):DPoc.toFixed(2))+' bar',isUcv?tx(0)+8:tx(0)-8,ty(DPoc)+(isUcv?16:4));
@@ -792,6 +797,7 @@ function qrDrawChart(pts,DPoc,rd,isUcv,Qr,Qsc,real,op,t,extra){
     if(extra&&Number.isFinite(extra.ideal))items.push(['Ideal pump, no leakage','#777',1.6,[6,4]]);
     if(extra&&extra.Re>extra.Rc)items.push(['Real: turbulent above Re_crit (Blasius)',QR_REAL,2.2,[7,4]]);
     if(op&&Number.isFinite(op.Q))items.push(['Operating point Q₀ ('+op.src+')','#111',0,null,'dot']);
+    if(extra&&extra.closed)items.push(['Last solve: closed, Q = 0','#2e7d32',0,null,'dot']);
     qrLegend(ctx,items,{x0:pad,y0:pad,x1:W-pad,y1:H-pad},avoid);
 }
 function qrDrawUpmChart(Pset,Qmax,band,etaV,op){
@@ -1231,6 +1237,7 @@ else{rows.push(['Flow',Math.abs(q).toFixed(3)+' m³/h = '+(Math.abs(q)/0.06).toF
 if(Number.isFinite(pf)&&Number.isFinite(pt))rows.push(['Pressure',Math.abs(q)<1e-3?(from+' '+pf.toFixed(1)+' bar · '+to+' '+pt.toFixed(1)+' bar'):(from+' '+pf.toFixed(1)+' → '+to+' '+pt.toFixed(1)+' bar')]);
 rows.push([Math.abs(q)<1e-3?'Pressure difference':(dpf<0?'Pressure rise':'Pressure drop'),Math.abs(dpf).toFixed(2)+' bar']);
 const u=Number(rr.u),re=Number(rr.reD||0);if(isLine&&Number.isFinite(u))rows.push(['Velocity · Re',u.toFixed(2)+' m/s · Re '+re.toFixed(0)+(re<2320?' (laminar)':' (turbulent)')]);
+if(kk==='UPM'){const ck=Object.keys(D).find(k=>String(D[k]).trim().split(/\s+/)[0].toUpperCase()===nm.toUpperCase());const tk=ck?String(D[ck]).trim().split(/\s+/):[];const ps=decNum(tk[1]),qm=decNum(tk[2]),p2=P(n2);if(qm>0){const fr=Math.min(1,Math.abs(q)/qm);rows.push(['Displacement (swashplate)',(fr*100).toFixed(0)+' % of Q<sub>max</sub> = '+qm+' m³/h']);if(ps>0&&Number.isFinite(p2))rows.push(['Compensator',Math.abs(p2-ps)<=0.005*ps?'regulating – holds P<sub>set</sub> = '+ps+' bar':(fr>0.999?'full stroke – flow limit, P below P<sub>set</sub>':'P '+p2.toFixed(1)+' bar vs P<sub>set</sub> '+ps+' bar')]);}}
 const pw=Math.abs(Number(rr.pow));if(Number.isFinite(pw)&&pw>1e-4)rows.push([isLine?'Power loss':(dpf<0?'Hydraulic power out':'Hydraulic power in'),pw.toFixed(pw<0.1?3:2)+' kW']);
 }
 return rows;
@@ -1822,6 +1829,7 @@ return new THREE.TubeGeometry(path,Math.max(6,(points.length-1)*6),radius,8,fals
 
 function drawNetwork(data) {
 latestNetworkData = data;
+setTimeout(bohemeHint3D,120);
 nodeMeshes = [];
 pickMeshes = [];
 if (typeof hoverClear === 'function') hoverClear();
@@ -1904,7 +1912,7 @@ const isReturn = kind === 'R' && dmm > 30;
 const isYellowCircuit = yellowComps.has(c.name) && kind !== 'UPT';
 const vClosed = (typeof ValveRegistry!=='undefined') && ValveRegistry.valves.get(String(c.name).trim()) && !ValveRegistry.valves.get(String(c.name).trim()).open;
 const color = vClosed ? 0xff1744 : (kind === 'P' || kind === 'UPM') ? 0xe94560 : (kind === 'UPT' ? 0xc070ff : (isYellowCircuit ? (isReturn ? 0xc9a227 : 0xffd740) : (kind.startsWith('U') ? 0xff8844 : (isReturn ? 0x3a78d8 : 0x4fc3f7))));
-const radius = kind.startsWith('U') || kind === 'P' ? 0.011 : 0.007;
+const radius = kind.startsWith('U') || kind === 'P' ? 0.011 : ((kind === 'R' || kind === 'RZ' || kind === 'RR') && dmm > 0 && dmm < 200 ? 0.007 * Math.min(42.4, Math.max(14.1, dmm)) / 28.2 : 0.007);
 const line = new THREE.Mesh(pipeTubeGeometry(pipePoints3D(k1, k2), radius), new THREE.MeshBasicMaterial({color}));
 line.renderOrder = 2;
 line.userData = {kind: 'component', name: c.name, n1: k1, n2: k2, radius};
@@ -1931,7 +1939,7 @@ lbl.position.copy(pp); lbl.position.y += 0.14; lbl.position.x += 0.08; pipeGroup
 renderedNodes++;
 });
 const nodeText = renderedNodes + ' / ' + (usedNodeNames.size + usedReservoirs.size) + ' nodes in 3D';
-const compText = renderedComponents + ' / ' + data.components.length + ' components in 3D';
+const compText = renderedComponents + ' / ' + data.components.length + ' components in 3D · pipe thickness ∝ inner diameter d';
 document.getElementById('node3dResults').textContent = nodeText;
 document.getElementById('pipe3dResults').textContent = compText;
 updatePipeLengthReport(data);
@@ -2970,6 +2978,7 @@ const dirs={front:[0,1,14],top:[0,14,0.1],side:[14,1,0]};
 if(dirs[view]&&window.fitAircraftCamera)window.fitAircraftCamera(dirs[view],true);
 }
 
+function bohemeHint3D(){const vh=document.querySelector('.viewer-hint');if(!vh)return;const stale=!!(window.BohemeStudio&&BohemeStudio.state&&BohemeStudio.state.stale);vh.innerHTML=stale?'<b style="color:#ffb74d">Model changed – the 3D view shows the last solved network. Press Solve to show your changes.</b>':'Rotate: drag mouse | Zoom: scroll | Hover: pipe / node info | Node: click to edit';}
 function switchTab(tabName, event){
 document.querySelectorAll('.tab-content').forEach(tab=>{tab.classList.remove('active')});
 document.querySelectorAll('.tab-btn').forEach(btn=>{btn.classList.remove('active')});
@@ -2977,6 +2986,7 @@ document.getElementById('tab-'+tabName).classList.add('active');
 if(event&&event.target){event.target.classList.add('active')}
 else{document.querySelector('.tab-btn[onclick*="'+tabName+'"]').classList.add('active')}
 if(tabName==='view3d'){
+bohemeHint3D();
 setTimeout(()=>{
 if(!threeInitialized){initThreeJS();}
 else{

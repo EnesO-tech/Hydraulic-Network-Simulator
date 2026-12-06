@@ -1079,15 +1079,24 @@
     if (!r) { box.innerHTML = `<div class="wb-empty">${icon('chart', 28)}<div>Charts appear after <b>Solve</b>.</div></div>`; return; }
     const S = W.S, sc = S.state.scales;
     const nodes = (r.nodes || []).map(n => ({ n: String(n.id), p: Number(n.ptot) })).filter(x => Number.isFinite(x.p)).sort((a, b) => b.p - a.p);
-    const W1 = Math.max(420, nodes.length * 16), H1 = 170;
-    const bw = W1 / nodes.length;
-    const pb = nodes.map((x, i) => { const h = Math.max(3, 130 * (x.p - Math.min(0, sc.pmin)) / ((sc.pmax - Math.min(0, sc.pmin)) || 1)); return `<g data-n="${esc(x.n)}" class="wb-cb"><rect x="${i * bw + 2}" y="${140 - h}" width="${bw - 4}" height="${h}" rx="2" fill="${S.pcol(0.22 + 0.78 * (x.p - sc.pmin) / ((sc.pmax - sc.pmin) || 1))}"/><text x="${i * bw + bw / 2}" y="156" text-anchor="middle" transform="rotate(-50 ${i * bw + bw / 2} 156)">${esc(x.n)}</text><title>${esc(x.n)}: ${fmt(x.p, 2)} bar</title></g>`; }).join('');
-    const grid = [0, 0.25, 0.5, 0.75, 1].map(t => { const y = 140 - 130 * t; const v = Math.min(0, sc.pmin) + t * (sc.pmax - Math.min(0, sc.pmin)); return `<line x1="0" x2="${W1}" y1="${y}" y2="${y}" class="wb-gl"/><text x="2" y="${y - 2}" class="wb-gt">${fmt(v, 0)}</text>`; }).join('');
-    const comps = (r.components || []).filter(c => !/^(P|UPM|UCP|UPT)/i.test(String(c.type || ''))).map(c => ({ n: c.name, dp: Math.abs(Number(c.dp)) })).sort((a, b) => b.dp - a.dp).slice(0, 12);
+    const BW = Math.max(600, box.clientWidth || 1200), BH = Math.max(220, (box.clientHeight || 300) - 12);
+    const wide = BW >= 900;
+    const H = wide ? Math.max(200, BH - 46) : Math.max(200, Math.floor(BH / 2) - 46);
+    const w1 = wide ? Math.floor((BW - 40) * 0.62) : BW - 30, w2 = wide ? Math.floor((BW - 40) * 0.38) : BW - 30;
+    const AX = 46, TOP = 14, LAB = 58, ph = Math.max(110, H - TOP - LAB);
+    const W1 = Math.max(w1 - 18, AX + nodes.length * 16), bw = (W1 - AX) / Math.max(1, nodes.length);
+    const lo = Math.min(0, sc.pmin), span = (sc.pmax - lo) || 1;
+    const fsN = Math.max(10, Math.min(13, bw * 0.62));
+    const pb = nodes.map((x, i) => { const h = Math.max(3, ph * (x.p - lo) / span), X = AX + i * bw, cx = X + bw / 2; return `<g data-n="${esc(x.n)}" class="wb-cb"><rect x="${X + 2}" y="${TOP + ph - h}" width="${Math.max(2, bw - 4)}" height="${h}" rx="2" fill="${S.pcol(0.22 + 0.78 * (x.p - sc.pmin) / ((sc.pmax - sc.pmin) || 1))}"/>${bw >= 30 ? `<text x="${cx}" y="${TOP + ph - h - 4}" text-anchor="middle" class="wb-gt">${fmt(x.p, 0)}</text>` : ''}<text x="${cx}" y="${TOP + ph + 14}" text-anchor="end" style="font-size:${fsN}px" transform="rotate(-50 ${cx} ${TOP + ph + 14})">${esc(x.n)}</text><title>${esc(x.n)}: ${fmt(x.p, 2)} bar</title></g>`; }).join('');
+    const grid = [0, 0.25, 0.5, 0.75, 1].map(t => { const y = TOP + ph - ph * t; const v = lo + t * span; return `<line x1="${AX}" x2="${W1}" y1="${y}" y2="${y}" class="wb-gl"/><text x="${AX - 6}" y="${y + 4}" text-anchor="end" class="wb-gt">${fmt(v, 0)}</text>`; }).join('');
+    const nMax = Math.max(6, Math.min(20, Math.floor((H - 6) / 22)));
+    const comps = (r.components || []).filter(c => !/^(P|UPM|UCP|UPT)/i.test(String(c.type || ''))).map(c => ({ n: c.name, dp: Math.abs(Number(c.dp)) })).sort((a, b) => b.dp - a.dp).slice(0, nMax);
     const dmx = Math.max(...comps.map(c => c.dp), 1e-9);
-    const dpb = comps.map((c, i) => `<g data-n="${esc(c.n)}" class="wb-cb"><text x="62" y="${i * 13 + 11}" text-anchor="end">${esc(c.n)}</text><rect x="66" y="${i * 13 + 3}" width="${Math.max(1, 220 * c.dp / dmx)}" height="9" rx="2" fill="url(#wbg1)"/><text x="${70 + 220 * c.dp / dmx}" y="${i * 13 + 11}" class="wb-gt">${fmt(c.dp, 2)}</text></g>`).join('');
-    box.innerHTML = `<div class="wb-charts"><div class="wb-chart"><div class="wb-chart-t">Total pressure per node [bar] <small>sorted · click a bar</small></div><div class="wb-chart-s"><svg width="${W1}" height="${H1 + 20}">${grid}${pb}</svg></div></div>
-<div class="wb-chart"><div class="wb-chart-t">Largest pressure drops |Δp| [bar] <small>all non-pump components</small></div><svg width="340" height="${comps.length * 13 + 8}"><defs><linearGradient id="wbg1" x1="0" x2="1"><stop offset="0" stop-color="#38e1c8"/><stop offset="1" stop-color="#8a6bff"/></linearGradient></defs>${dpb}</svg></div></div>`;
+    const rh = Math.max(18, Math.min(30, (H - 6) / Math.max(1, comps.length))), NW = 70, VW = 64, BWd = Math.max(120, w2 - 18 - NW - VW);
+    const dpb = comps.map((c, i) => { const y = i * rh + 3, bl = Math.max(1, BWd * c.dp / dmx); return `<g data-n="${esc(c.n)}" class="wb-cb"><text x="${NW - 6}" y="${y + rh * 0.62}" text-anchor="end">${esc(c.n)}</text><rect x="${NW}" y="${y + rh * 0.16}" width="${bl}" height="${rh * 0.62}" rx="3" fill="url(#wbg1)"/><text x="${NW + bl + 5}" y="${y + rh * 0.62}" class="wb-gt">${fmt(c.dp, 2)}</text><title>${esc(c.n)}: |Δp| = ${fmt(c.dp, 3)} bar</title></g>`; }).join('');
+    box.innerHTML = `<div class="wb-charts${wide ? '' : ' wb-charts-col'}"><div class="wb-chart wb-chart-1"><div class="wb-chart-t">Total pressure per node [bar] <small>sorted · click a bar</small></div><div class="wb-chart-s"><svg width="${W1}" height="${TOP + ph + LAB}">${grid}${pb}</svg></div></div>
+<div class="wb-chart wb-chart-2"><div class="wb-chart-t">Largest pressure drops |Δp| [bar] <small>all non-pump components</small></div><svg width="${NW + BWd + VW}" height="${comps.length * rh + 8}"><defs><linearGradient id="wbg1" x1="0" x2="1"><stop offset="0" stop-color="#38e1c8"/><stop offset="1" stop-color="#8a6bff"/></linearGradient></defs>${dpb}</svg></div></div>`;
+    if (!W.chartRO && typeof ResizeObserver !== 'undefined') { let tmr = 0, last = ''; W.chartRO = new ResizeObserver(() => { const sz = box.clientWidth + 'x' + box.clientHeight; if (sz === last) return; last = sz; clearTimeout(tmr); tmr = setTimeout(() => { if (W.tabB === 'charts' && box.offsetParent) renderCharts(); }, 120); }); W.chartRO.observe(box); }
     $$('[data-n]', box).forEach(g => g.addEventListener('click', () => { const k = keyOfName(g.dataset.n); if (k) W.S.focusKey(k, 1.1); }));
   }
 
@@ -1398,7 +1407,46 @@
     if (doneMsg && (pipes.length || newNodes.length)) doneMsg += ` Added ${what}.`;
     return { ok: true, ops, pipes, newNodes, sel, msg: `${endName(0)} → ${endName(last)}: adds ${what}${corner > 0 ? ' (with a bend)' : ''}`, done: doneMsg || `${endName(0)} and ${endName(last)} are now connected – added ${what}.${pipes.length ? ' Set length and diameter of the pipe on the right (default L = ' + info.fields[0][3] + ' m, d = ' + info.fields[1][3] + ' mm).' : ''}` };
   }
+  function makeRoom(cells) {
+    const S = W.S;
+    const minR = Math.min(...cells.map(x => x[0])), minC = Math.min(...cells.map(x => x[1]));
+    const maxR0 = Math.max(...cells.map(x => x[0])), maxC0 = Math.max(...cells.map(x => x[1]));
+    const dr = Math.max(0, 1 - minR), dc = Math.max(0, 1 - minC);
+    if (!dr && !dc) {
+      if (maxR0 > SHEET.r2 || maxC0 > SHEET.c2) { hint(`This is beyond the edge of the drawing area (${SHEET.r2} rows × ${SHEET.c2} columns) – stay inside the grid.`); return null; }
+      return { dr: 0, dc: 0 };
+    }
+    const keys = Object.keys(D).filter(k => String(D[k] == null ? '' : D[k]).trim());
+    const mr = Math.max(0, ...keys.map(k => +k.split(',')[0])), mc = Math.max(0, ...keys.map(k => +k.split(',')[1]));
+    if (mr + dr > SHEET.r2 || mc + dc > SHEET.c2 || maxR0 + dr > SHEET.r2 || maxC0 + dc > SHEET.c2) { hint('No room: the drawing cannot be moved ' + (dr ? dr + ' row(s) down' : '') + (dr && dc ? ' and ' : '') + (dc ? dc + ' column(s) right' : '') + ' without leaving the drawing area. Use a free cell inside the grid.'); return null; }
+    const ops = keys.map(k => [k, null]).concat(keys.map(k => { const [r, c] = k.split(',').map(Number); return [(r + dr) + ',' + (c + dc), D[k]]; }));
+    let colorsBefore = null;
+    if (typeof customColors !== 'undefined') {
+      colorsBefore = Object.assign({}, customColors);
+      const nc = {};
+      for (const k in customColors) { const [r, c] = k.split(',').map(Number); nc[(r + dr) + ',' + (c + dc)] = customColors[k]; }
+      for (const k in customColors) delete customColors[k];
+      Object.assign(customColors, nc);
+    }
+    const snapBefore = JSON.stringify(D);
+    const s3 = window.BohemeScene3D && window.BohemeScene3D.state;
+    if (s3 && s3.camera && s3.controls && typeof THREE !== 'undefined') { const u = s3.U || 2, v = new THREE.Vector3(dc * u, 0, dr * u); s3.camera.position.add(v); s3.controls.target.add(v); s3.controls.update(); }
+    const sel = S.state && S.state.sel;
+    S.commit(ops, 'Moved the drawing ' + (dr ? dr + ' row(s) down' : '') + (dr && dc ? ' and ' : '') + (dc ? dc + ' column(s) right' : '') + ' to make room');
+    if (colorsBefore) W.colorUndo.push({ snap: snapBefore, colors: colorsBefore });
+    if (sel && /^\d+,\d+$/.test(sel)) { const [r, c] = sel.split(',').map(Number); selQuiet((r + dr) + ',' + (c + dc)); }
+    return { dr, dc, moved: true };
+  }
+  function roomMsg(m) { return m && m.moved ? ' The drawing was moved ' + (m.dr ? m.dr + ' row(s) down' : '') + (m.dr && m.dc ? ' and ' : '') + (m.dc ? m.dc + ' column(s) right' : '') + ' to make room (Undo moves it back).' : ''; }
   function finishWire(cells, axis) {
+    const out = cells.some(x => x[0] < 1 || x[1] < 1 || x[0] > SHEET.r2 || x[1] > SHEET.c2);
+    let room = null;
+    if (out) { room = makeRoom(cells); if (!room) return; cells = cells.map(x => [x[0] + room.dr, x[1] + room.dc]); }
+    const r0 = finishWire0(cells, axis);
+    if (room && room.moved) { const h = document.getElementById('wbHint'); const prev = h ? h.textContent.trim() : ''; if (prev.indexOf('to make room') < 0) hint((prev ? prev + ' ' : '') + roomMsg(room).trim()); }
+    return r0;
+  }
+  function finishWire0(cells, axis) {
     const straight = cells.length < 2 || cells.every(c => c[0] === cells[0][0]) || cells.every(c => c[1] === cells[0][1]);
     const tk = cell => String(D[cell[0] + ',' + cell[1]] || '').trim();
     const S0 = W.S;
@@ -1507,8 +1555,8 @@
     S.wireHint = hint;
     W.colorUndo = [];
     const pc = S.placeComponent, pn = S.placeNode, un = S.undo;
-    S.placeComponent = (kk, r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return insertIntoLine(kk, r, c); if (t && S.isComponentText(t) && S.kindKey(S.parseTok(t).name) === 'R' && kk !== 'R') return replacePipe(kk, r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + ' – choose a free cell or a straight line.'); } return pc(kk, r, c); };
-    S.placeNode = (r, c) => { const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return tapNode(r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + '.'); return; } return pn(r, c); };
+    S.placeComponent = (kk, r, c) => { if (r < 1 || c < 1 || r > SHEET.r2 || c > SHEET.c2) { const m = makeRoom([[r, c]]); if (!m) return; r += m.dr; c += m.dc; if (m.moved) { pc(kk, r, c); hint('Inserted.' + roomMsg(m)); return; } } const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return insertIntoLine(kk, r, c); if (t && S.isComponentText(t) && S.kindKey(S.parseTok(t).name) === 'R' && kk !== 'R') return replacePipe(kk, r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + ' – choose a free cell or a straight line.'); } return pc(kk, r, c); };
+    S.placeNode = (r, c) => { if (r < 1 || c < 1 || r > SHEET.r2 || c > SHEET.c2) { const m = makeRoom([[r, c]]); if (!m) return; r += m.dr; c += m.dc; if (m.moved) { pn(r, c); hint('Node inserted.' + roomMsg(m)); return; } } const t = typeof D !== 'undefined' ? D[r + ',' + c] : null; if (t && wireAxis(t)) return tapNode(r, c); if (t) { hint('This cell is already used by ' + String(t).split(/\s+/)[0] + '.'); return; } return pn(r, c); };
     const valveSync = () => { if (typeof ValveRegistry === 'undefined') return; const before = JSON.stringify(D); ValveRegistry.refresh(); ValveRegistry.applyAll(); if (JSON.stringify(D) !== before && typeof S.redraw === 'function') S.redraw(); };
     const re = S.redo;
     S.redo = () => { re(); valveSync(); };

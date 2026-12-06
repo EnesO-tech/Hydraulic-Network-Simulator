@@ -233,12 +233,15 @@ header h1 span{color:#6b6b6b!important;font-weight:400}
 #wbRaster .formula-bar{margin:3px 6px}
 .wb-charts{display:flex;gap:8px;padding:6px;min-width:0}
 .wb-chart{min-width:0;padding:4px 8px 6px;border:1px solid var(--line2);background:#fff}
-.wb-chart:first-child{flex:1}
 .wb-chart-t{font-weight:600;color:#111;margin-bottom:3px}
 .wb-chart-t small{color:var(--mut);font-weight:400;margin-left:6px}
 .wb-chart-s{overflow-x:auto}
-.wb-chart svg text{fill:#333;font:10px "Segoe UI",sans-serif}
-.wb-chart .wb-gt{fill:#777;font-size:9.5px}
+.wb-chart svg text{fill:#333;font:12px "Segoe UI",sans-serif}
+.wb-chart .wb-gt{fill:#666;font-size:11px}
+.wb-charts-col{flex-direction:column}
+.wb-chart-1{flex:1.6}
+.wb-chart-2{flex:1}
+.wb-chart-t{font-size:13px}
 .wb-gl{stroke:#e6e6e6}
 .wb-cb{cursor:pointer}
 .wb-cb:hover rect{stroke:#000;stroke-width:1}

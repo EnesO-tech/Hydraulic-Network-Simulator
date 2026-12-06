@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(34);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(35);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -106,6 +106,20 @@ test('3D side panel buttons', async () => {
   expect(Math.abs(shown[0] - before[0])).toBeLessThanOrEqual(2);
   for (let i = 0; i < 3; i++) { await page.click('#rpWidth'); await page.waitForTimeout(250); }
   expect(await page.textContent('#rpWidth')).toContain('M');
+});
+
+test('Upm compensator info and 3D pipe thickness follow the diameter', async () => {
+  await solve();
+  const r = await page.evaluate(() => {
+    const c = loadedResults.components.find(x => String(x.name).trim() === 'Upm1');
+    const rows = window.bohemeTipRows('Upm1', 'UPM', c, loadedResults.nodes, NaN, 19.6).map(x => x[0]);
+    const seg = n => (window.pipeSegments || []).find(s => s.line.userData.name.trim() === n);
+    const a = seg('R10'), b = seg('R05');
+    return { rows, ratio: a && b ? a.radius / b.radius : null };
+  });
+  expect(r.rows).toContain('Displacement (swashplate)');
+  expect(r.rows).toContain('Compensator');
+  if (r.ratio !== null) expect(Math.abs(r.ratio - 34.4 / 28.2)).toBeLessThan(1e-6);
 });
 
 test('Comp panel buttons', async () => {

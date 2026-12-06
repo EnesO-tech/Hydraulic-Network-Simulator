@@ -351,7 +351,7 @@
    "x": 0.1479,
    "y": -0.7172,
    "z": -0.1295,
-   "desc": "Yellow reservoir (PTU circuit B; 3D display only – same ground node S in the solver)",
+   "desc": "Yellow reservoir (PTU circuit B, pressurised like the green one, ~3.5 bar; hydraulically the common ground node S – no fluid exchange with Green, the PTU only transfers shaft power)",
    "loc": "Next to PTU circuit B",
    "kind": "reservoir"
   }

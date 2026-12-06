@@ -779,8 +779,8 @@ ${r.ptu && r.ptu.present ? `<div><span>PTU</span><b>${r.ptu.active ? 'active' : 
     } else if (isNodeText(t)) {
       const p = t.split(/\s+/);
       const rr = st.results && !st.stale && (st.results.nodes || []).find(n => String(n.id).trim().toUpperCase() === p[0].toUpperCase());
-      const ni = typeof window.bohemeNodeInfo === 'function' ? window.bohemeNodeInfo(p[0]) : null;
-      h = `<b>${p[0]}</b> <small>${p[0][0] === 'S' ? 'reservoir' : 'node'} · z = ${Number(p[1]) || 0} m</small>` + (ni && ni.desc ? `<div style="margin-top:2px;max-width:240px">${ni.desc}</div>` : '') + (rr ? `<div class="bs-tip-g"><span>Ptot</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Pstat</span><b>${fmt(Number(rr.pstat), 3)} bar</b></div>` : '');
+      const ni = typeof window.bohemeNodeInfo === 'function' ? window.bohemeNodeInfo(p[0], k) : null;
+      h = `<b>${ni && ni.label ? ni.label : p[0]}</b> <small>${p[0][0] === 'S' ? 'reservoir' : 'node'} · z = ${Number(p[1]) || 0} m</small>` + (ni && ni.desc ? `<div style="margin-top:2px;max-width:240px">${ni.desc}</div>` : '') + (rr ? `<div class="bs-tip-g"><span>Ptot</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Pstat</span><b>${fmt(Number(rr.pstat), 3)} bar</b></div>` : '');
     }
     const rc = st.svg.getBoundingClientRect();
     st.tip.innerHTML = h;

@@ -1078,26 +1078,75 @@
     const r = results();
     if (!r) { box.innerHTML = `<div class="wb-empty">${icon('chart', 28)}<div>Charts appear after <b>Solve</b>.</div></div>`; return; }
     const S = W.S, sc = S.state.scales;
-    const nodes = (r.nodes || []).map(n => ({ n: String(n.id), p: Number(n.ptot) })).filter(x => Number.isFinite(x.p)).sort((a, b) => b.p - a.p);
-    const BW = Math.max(600, box.clientWidth || 1200), BH = Math.max(220, (box.clientHeight || 300) - 12);
+    const mode = ['p', 'q', 'u'].includes(W.chartMode) ? W.chartMode : 'p';
+    const BW = Math.max(600, box.clientWidth || 1200), BH = Math.max(190, (box.clientHeight || 300) - 40);
     const wide = BW >= 900;
-    const H = wide ? Math.max(200, BH - 46) : Math.max(200, Math.floor(BH / 2) - 46);
+    const H = wide ? Math.max(150, BH - 46) : Math.max(150, Math.floor(BH / 2) - 46);
     const w1 = wide ? Math.floor((BW - 40) * 0.62) : BW - 30, w2 = wide ? Math.floor((BW - 40) * 0.38) : BW - 30;
-    const AX = 46, TOP = 14, LAB = 58, ph = Math.max(110, H - TOP - LAB);
-    const W1 = Math.max(w1 - 18, AX + nodes.length * 16), bw = (W1 - AX) / Math.max(1, nodes.length);
-    const lo = Math.min(0, sc.pmin), span = (sc.pmax - lo) || 1;
-    const fsN = Math.max(10, Math.min(13, bw * 0.62));
-    const pb = nodes.map((x, i) => { const h = Math.max(3, ph * (x.p - lo) / span), X = AX + i * bw, cx = X + bw / 2; return `<g data-n="${esc(x.n)}" class="wb-cb"><rect x="${X + 2}" y="${TOP + ph - h}" width="${Math.max(2, bw - 4)}" height="${h}" rx="2" fill="${S.pcol(0.22 + 0.78 * (x.p - sc.pmin) / ((sc.pmax - sc.pmin) || 1))}"/>${bw >= 30 ? `<text x="${cx}" y="${TOP + ph - h - 4}" text-anchor="middle" class="wb-gt">${fmt(x.p, 0)}</text>` : ''}<text x="${cx}" y="${TOP + ph + 14}" text-anchor="end" style="font-size:${fsN}px" transform="rotate(-50 ${cx} ${TOP + ph + 14})">${esc(x.n)}</text><title>${esc(x.n)}: ${fmt(x.p, 2)} bar</title></g>`; }).join('');
-    const grid = [0, 0.25, 0.5, 0.75, 1].map(t => { const y = TOP + ph - ph * t; const v = lo + t * span; return `<line x1="${AX}" x2="${W1}" y1="${y}" y2="${y}" class="wb-gl"/><text x="${AX - 6}" y="${y + 4}" text-anchor="end" class="wb-gt">${fmt(v, 0)}</text>`; }).join('');
+    const vbars = (items, o) => {
+      const AX = 52, TOP = 14, LAB = 58, ph = Math.max(80, H - TOP - LAB);
+      const W1 = Math.max(w1 - 18, AX + items.length * 16), bw = (W1 - AX) / Math.max(1, items.length);
+      const vmax = Math.max(o.max != null ? o.max : 0, ...items.map(x => x.v), 1e-9);
+      const lines = (o.lines || []).filter(l => l.v <= vmax * 0.995);
+      const vm2 = vmax, lo = Math.min(0, o.min != null ? o.min : 0), span = (vm2 - lo) || 1;
+      const fsN = Math.max(10, Math.min(13, bw * 0.62));
+      const Y = v => TOP + ph - ph * (v - lo) / span;
+      const bars = items.map((x, i) => { const h = Math.max(2, ph * (x.v - lo) / span), X = AX + i * bw, cx = X + bw / 2; return `<g data-n="${esc(x.n)}" class="wb-cb"><rect x="${X + 2}" y="${TOP + ph - h}" width="${Math.max(2, bw - 4)}" height="${h}" rx="2" fill="${x.col}"${x.warn ? ' stroke="#c62828" stroke-width="2"' : ''}/>${bw >= 30 ? `<text x="${cx}" y="${TOP + ph - h - 4}" text-anchor="middle" class="wb-gt">${fmt(x.v, o.dec)}</text>` : ''}<text x="${cx}" y="${TOP + ph + 14}" text-anchor="end" style="font-size:${fsN}px" transform="rotate(-50 ${cx} ${TOP + ph + 14})">${esc(x.n)}</text><title>${esc(x.n)}: ${fmt(x.v, o.dec + 1)} ${o.unit}${x.tip ? ' · ' + esc(x.tip) : ''}</title></g>`; }).join('');
+      const grid = [0, 0.25, 0.5, 0.75, 1].map(t => { const v = lo + t * span, y = Y(v); return `<line x1="${AX}" x2="${W1}" y1="${y}" y2="${y}" class="wb-gl"/><text x="${AX - 6}" y="${y + 4}" text-anchor="end" class="wb-gt">${fmt(v, o.axDec != null ? o.axDec : 0)}</text>`; }).join('');
+      const gl = lines.map(l => `<line x1="${AX}" x2="${W1}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="${l.c}" stroke-width="1.6" stroke-dasharray="7 5"/><text x="${W1 - 4}" y="${Y(l.v) - 4}" text-anchor="end" style="fill:${l.c};font-weight:600">${esc(l.t)} ${fmt(l.v, 2)} ${o.unit}</text>`).join('');
+      return `<div class="wb-chart-s"><svg width="${W1}" height="${TOP + ph + LAB}">${grid}${bars}${gl}</svg></div>`;
+    };
+    const hbars = (items, o) => {
+      const rh = Math.max(18, Math.min(30, (H - 6) / Math.max(1, items.length))), NW = 70, VW = o.vw || 64, BWd = Math.max(120, w2 - 18 - NW - VW);
+      const vmax = Math.max(o.max != null ? o.max : 0, ...items.map(c => c.v), 1e-9);
+      const ref = o.ref != null ? NW + BWd * o.ref / vmax : null;
+      const rows = items.map((c, i) => { const y = i * rh + 3, bl = Math.max(1, BWd * c.v / vmax); return `<g data-n="${esc(c.n)}" class="wb-cb"><text x="${NW - 6}" y="${y + rh * 0.62}" text-anchor="end">${esc(c.n)}</text><rect x="${NW}" y="${y + rh * 0.16}" width="${bl}" height="${rh * 0.62}" rx="3" fill="${c.col || 'url(#wbg1)'}"/><text x="${NW + bl + 5}" y="${y + rh * 0.62}" class="wb-gt">${c.lab != null ? c.lab : fmt(c.v, o.dec)}</text><title>${esc(c.n)}: ${c.tip || fmt(c.v, o.dec + 1) + ' ' + o.unit}</title></g>`; }).join('');
+      const rl = ref != null ? `<line x1="${ref}" x2="${ref}" y1="0" y2="${items.length * rh + 6}" stroke="#c62828" stroke-width="1.4" stroke-dasharray="5 4"/>` : '';
+      return `<svg width="${NW + BWd + VW}" height="${items.length * rh + 8}"><defs><linearGradient id="wbg1" x1="0" x2="1"><stop offset="0" stop-color="#38e1c8"/><stop offset="1" stop-color="#8a6bff"/></linearGradient></defs>${rows}${rl}</svg>`;
+    };
     const nMax = Math.max(6, Math.min(20, Math.floor((H - 6) / 22)));
-    const comps = (r.components || []).filter(c => !/^(P|UPM|UCP|UPT)/i.test(String(c.type || ''))).map(c => ({ n: c.name, dp: Math.abs(Number(c.dp)) })).sort((a, b) => b.dp - a.dp).slice(0, nMax);
-    const dmx = Math.max(...comps.map(c => c.dp), 1e-9);
-    const rh = Math.max(18, Math.min(30, (H - 6) / Math.max(1, comps.length))), NW = 70, VW = 64, BWd = Math.max(120, w2 - 18 - NW - VW);
-    const dpb = comps.map((c, i) => { const y = i * rh + 3, bl = Math.max(1, BWd * c.dp / dmx); return `<g data-n="${esc(c.n)}" class="wb-cb"><text x="${NW - 6}" y="${y + rh * 0.62}" text-anchor="end">${esc(c.n)}</text><rect x="${NW}" y="${y + rh * 0.16}" width="${bl}" height="${rh * 0.62}" rx="3" fill="url(#wbg1)"/><text x="${NW + bl + 5}" y="${y + rh * 0.62}" class="wb-gt">${fmt(c.dp, 2)}</text><title>${esc(c.n)}: |Δp| = ${fmt(c.dp, 3)} bar</title></g>`; }).join('');
-    box.innerHTML = `<div class="wb-charts${wide ? '' : ' wb-charts-col'}"><div class="wb-chart wb-chart-1"><div class="wb-chart-t">Total pressure per node [bar] <small>sorted · click a bar</small></div><div class="wb-chart-s"><svg width="${W1}" height="${TOP + ph + LAB}">${grid}${pb}</svg></div></div>
-<div class="wb-chart wb-chart-2"><div class="wb-chart-t">Largest pressure drops |Δp| [bar] <small>all non-pump components</small></div><svg width="${NW + BWd + VW}" height="${comps.length * rh + 8}"><defs><linearGradient id="wbg1" x1="0" x2="1"><stop offset="0" stop-color="#38e1c8"/><stop offset="1" stop-color="#8a6bff"/></linearGradient></defs>${dpb}</svg></div></div>`;
-    if (!W.chartRO && typeof ResizeObserver !== 'undefined') { let tmr = 0, last = ''; W.chartRO = new ResizeObserver(() => { const sz = box.clientWidth + 'x' + box.clientHeight; if (sz === last) return; last = sz; clearTimeout(tmr); tmr = setTimeout(() => { if (W.tabB === 'charts' && box.offsetParent) renderCharts(); }, 120); }); W.chartRO.observe(box); }
+    const comps = (r.components || []).map(c => ({ n: String(c.name).trim(), t: String(c.type || '').toUpperCase(), q: Math.abs(Number(c.q)), u: Math.abs(Number(c.u)), dp: Math.abs(Number(c.dp)), d: Number(c.d), n1: String(c.n1).trim(), n2: String(c.n2).trim() }));
+    const card = (t, sub, body, cls) => `<div class="wb-chart ${cls}"><div class="wb-chart-t">${t} <small>${sub}</small></div>${body}</div>`;
+    let c1 = '', c2 = '', note = '';
+    if (mode === 'p') {
+      const nodes = (r.nodes || []).map(n => ({ n: String(n.id), p: Number(n.ptot) })).filter(x => Number.isFinite(x.p)).sort((a, b) => b.p - a.p);
+      const items = nodes.map(x => ({ n: x.n, v: x.p, col: S.pcol(0.22 + 0.78 * (x.p - sc.pmin) / ((sc.pmax - sc.pmin) || 1)) }));
+      c1 = card('Total pressure per node [bar]', 'sorted · click a bar', vbars(items, { unit: 'bar', dec: 0, min: Math.min(0, sc.pmin), max: sc.pmax }), 'wb-chart-1');
+      const top = comps.filter(c => !/^(P|UPM|UCP|UPT)/.test(c.t) && Number.isFinite(c.dp)).sort((a, b) => b.dp - a.dp).slice(0, nMax).map(c => ({ n: c.n, v: c.dp }));
+      c2 = card('Largest pressure drops |Δp| [bar]', 'all non-pump components', hbars(top, { unit: 'bar', dec: 2 }), 'wb-chart-2');
+    } else if (mode === 'q') {
+      const all = comps.filter(c => Number.isFinite(c.q) && c.q > 1e-6).sort((a, b) => b.q - a.q);
+      const qm = Math.max(...all.map(c => c.q), 1e-9);
+      const items = all.map(c => ({ n: c.n, v: c.q, col: S.pcol(0.22 + 0.78 * c.q / qm), tip: c.t }));
+      c1 = card('Flow rate per component |Q| [m³/h]', 'sorted · click a bar · components without flow are left out', vbars(items, { unit: 'm³/h', dec: 2, axDec: 1 }), 'wb-chart-1');
+      const pumps = comps.filter(c => /^(P|UPM|UCP)/.test(c.t)).reduce((a, c) => a + c.q, 0);
+      const users = comps.filter(c => c.t === 'U' && c.q > 1e-6).sort((a, b) => b.q - a.q).slice(0, nMax).map(c => ({ n: c.n, v: c.q, lab: fmt(c.q, 3) + (pumps > 0 ? '  (' + fmt(100 * c.q / pumps, 1) + ' %)' : ''), tip: fmt(c.q, 4) + ' m³/h' + (pumps > 0 ? ' = ' + fmt(100 * c.q / pumps, 1) + ' % of the pump flow' : '') }));
+      c2 = card('Consumers |Q| [m³/h]', pumps > 0 ? 'share of the pump flow ' + fmt(pumps, 3) + ' m³/h' : 'consumers U…', users.length ? hbars(users, { unit: 'm³/h', dec: 3, vw: 120 }) : '<div class="wb-empty">No consumers with flow.</div>', 'wb-chart-2');
+    } else {
+      const inlets = new Set(comps.filter(c => /^(P|UPM|UCP)/.test(c.t) || /^UPT\d*B$/i.test(c.n)).map(c => c.n1.toUpperCase()));
+      const isS = n => /^S/i.test(n);
+      const LIM = { s: 1.22, r: 3.05, p: 7.62 }, COL = { s: '#7b3fbf', r: '#1e88e5', p: '#e65100' }, NAME = { s: 'suction', r: 'return', p: 'pressure' };
+      const PN = {}; (r.nodes || []).forEach(n => { PN[String(n.id).trim().toUpperCase()] = Number(n.ptot); });
+      const pAt = n => isS(n) ? 0 : (Number.isFinite(PN[n.toUpperCase()]) ? PN[n.toUpperCase()] : 0);
+      const pTop = Math.max(...Object.values(PN).filter(Number.isFinite), 1);
+      const pipes = comps.filter(c => /^(R|RZ|RR)$/.test(c.t) && Number.isFinite(c.u) && c.d > 0 && c.d < 0.2).map(c => {
+        const low = Math.max(pAt(c.n1), pAt(c.n2)) < 0.25 * pTop;
+        const k = !low ? 'p' : (inlets.has(c.n1.toUpperCase()) || inlets.has(c.n2.toUpperCase()) ? 's' : 'r');
+        return Object.assign(c, { k, ratio: c.u / LIM[k] });
+      }).sort((a, b) => b.u - a.u);
+      const items = pipes.map(c => ({ n: c.n, v: c.u, col: COL[c.k], warn: c.ratio > 1, tip: NAME[c.k] + ' line · d = ' + fmt(c.d * 1000, 1) + ' mm · guide value ' + LIM[c.k] + ' m/s' }));
+      const umax = Math.max(LIM.s, ...pipes.map(c => c.u)) * 1.18;
+      const above = [['return', LIM.r], ['pressure', LIM.p]].filter(x => x[1] > umax * 0.995).map(x => x[0] + ' ' + x[1]);
+      c1 = card('Flow velocity per pipe u [m/s]', '<span style="color:' + COL.p + '">■</span> pressure · <span style="color:' + COL.r + '">■</span> return · <span style="color:' + COL.s + '">■</span> suction line · dashed: guide values' + (above.length ? ' (above the chart: ' + above.join(', ') + ' m/s)' : ''), vbars(items, { unit: 'm/s', dec: 2, axDec: 1, max: umax, lines: [{ v: LIM.s, t: 'suction guide', c: COL.s }, { v: LIM.r, t: 'return guide', c: COL.r }, { v: LIM.p, t: 'pressure guide', c: COL.p }] }), 'wb-chart-1');
+      const rk = pipes.slice().sort((a, b) => b.ratio - a.ratio).slice(0, nMax).map(c => ({ n: c.n, v: c.ratio, col: c.ratio > 1 ? '#c62828' : COL[c.k], lab: fmt(100 * c.ratio, 0) + ' %  (' + fmt(c.u, 2) + ' m/s, ' + NAME[c.k] + ')', tip: fmt(c.u, 3) + ' m/s = ' + fmt(100 * c.ratio, 0) + ' % of the ' + NAME[c.k] + '-line guide value ' + LIM[c.k] + ' m/s' }));
+      c2 = card('Velocity relative to guide value', 'u / u<sub>guide</sub> · red line = 100 %', hbars(rk, { unit: '', dec: 2, vw: 200, ref: 1, max: 1.05 }), 'wb-chart-2');
+      note = '<div class="wb-chart-note">Guide values for hydraulic line sizing (Parker): pressure lines 7.62 m/s, return lines 3.05 m/s, suction lines 1.22 m/s. They are industrial rules of thumb for unpressurised tanks – with a pressurised reservoir (A320 ≈ 3.5 bar) a higher suction velocity is acceptable. Line type from the solution: low-pressure pipes (both ends below 25 % of the highest system pressure) feeding a pump inlet = suction, other low-pressure pipes = return, all others = pressure.</div>';
+    }
+    const bar = `<div class="wb-chart-bar"><span class="wb-seg wb-cseg">${[['p', 'Pressure'], ['q', 'Flow'], ['u', 'Velocity']].map(([k, t]) => `<button data-cm="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</span></div>`;
+    box.innerHTML = bar + `<div class="wb-charts${wide ? '' : ' wb-charts-col'}">${c1}${c2}</div>` + note;
+    $$('[data-cm]', box).forEach(b => b.addEventListener('click', () => { W.chartMode = b.dataset.cm; renderCharts(); }));
     $$('[data-n]', box).forEach(g => g.addEventListener('click', () => { const k = keyOfName(g.dataset.n); if (k) W.S.focusKey(k, 1.1); }));
+    if (!W.chartRO && typeof ResizeObserver !== 'undefined') { let tmr = 0, last = ''; W.chartRO = new ResizeObserver(() => { const sz = box.clientWidth + 'x' + box.clientHeight; if (sz === last) return; last = sz; clearTimeout(tmr); tmr = setTimeout(() => { if (W.tabB === 'charts' && box.offsetParent) renderCharts(); }, 120); }); W.chartRO.observe(box); }
   }
 
   function renderStatus() {

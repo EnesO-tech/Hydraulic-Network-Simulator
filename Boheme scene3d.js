@@ -19,7 +19,7 @@
 .s3-tip .g b{text-align:right;font-weight:600}
 .s3-help{position:absolute;right:8px;bottom:6px;z-index:4;font:11px "Segoe UI",sans-serif;color:#555;pointer-events:none;text-align:right;line-height:1.4}
 `;
-  const st = {
+  const st = { U: 2,
     S: null, ok: false, on: false, wrap: null, renderer: null, scene: null, camera: null, controls: null,
     root: null, pick: [], spin: [], labels: [], lblBox: null, tip: null, ghost: null, arrows: null, adata: [], sig: '', raf: 0, clock: null,
     mats: {}, paint: null, down: null, anim: null, size: 20, selBox: null, center: null, bbox: null, grid: null, triad: null
@@ -586,7 +586,7 @@
     st.bbox = { x: Math.max(size.x, 8) + 3, z: Math.max(size.z, 6) + 3 };
     st.size = Math.max(size.x, size.z, 10);
     if (st.grid) { st.scene.remove(st.grid); st.grid.geometry.dispose(); }
-    const gs = Math.ceil((st.size + 20) / U) * U;
+    const gs = Math.ceil((st.size + 20) / (2 * U)) * 2 * U;
     st.grid = new THREE.GridHelper(gs, gs / U, 0x8a929c, 0xc2c8cf);
     st.grid.position.set(Math.round(st.center.x / U) * U, 0.01, Math.round(st.center.z / U) * U);
     st.grid.visible = st.S.state.tool !== 'select';
@@ -686,7 +686,9 @@
     const rc = new THREE.Raycaster();
     rc.setFromCamera(ndc(e), st.camera);
     const p = new THREE.Vector3();
-    if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -Y), p)) return null;
+    const k = pickKey(e);
+    if (k && /^\d+,\d+$/.test(k)) return k.split(',').map(Number);
+    if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
     return [Math.floor(p.z / U) + 1, Math.floor(p.x / U) + 1];
   }
   function ghostCells(cells, color) {

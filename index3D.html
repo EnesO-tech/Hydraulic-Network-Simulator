@@ -4,12 +4,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<style id="bh-boot">#comp-main{visibility:hidden!important}html,body{background:#f0f0f0!important}#bhSplash{position:fixed;left:0;right:0;top:40px;bottom:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#f0f0f0;color:#3c3c3c;font:14px "Segoe UI",Tahoma,Arial,sans-serif;transition:opacity .3s}#bhSplash.out{opacity:0}#bhSplash .bh-ring{width:64px;height:64px;border-radius:50%;border:3px solid #dcdcdc;border-top-color:#d9a400;border-right-color:#5f6b7a;animation:bhsp 1s linear infinite;margin-bottom:6px}@keyframes bhsp{to{transform:rotate(360deg)}}#bhSplash b{font-size:22px;font-weight:600;letter-spacing:4px;color:#2b2a27}#bhSplash .bh-sub{color:#6b6b6b;font-size:12.5px;letter-spacing:.3px}#bhSplash #bhSplashTxt{color:#444;font-size:12.5px;min-height:17px;margin-top:4px;font-variant-numeric:tabular-nums}</style>
+<style id="bh-boot">#comp-main,body>*:not(#bhSplash){visibility:hidden!important}html,body{background:#f0f0f0!important}#bhSplash{position:fixed;left:0;right:0;top:0;bottom:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#f0f0f0;color:#3c3c3c;font:14px "Segoe UI",Tahoma,Arial,sans-serif;transition:opacity .3s}#bhSplash.out{opacity:0}#bhSplash .bh-ring{width:64px;height:64px;border-radius:50%;border:3px solid #dcdcdc;border-top-color:#d9a400;border-right-color:#5f6b7a;animation:bhsp 1s linear infinite;margin-bottom:6px}@keyframes bhsp{to{transform:rotate(360deg)}}#bhSplash b{font-size:22px;font-weight:600;letter-spacing:4px;color:#2b2a27}#bhSplash .bh-sub{color:#6b6b6b;font-size:12.5px;letter-spacing:.3px}#bhSplash #bhSplashTxt{color:#444;font-size:12.5px;min-height:17px;margin-top:4px;font-variant-numeric:tabular-nums}</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='41';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+window.BOHEME_V='42';window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0,rd=0;(function next(){if(i>=c.length){if(rd)return;rd=1;i=0;}var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V+(rd?'&r='+Date.now():'');l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -3131,7 +3131,9 @@ function bootSay(t){const e=document.getElementById('bhSplashTxt');if(e)e.textCo
 const RK='boheme_reload_'+window.BOHEME_V;
 function retryPage(why){let done=false;try{done=!!sessionStorage.getItem(RK);if(!done)sessionStorage.setItem(RK,why);}catch(e){done=true;}if(done)return false;bootSay('Loading was interrupted ('+why+') – reloading once …');setTimeout(()=>location.reload(),700);return true;}
 function classicNote(){if(document.getElementById('bhClassicNote'))return;const d=document.createElement('div');d.id='bhClassicNote';d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99999;background:#fff3cd;color:#5c4400;border:1px solid #e0c060;border-radius:6px;padding:8px 14px;font:14px Segoe UI,Arial,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25)';d.innerHTML='The BOHEME interface did not load completely (network or server hiccup). <button style="margin-left:8px;padding:3px 10px;cursor:pointer">Reload</button>';d.querySelector('button').onclick=()=>{try{sessionStorage.removeItem(RK);}catch(e){}location.reload();};document.body.appendChild(d);}
-function bootDone(ok){
+function cssReady(){return [...document.styleSheets].some(x=>{if(!/orkbench\.css/i.test(x.href||''))return false;try{return x.cssRules.length>0;}catch(e){return true;}});}
+function bootDone(ok,n){
+if(ok&&!cssReady()&&(n||0)<60){setTimeout(()=>bootDone(ok,(n||0)+1),50);return;}
 const sp=document.getElementById('bhSplash');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),320);}
 const bs=document.getElementById('bh-boot');if(bs)bs.remove();
 if(!ok){console.warn('BOHEME: workbench not available – showing the classic layout.');classicNote();}else{try{sessionStorage.removeItem(RK);}catch(e){}}

@@ -9,8 +9,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='40';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
-['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0;(function next(){if(i>=c.length)return;var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V;l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
+window.BOHEME_V='41';window.bohemeNames=function(f){var a=f.replace('_','%20');return [f,a,'B'+a.slice(1),'B'+f.slice(1)];};
+['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0,rd=0;(function next(){if(i>=c.length){if(rd)return;rd=1;i=0;}var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V+(rd?'&r='+Date.now():'');l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v314.0.6/full/pyodide.js"></script>
@@ -3128,16 +3128,19 @@ try{
 (function(){
 const mods=['boheme_fluid.js','boheme_studio.js','boheme_workbench.js','boheme_scene3d.js'];
 function bootSay(t){const e=document.getElementById('bhSplashTxt');if(e)e.textContent=t;}
+const RK='boheme_reload_'+window.BOHEME_V;
+function retryPage(why){let done=false;try{done=!!sessionStorage.getItem(RK);if(!done)sessionStorage.setItem(RK,why);}catch(e){done=true;}if(done)return false;bootSay('Loading was interrupted ('+why+') – reloading once …');setTimeout(()=>location.reload(),700);return true;}
+function classicNote(){if(document.getElementById('bhClassicNote'))return;const d=document.createElement('div');d.id='bhClassicNote';d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99999;background:#fff3cd;color:#5c4400;border:1px solid #e0c060;border-radius:6px;padding:8px 14px;font:14px Segoe UI,Arial,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25)';d.innerHTML='The BOHEME interface did not load completely (network or server hiccup). <button style="margin-left:8px;padding:3px 10px;cursor:pointer">Reload</button>';d.querySelector('button').onclick=()=>{try{sessionStorage.removeItem(RK);}catch(e){}location.reload();};document.body.appendChild(d);}
 function bootDone(ok){
 const sp=document.getElementById('bhSplash');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),320);}
 const bs=document.getElementById('bh-boot');if(bs)bs.remove();
-if(!ok)console.warn('BOHEME: workbench not available – showing the classic layout.');
+if(!ok){console.warn('BOHEME: workbench not available – showing the classic layout.');classicNote();}else{try{sessionStorage.removeItem(RK);}catch(e){}}
 }
 function versionCheck(){
 try{fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/BOHEME_V='(\d+)'/);if(m&&Number(m[1])>Number(window.BOHEME_V)){const key='boheme_upd_'+m[1];if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}}).catch(()=>{});}catch(e){}
 }
 window.bohemeVersionCheck=versionCheck;
-setTimeout(()=>{if(document.getElementById('bhSplash'))bootDone(false);},25000);
+setTimeout(()=>{if(document.getElementById('bhSplash')&&!window.BohemeWorkbench){if(!retryPage('timeout'))bootDone(false);}},25000);
 function start(){
 bootSay('Building the workbench …');
 try{
@@ -3146,16 +3149,16 @@ const wb=!!window.BohemeWorkbench;
 if(window.BohemeStudio)BohemeStudio.init({embedded:wb,plain:wb});
 if(wb)BohemeWorkbench.init();
 if(wb&&window.BohemeScene3D){try{BohemeScene3D.init(BohemeStudio);}catch(e){console.warn('BOHEME 3D view unavailable',e);}}
-bootDone(wb&&!!document.getElementById('wb'));
-}catch(e){console.error('BOHEME start failed',e);bootDone(false);}
+const okWb=wb&&!!document.getElementById('wb');if(!okWb&&retryPage('workbench missing'))return;bootDone(okWb);
+}catch(e){console.error('BOHEME start failed',e);if(!retryPage('start error'))bootDone(false);}
 versionCheck();
 }
 const modLabels={'boheme_fluid.js':'fluid model','boheme_studio.js':'schematic engine','boheme_workbench.js':'workbench','boheme_scene3d.js':'3D renderer'};
 function load(i){
 if(i>=mods.length){start();return;}
 bootSay('Loading module '+(i+1)+' / '+mods.length+': '+(modLabels[mods[i]]||mods[i])+' …');
-const cand=bohemeNames(mods[i]);let j=0;
-const tryLoad=()=>{if(j>=cand.length){console.warn('BOHEME: module '+mods[i]+' not found');load(i+1);return;}const sc=document.createElement('script');sc.src=cand[j++]+'?v='+BOHEME_V;sc.onload=()=>load(i+1);sc.onerror=()=>{sc.remove();tryLoad();};document.body.appendChild(sc);};
+const cand=bohemeNames(mods[i]);let j=0,round=0;
+const tryLoad=()=>{if(j>=cand.length){if(round===0){round=1;j=0;setTimeout(tryLoad,500);return;}console.warn('BOHEME: module '+mods[i]+' not found');load(i+1);return;}const sc=document.createElement('script');sc.src=cand[j++]+'?v='+BOHEME_V+(round?'&r='+Date.now():'');sc.onload=()=>load(i+1);sc.onerror=()=>{sc.remove();tryLoad();};document.body.appendChild(sc);};
 tryLoad();
 }
 if(document.readyState==='complete')load(0);else window.addEventListener('load',()=>load(0));

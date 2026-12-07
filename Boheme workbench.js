@@ -1125,7 +1125,8 @@
     } else {
       const inlets = new Set(comps.filter(c => /^(P|UPM|UCP)/.test(c.t) || /^UPT\d*B$/i.test(c.n)).map(c => c.n1.toUpperCase()));
       const isS = n => /^S/i.test(n);
-      const LIM = { s: 1.22, r: 3.05, p: 7.62 }, COL = { s: '#7b3fbf', r: '#1e88e5', p: '#e65100' }, NAME = { s: 'suction', r: 'return', p: 'pressure' };
+      const isoV = (id, dflt) => { const el = document.getElementById(id); const v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN; return v > 0 ? v : dflt; };
+      const LIM = { s: isoV('isoUmaxS', 3), r: isoV('isoUmaxLP', 6), p: isoV('isoUmaxHP', 9) }, COL = { s: '#7b3fbf', r: '#1e88e5', p: '#e65100' }, NAME = { s: 'suction', r: 'return', p: 'pressure' };
       const PN = {}; (r.nodes || []).forEach(n => { PN[String(n.id).trim().toUpperCase()] = Number(n.ptot); });
       const pAt = n => isS(n) ? 0 : (Number.isFinite(PN[n.toUpperCase()]) ? PN[n.toUpperCase()] : 0);
       const pTop = Math.max(...Object.values(PN).filter(Number.isFinite), 1);
@@ -1134,13 +1135,13 @@
         const k = !low ? 'p' : (inlets.has(c.n1.toUpperCase()) || inlets.has(c.n2.toUpperCase()) ? 's' : 'r');
         return Object.assign(c, { k, ratio: c.u / LIM[k] });
       }).sort((a, b) => b.u - a.u);
-      const items = pipes.map(c => ({ n: c.n, v: c.u, col: COL[c.k], warn: c.ratio > 1, tip: NAME[c.k] + ' line · d = ' + fmt(c.d * 1000, 1) + ' mm · guide value ' + LIM[c.k] + ' m/s' }));
-      const umax = Math.max(LIM.s, ...pipes.map(c => c.u)) * 1.18;
-      const above = [['return', LIM.r], ['pressure', LIM.p]].filter(x => x[1] > umax * 0.995).map(x => x[0] + ' ' + x[1]);
-      c1 = card('Flow velocity per pipe u [m/s]', '<span style="color:' + COL.p + '">■</span> pressure · <span style="color:' + COL.r + '">■</span> return · <span style="color:' + COL.s + '">■</span> suction line · dashed: guide values' + (above.length ? ' (above the chart: ' + above.join(', ') + ' m/s)' : ''), vbars(items, { unit: 'm/s', dec: 2, axDec: 1, max: umax, lines: [{ v: LIM.s, t: 'suction guide', c: COL.s }, { v: LIM.r, t: 'return guide', c: COL.r }, { v: LIM.p, t: 'pressure guide', c: COL.p }] }), 'wb-chart-1');
-      const rk = pipes.slice().sort((a, b) => b.ratio - a.ratio).slice(0, nMax).map(c => ({ n: c.n, v: c.ratio, col: c.ratio > 1 ? '#c62828' : COL[c.k], lab: fmt(100 * c.ratio, 0) + ' %  (' + fmt(c.u, 2) + ' m/s, ' + NAME[c.k] + ')', tip: fmt(c.u, 3) + ' m/s = ' + fmt(100 * c.ratio, 0) + ' % of the ' + NAME[c.k] + '-line guide value ' + LIM[c.k] + ' m/s' }));
-      c2 = card('Velocity relative to guide value', 'u / u<sub>guide</sub> · red line = 100 %', hbars(rk, { unit: '', dec: 2, vw: 200, ref: 1, max: 1.05 }), 'wb-chart-2');
-      note = '<div class="wb-chart-note">Guide values for hydraulic line sizing (Parker): pressure lines 7.62 m/s, return lines 3.05 m/s, suction lines 1.22 m/s. They are industrial rules of thumb for unpressurised tanks – with a pressurised reservoir (A320 ≈ 3.5 bar) a higher suction velocity is acceptable. Line type from the solution: low-pressure pipes (both ends below 25 % of the highest system pressure) feeding a pump inlet = suction, other low-pressure pipes = return, all others = pressure.</div>';
+      const items = pipes.map(c => ({ n: c.n, v: c.u, col: COL[c.k], warn: c.ratio > 1, tip: NAME[c.k] + ' line · d = ' + fmt(c.d * 1000, 1) + ' mm · limit ' + LIM[c.k] + ' m/s' }));
+      const umax = Math.max(...pipes.map(c => c.u), 0.1) * 1.18;
+      const above = [['suction', LIM.s], ['return', LIM.r], ['pressure', LIM.p]].filter(x => x[1] > umax * 0.995).map(x => x[0] + ' ' + x[1]);
+      c1 = card('Flow velocity per pipe u [m/s]', '<span style="color:' + COL.p + '">■</span> pressure · <span style="color:' + COL.r + '">■</span> return · <span style="color:' + COL.s + '">■</span> suction line · dashed: limits from the ISO tab' + (above.length ? ' (above the chart: ' + above.join(', ') + ' m/s)' : ''), vbars(items, { unit: 'm/s', dec: 2, axDec: 1, max: umax, lines: [{ v: LIM.s, t: 'suction limit', c: COL.s }, { v: LIM.r, t: 'return limit', c: COL.r }, { v: LIM.p, t: 'pressure limit', c: COL.p }] }), 'wb-chart-1');
+      const rk = pipes.slice().sort((a, b) => b.ratio - a.ratio).slice(0, nMax).map(c => ({ n: c.n, v: c.ratio, col: c.ratio > 1 ? '#c62828' : COL[c.k], lab: fmt(100 * c.ratio, 0) + ' %  (' + fmt(c.u, 2) + ' m/s, ' + NAME[c.k] + ')', tip: fmt(c.u, 3) + ' m/s = ' + fmt(100 * c.ratio, 0) + ' % of the ' + NAME[c.k] + '-line limit ' + LIM[c.k] + ' m/s' }));
+      c2 = card('Velocity relative to limit', 'u / u<sub>max</sub> · red line = 100 %', hbars(rk, { unit: '', dec: 2, vw: 200, ref: 1, max: 1.05 }), 'wb-chart-2');
+      note = '<div class="wb-chart-note">Velocity limits are taken from the ISO tab (U max HP ' + LIM.p + ' / return ' + LIM.r + ' / suction ' + LIM.s + ' m/s; course values: b) aeronautical 9 / 6 / 3 m/s, a) standard hydraulics 6 / 4 / 1.5 m/s) – change them there. Line type from the solution: low-pressure pipes (both ends below 25 % of the highest system pressure) feeding a pump inlet = suction, other low-pressure pipes = return, all others = pressure.</div>';
     }
     const bar = `<div class="wb-chart-bar"><span class="wb-seg wb-cseg">${[['p', 'Pressure'], ['q', 'Flow'], ['u', 'Velocity']].map(([k, t]) => `<button data-cm="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</span></div>`;
     box.innerHTML = bar + `<div class="wb-charts${wide ? '' : ' wb-charts-col'}">${c1}${c2}</div>` + note;

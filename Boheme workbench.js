@@ -72,7 +72,7 @@
     UCV: 'Check / relief valve opening above the cracking pressure.',
     UPR: 'Pressure regulator holding a set pressure at an Nr node.',
     P: 'Pump with fixed delivered flow.',
-    UPM: 'Pressure-compensated pump (set pressure, maximum flow).',
+    UPM: 'Pressure-compensated axial piston pump (e.g. engine-driven pump): holds the set pressure up to the maximum flow; the swashplate angle follows Q/Qmax.',
     UCP: 'Pump with linear characteristic between Q at Δp = 0 and shut-off Δp.',
     U: 'Universal consumer (actuator) with Δp and flow.',
     UPTa: 'Power-transfer unit, hydraulic motor side.',

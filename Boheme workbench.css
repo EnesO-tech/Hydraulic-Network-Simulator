@@ -447,3 +447,13 @@ body.bh-light #qr-canvas{border:1px solid #d3d0c9;background:#fff}
 .wb-left select{max-width:100%}
 .wb-left .toggle-item .wb-seg{display:flex;width:100%;border-radius:0;border-color:#c8c8c8}
 .wb-left .toggle-item .wb-seg button{flex:1 1 0;min-width:0;padding:0 4px}
+.wb-alert{position:absolute;right:12px;top:10px;z-index:7;max-width:430px;background:#fff1f1;border:1px solid #e53935;border-left:5px solid #c62828;border-radius:4px;padding:8px 12px 8px 10px;font:12.5px "Segoe UI",Tahoma,sans-serif;color:#7f1414;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.wb-alert b{display:flex;align-items:center;gap:6px;color:#b71c1c;font-size:13px}
+.wb-alert ul{margin:6px 0 6px 18px;padding:0}
+.wb-alert li{margin:2px 0;line-height:1.35}
+.wb-alert li[data-k]{cursor:pointer;text-decoration:underline dotted}
+.wb-alert-a{display:flex;gap:6px;justify-content:flex-end}
+.wb-status>span.wb-st-phys{font-weight:700}
+.wb-st-phys.bad{color:var(--bad)}.wb-st-phys.warn{color:var(--warn)}
+.wb-vr.fail em,.wb-vr.warn em{white-space:normal;overflow:visible;padding:2px 0;line-height:1.35}
+.wb-vr.fail,.wb-vr.warn{align-items:start}

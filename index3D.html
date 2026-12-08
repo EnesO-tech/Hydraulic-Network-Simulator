@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='42';window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
+window.BOHEME_V='43';window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0,rd=0;(function next(){if(i>=c.length){if(rd)return;rd=1;i=0;}var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V+(rd?'&r='+Date.now():'');l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -406,7 +406,7 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <div style="margin-top:16px;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
 <h3 style="color:#6fc3f7;font-size:14px;">Pipes – actual state, required size and recommended standard tube</h3>
 <div id="isoHint" style="color:#888;font-size:12px;margin-top:6px;">Press Solve first, then the pipe list appears here.</div>
-<div style="color:#888;font-size:11px;margin-top:6px;">d<sub>min</sub> = 100/3·√(Q/(π·U<sub>max</sub>)) with Q in m³/h. Recommended = smallest ISO 8575 tube of the selected class with ID ≥ d<sub>min</sub>. Required wall t<sub>req</sub> = max( p·d<sub>m</sub>/(2·R<sub>p0.2</sub>/S) ; 3.0·p·d<sub>m</sub>/(2·R<sub>m</sub>) ), d<sub>m</sub> = (OD+ID)/2 (Barlow) – the second term is the ultimate pressure of tubes in CS 25.1435 / 14 CFR 25.1435 (3.0 × design operating pressure without rupture); hover a value to see which one governs. R01 and R03 belong to the pump model and are excluded from sizing.</div>
+<div style="color:#888;font-size:11px;margin-top:6px;">d<sub>min</sub> = 100/3·√(Q/(π·U<sub>max</sub>)) with Q in m³/h. Recommended = smallest ISO 8575 tube of the selected class with ID ≥ d<sub>min</sub>. Required wall t<sub>req</sub> = max( p·d<sub>m</sub>/(2·R<sub>p0.2</sub>/S) ; 3.0·p·d<sub>m</sub>/(2·R<sub>m</sub>) ), d<sub>m</sub> = (OD+ID)/2 (Barlow) – the second term is the ultimate pressure of tubes in CS 25.1435 / 14 CFR 25.1435 (3.0 × design operating pressure without rupture); hover a value to see which one governs. R01 and R03 belong to the pump model and are excluded from sizing. Line type from the solution (same rule as Graph and Model Check): HP if one end is at ≥ 25 % of the highest system pressure, otherwise LP; LP-S = LP line at a pump inlet (suction). An ID shown in red with ≈dash is no ISO 8575 size – wall and mass then use the nearest standard tube, the solver the real ID.</div>
 <div style="overflow:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:11px;font-family:Consolas,monospace;white-space:nowrap;">
 <thead><tr style="background:#0f3460;color:#fff;">
 <th style="padding:5px 6px;text-align:left;">Pipe</th><th style="padding:5px 6px;">Line</th><th style="padding:5px 6px;">L m</th>
@@ -1066,16 +1066,19 @@ function isoUpdate(){
   if(!pipes.length){ body.innerHTML=''; foot.innerHTML=''; return; }
   hint.style.display='none';
 
-  let mT=0,mF=0,vF=0,warnU=0,warnW=0,nInc=0,nRed=0;
+  let mT=0,mF=0,vF=0,warnU=0,warnW=0,nInc=0,nRed=0,nNon=0;const nonList=[];
   const agg={HP:{L:0,t:0,f:0,tr:0,fr:0,mat:mh.n},LP:{L:0,t:0,f:0,tr:0,fr:0,mat:ml.n}};
   const hpRows=[];
+  const PNi={}; (res.nodes||[]).forEach(n=>{PNi[String(n.id).trim().toUpperCase()]=Number(n.ptot);});
+  const pAtI=n=>{const k=String(n||'').trim().toUpperCase(); return /^S/.test(k)?0:(Number.isFinite(PNi[k])?PNi[k]:0);};
+  const pTopI=Math.max(...Object.values(PNi).filter(Number.isFinite),1);
+  const inletsI=new Set(res.components.filter(c=>/^(P|UPM|UCP)$/i.test(String(c.type||''))||/^UPT\d*B$/i.test(String(c.name||'').trim())).map(c=>String(Number(c.q)>=0?c.n1:c.n2).trim().toUpperCase()));
   body.innerHTML=pipes.map(c=>{
     const name=(c.name||'').toUpperCase(), L=Number(c.l), idmm=Number(c.d)*1000;
     const excl = /^R0?1$|^R0?3$/.test(name.replace(/_/g,''));
-    const mHP=isoMatch(idmm,hp), mLP=isoMatch(idmm,lp);
-    const isHP=mHP.err<=mLP.err;
+    const isHP=Math.max(pAtI(c.n1),pAtI(c.n2))>=0.25*pTopI;
     const opt=isHP?hp:lp, m=isoMatch(idmm,opt), mat=ISO_MAT[opt.mat], pdes=isHP?pHP:pLP;
-    const isSuction=!isHP && ((c.n1||'').toUpperCase().startsWith('S')||(c.n2||'').toUpperCase().startsWith('S'));
+    const isSuction=!isHP && (inletsI.has(String(c.n1||'').trim().toUpperCase())||inletsI.has(String(c.n2||'').trim().toUpperCase()));
     const umax=isHP?uHP:(isSuction?uS:uLP);
     const u=Math.abs(Number(c.u)||0), absQ=Math.abs(Number(c.absQ)||Number(c.q)||0), dp=Math.abs(Number(c.dp)||0);
 
@@ -1087,15 +1090,19 @@ function isoUpdate(){
     const recTreq=isoTreq(pdes,rec.od,rec.id,mat,sf), recOk=rec.wt>=recTreq && !rec.overflow;
     const tubeR=Math.PI/4*((rec.od/1000)**2-(rec.id/1000)**2)*L*mat.rho, fluR=Math.PI/4*(rec.id/1000)**2*L*rhoF;
     let act, actCol;
+    const idNow=fit?m.id:idmm;
+    if(!fit&&!excl){ nNon++; nonList.push(c.name); }
     if(excl){ act='pump model – keep'; actCol='#888'; }
-    else if(!okU||rec.id>m.id+0.05){ act='INCREASE → dash '+rec.dash; actCol='#e94560'; nInc++; }
-    else if(rec.id<m.id-0.05){ act='can reduce → dash '+rec.dash; actCol='#4caf50'; nRed++; }
+    else if(!okU||rec.id>idNow+0.05){ act='INCREASE → dash '+rec.dash; actCol='#e94560'; nInc++; }
+    else if(!fit){ act='use standard → dash '+rec.dash; actCol='#e94560'; }
+    else if(rec.id<idNow-0.05){ act='can reduce → dash '+rec.dash; actCol='#4caf50'; nRed++; }
     else { act='OK'; actCol='#4caf50'; }
     if(!okWall) warnW++; if(!okU) warnU++;
     mT+=tubeM; mF+=fluM; vF+=fluV;
     const A=agg[isHP?'HP':'LP']; A.L+=L; A.t+=tubeM; A.f+=fluM; A.tr+=excl?tubeM:tubeR; A.fr+=excl?fluM:fluR;
     if(isHP&&!excl) hpRows.push({name:c.name,L,rec,mat,absQ});
-    const bg=(!okU||!okWall)?'background:#2a1a1a;':'';
+    const bg=(!okU||!okWall||(!fit&&!excl))?'background:#2a1a1a;':'';
+    const nonTip=fit?'':' title="'+idmm.toFixed(2)+' mm is not an ISO 8575 inside diameter of this class – the nearest standard tube dash '+m.dash+' (ID '+m.id.toFixed(2)+' mm) is used for wall thickness and mass; the solver uses the real '+idmm.toFixed(2)+' mm."';
     const td='padding:4px 6px;text-align:right;';
     return `<tr style="border-bottom:1px solid #1a2a4a;${bg}">
       <td style="padding:4px 6px;color:#6fc3f7;">${c.name}</td>
@@ -1103,8 +1110,8 @@ function isoUpdate(){
       <td style="${td}">${L.toFixed(2)}</td><td style="${td}">${absQ.toFixed(3)}</td>
       <td style="${td}color:${okU?'#4caf50':'#e94560'};font-weight:${okU?'normal':'bold'};">${u.toFixed(2)}</td>
       <td style="${td}color:#888;">${umax.toFixed(1)}</td><td style="${td}color:${dp>5?'#ffdd44':'#aac'};">${dp.toFixed(3)}</td>
-      <td style="${td}background:#16213e;color:${fit?'#e0e0e0':'#e94560'};">${idmm.toFixed(1)}</td>
-      <td style="${td}background:#16213e;text-align:center;">${m.dash}</td>
+      <td style="${td}background:#16213e;color:${fit?'#e0e0e0':'#e94560'};font-weight:${fit?'normal':'bold'};"${nonTip}>${idmm.toFixed(1)}</td>
+      <td style="${td}background:#16213e;text-align:center;"${nonTip}>${fit?m.dash:'≈'+m.dash}</td>
       <td style="${td}background:#16213e;">${m.wt.toFixed(2)}</td>
       <td style="${td}background:#16213e;color:${okWall?'#4caf50':'#e94560'};font-weight:bold;" title="governing: ${isoTgov(pdes,m.od,m.id,mat,sf)}">${treq.toFixed(2)}</td>
       <td style="${td}background:#1a2a1a;">${dmin.toFixed(1)}</td>
@@ -1137,12 +1144,18 @@ function isoUpdate(){
 
 
   const sum=document.getElementById('isoSummary'); sum.style.display='block';
-  if(!low&&!warnU&&!warnW){ sum.style.cssText+='background:#0f2a1a;border:1px solid #4caf50;color:#4caf50;'; sum.innerHTML='✔ All checks passed: velocity limits, wall thickness and consumer power ('+(pminPct*100).toFixed(0)+' %).'+(nRed?` ${nRed} pipe(s) could still be reduced to save mass – see “Action”.`:''); }
+  const phys=(window.BohemeWorkbench&&BohemeWorkbench.physics)?BohemeWorkbench.physics(res):[];
+  const pFail=phys.filter(f=>f.lvl==='fail'&&f.cat!=='vel'), pWarn=phys.filter(f=>f.lvl==='warn'&&f.cat!=='vel');
+  const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  if(!low&&!warnU&&!warnW&&!nNon&&!pFail.length&&!pWarn.length){ sum.style.cssText+='background:#0f2a1a;border:1px solid #4caf50;color:#4caf50;'; sum.innerHTML='✔ All checks passed: velocity limits, wall thickness and consumer power ('+(pminPct*100).toFixed(0)+' %).'+(nRed?` ${nRed} pipe(s) could still be reduced to save mass – see “Action”.`:''); }
   else { sum.style.cssText+='background:#2a1a1a;border:1px solid #e94560;color:#e94560;'; const p=[];
     if(low) p.push(`${low} consumer(s) below ${(pminPct*100).toFixed(0)} % rated power → increase the lines feeding them`);
     if(warnU) p.push(`${warnU} pipe(s) above U max → see recommended dash`);
     if(warnW) p.push(`${warnW} pipe(s) wall thinner than the proof/ultimate minimum → thicker tube / other class`);
-    sum.innerHTML='⚠ '+p.join(' · '); }
+    if(nNon) p.push(`${nNon} pipe(s) with an inside diameter that is no ISO 8575 tube (${nonList.slice(0,5).join(', ')}${nonList.length>5?' …':''}) → use the recommended dash`);
+    pFail.forEach(f=>p.push('<b>'+escH(f.item)+'</b> – '+escH(f.detail)));
+    pWarn.forEach(f=>p.push(escH(f.item)));
+    sum.innerHTML=(pFail.length?'<b>⚠ SOLUTION NOT PHYSICAL – the values below are not valid for sizing.</b><br>':'⚠ ')+p.join(' · '); }
 }
 setTimeout(isoInit,150);
 
@@ -1630,7 +1643,8 @@ json.dumps({
    'residual': net.DUres,
    'ncomp': net.Ncomp,
    'nnode': net.Nnode,
-   'ptu': ptu_info
+   'ptu': ptu_info,
+   'notes': list(getattr(net, 'Notes', []))
 })
 `);
 } catch (e) {
@@ -2978,7 +2992,7 @@ const dirs={front:[0,1,14],top:[0,14,0.1],side:[14,1,0]};
 if(dirs[view]&&window.fitAircraftCamera)window.fitAircraftCamera(dirs[view],true);
 }
 
-function bohemeHint3D(){const vh=document.querySelector('.viewer-hint');if(!vh)return;const stale=!!(window.BohemeStudio&&BohemeStudio.state&&BohemeStudio.state.stale);vh.innerHTML=stale?'<b style="color:#ffb74d">Model changed – the 3D view shows the last solved network. Press Solve to show your changes.</b>':'Rotate: drag mouse | Zoom: scroll | Hover: pipe / node info | Node: click to edit';}
+function bohemeHint3D(){const vh=document.querySelector('.viewer-hint');if(!vh)return;const stale=!!(window.BohemeStudio&&BohemeStudio.state&&BohemeStudio.state.stale);const pf=(!stale&&window.BohemeWorkbench&&BohemeWorkbench.physics&&typeof loadedResults!=='undefined'&&loadedResults)?BohemeWorkbench.physics(loadedResults).filter(f=>f.lvl==='fail'):[];vh.innerHTML=stale?'<b style="color:#ffb74d">Model changed – the 3D view shows the last solved network. Press Solve to show your changes.</b>':pf.length?'<b style="color:#e53935">⚠ Solution not physical: '+pf.slice(0,2).map(f=>String(f.item).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))).join(' · ')+(pf.length>2?' …':'')+' – details in Comp → Model Check</b>':'Rotate: drag mouse | Zoom: scroll | Hover: pipe / node info | Node: click to edit';}
 function switchTab(tabName, event){
 document.querySelectorAll('.tab-content').forEach(tab=>{tab.classList.remove('active')});
 document.querySelectorAll('.tab-btn').forEach(btn=>{btn.classList.remove('active')});

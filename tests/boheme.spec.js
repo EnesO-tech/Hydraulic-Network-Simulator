@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(42);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(43);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -220,6 +220,41 @@ test('model edits while playing: number gaps, loose parts and dead ends are hand
   expect(out.dead).not.toContain('Traceback');
   expect(out.back).toBe(true);
   await solve();
+});
+
+test('throttled PTU suction: no false zero, cavitation flagged everywhere', async () => {
+  const key = await page.evaluate(() => Object.keys(D).find(k => /^R40\s/.test(String(D[k]))));
+  const orig = await page.evaluate(k => D[k], key);
+  await page.evaluate(k => BohemeStudio.commit([[k, 'R40 2 2 >']], 'R40 2 mm'), key);
+  await solve();
+  const r = await page.evaluate(() => {
+    const ph = BohemeWorkbench.physics(loadedResults);
+    const q = n => Math.abs(Number(loadedResults.components.find(c => String(c.name).trim() === n).q));
+    const al = document.getElementById('wbAlert');
+    return { qb: q('Upt1b'), fails: ph.filter(f => f.lvl === 'fail').map(f => f.item), alert: !!al && al.style.display !== 'none' && /not physical/.test(al.textContent), status: document.getElementById('wbStatus').textContent, check: BohemeWorkbench.validate().filter(x => x.st === 'fail').map(x => x.item) };
+  });
+  expect(r.qb).toBeGreaterThan(0.03);
+  expect(r.qb).toBeLessThan(0.045);
+  expect(r.fails.some(t => /N40 cavitates/.test(t))).toBe(true);
+  expect(r.alert).toBe(true);
+  expect(r.status).toContain('not physical');
+  expect(r.check.some(t => /N40 cavitates/.test(t))).toBe(true);
+  await page.click('.tab-btn[onclick*="iso"]');
+  await page.waitForTimeout(600);
+  const iso = await page.evaluate(() => document.getElementById('isoSummary').textContent);
+  expect(iso).toContain('NOT PHYSICAL');
+  expect(iso).not.toContain('All checks passed');
+  await page.click('.tab-btn[onclick*="comp"]');
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'restore R40'), [key, orig]);
+  await solve();
+  const b = await page.evaluate(() => ({ f: BohemeWorkbench.physics(loadedResults).length, al: document.getElementById('wbAlert').style.display }));
+  expect(b.f).toBe(0);
+  expect(b.al).toBe('none');
+});
+
+test('3D: fuselage nodes sit below the cabin floor (N37)', async () => {
+  const y = await page.evaluate(() => { const p = nodePositions['N37']; return p ? nodePoint3D(p).y : null; });
+  if (y !== null) expect(y).toBeLessThan(-0.38);
 });
 
 test('ISO check passes', async () => {

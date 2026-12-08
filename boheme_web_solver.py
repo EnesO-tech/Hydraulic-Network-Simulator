@@ -721,9 +721,104 @@ class WebNetwork(ThesisNetwork):
     # Solver
     # ---------------------------------------------------------
 
+    def UpdatePtuCoupling(self):
+
+        if not getattr(self, 'PtuRobust', False):
+            return super().UpdatePtuCoupling()
+
+        for c in self.Comp:
+            if not self.IsPtuPump(c):
+                continue
+            m = c.PtuPartner
+            if m is None:
+                continue
+            if getattr(self, 'PtuOff', False):
+                c.Qsc = 0.0
+                m.Rd = 1e15
+                continue
+            k = c.DispRatio * m.EtaV * c.EtaV
+            Qa = abs(m.q)
+            c.Qsc = Qa * k
+            if self.Iiter <= 1:
+                continue
+            Qb = abs(c.q)
+            if Qb < 1e-15:
+                continue
+            DPb = abs(c.Ptot1 - c.Ptot2)
+            etaTot = m.EtaV * m.EtaHm * c.EtaV * c.EtaHm
+            Rneu = m.Rd0 + (DPb / Qb) * k * k / etaTot
+            if abs(Rneu - m.Rd) < 1e-6 * m.Rd:
+                continue
+            m.Rd = 0.1 * Rneu + 0.9 * m.Rd
+
+    def PtuPairs(self):
+
+        return [(c.PtuPartner, c) for c in self.Comp
+                if self.IsPtuPump(c) and getattr(c, 'PtuPartner', None) is not None]
+
+    def PtuCollapsed(self):
+
+        if getattr(self, 'PtuOff', False):
+            return False
+        for m, b in self.PtuPairs():
+            dpa = abs(m.Ptot1 - m.Ptot2)
+            if dpa <= PA_PER_BAR:
+                continue
+            Qb = abs(b.q)
+            if Qb <= 1e-30:
+                if m.Rd > 1e6 * m.Rd0:
+                    return True
+                continue
+            k = b.DispRatio * m.EtaV * b.EtaV
+            etaTot = m.EtaV * m.EtaHm * b.EtaV * b.EtaHm
+            Rexp = m.Rd0 + abs(b.Ptot1 - b.Ptot2) / Qb * k * k / etaTot
+            if abs(m.Rd - Rexp) > 1e-3 * Rexp:
+                return True
+        return False
+
+    def Converged(self):
+
+        return self.DUres <= self.DUcrit
+
     def RunSolver(self):
 
+        self.Notes = []
+        self.PtuRobust = False
         super().RunSolver()
+
+        pairs = self.PtuPairs()
+        if pairs and not getattr(self, 'PtuOff', False) and (self.PtuCollapsed() or not self.Converged()):
+            why = 'collapsed to the zero-power branch' if self.PtuCollapsed() else 'did not converge'
+            first = (self.Iiter, self.DUres)
+            try:
+                self.PtuRobust = True
+                self.BuildNetlist()
+                self.DetermineNodeCount()
+                self.CheckNodeElevations()
+                ok = False
+                total = 0
+                for _ in range(40):
+                    super().RunSolver()
+                    total += self.Iiter
+                    if not self.Converged():
+                        break
+                    if not self.PtuCollapsed():
+                        ok = True
+                        break
+                self.Iiter = total
+            except Exception:
+                ok = False
+            if ok:
+                self.Notes.append('PTU coupling ' + why + ' with the standard update (iteration ' + str(first[0])
+                                  + '); solved again with the secant form of the same power balance '
+                                  + '(R_motor = R0 + (Δp_b/Q_b)·k²/η_tot, k = V_b/V_a·η_v,a·η_v,b) – same equations, stable iteration.')
+            else:
+                self.PtuRobust = False
+                self.BuildNetlist()
+                self.DetermineNodeCount()
+                self.CheckNodeElevations()
+                super().RunSolver()
+                self.Notes.append('PTU coupling ' + why + ' and the stabilised iteration did not converge either – PTU results are not reliable.')
 
         self.liter = (
             self.Iiter

@@ -179,9 +179,9 @@
   },
   {
    "id": "N23",
-   "x": 0.3317,
-   "y": -0.2609,
-   "z": -0.5486,
+   "x": 0.28,
+   "y": -0.4,
+   "z": -0.5513,
    "desc": "Distributor for the flap and slat drives",
    "loc": "Wing centre box (fuselage)"
   },
@@ -227,11 +227,11 @@
   },
   {
    "id": "N29",
-   "x": 0.0502,
-   "y": -0.0543,
-   "z": -0.6748,
+   "x": -0.0267,
+   "y": -0.475,
+   "z": -0.5128,
    "desc": "High-lift feed after the flap/slat valve Rl_F (from the N04 manifold) – feeds R23 to the flap/slat distributor N23",
-   "loc": "Wing centre box"
+   "loc": "Fuselage bottom below the cabin floor, wing centre box"
   },
   {
    "id": "N30",
@@ -291,11 +291,11 @@
   },
   {
    "id": "N37",
-   "x": -0.0173,
-   "y": 0.4746,
-   "z": -0.0518,
-   "desc": "Distributor after R04 (8 m from N03)",
-   "loc": "Fuselage centre, forward of the wing box"
+   "x": -0.1067,
+   "y": -0.575,
+   "z": -0.0769,
+   "desc": "Distributor after R04 (8 m from N03, routed along the right side of the belly) – feeds the priority restrictor Rz04 to the pressure manifold N04",
+   "loc": "Fuselage bottom below the cabin floor, front of the wing box"
   },
   {
    "id": "N38",
@@ -392,24 +392,14 @@
    "type": "R",
    "via": [
     [
-     0.0244,
-     -0.5554,
-     0.6149
+     -0.2,
+     -0.575,
+     0.7692
     ],
     [
-     0.1501,
-     -0.5554,
-     0.6076
-    ],
-    [
-     0.1188,
-     0.2171,
-     0.1076
-    ],
-    [
-     -0.0069,
-     0.2171,
-     0.1149
+     -0.2,
+     -0.55,
+     -0.0385
     ]
    ]
   },

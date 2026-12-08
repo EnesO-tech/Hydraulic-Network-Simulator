@@ -181,6 +181,7 @@
     </div>
     <div class="wb-viewport" id="wbViewport">
       <div class="wb-leg" id="wbCard"></div>
+      <div class="wb-alert" id="wbAlert"></div>
       <div class="wb-zoom" id="wbZoom">100 %</div>
       <button class="wb-restore wb-restore-l" data-act="toggleL" title="Show the side panel again">Side panel ▸</button>
       <button class="wb-restore wb-restore-b" data-act="toggleB" title="Show the table panel again">Tables ▴</button>
@@ -897,7 +898,7 @@
     Object.keys(names).filter(n => names[n] > 1).forEach(n => out.push({ lvl: 'warn', key: keyOfName(M.comps.find(c => c.name.toUpperCase() === n).name), text: `Component name ${n} is used ${names[n]} times` }));
     const r = results();
     if (r) {
-      (r.components || []).forEach(c => { const u = Math.abs(Number(c.u)); if (u > 7 && u < 1e3 && String(c.type) === 'R') out.push({ lvl: 'info', key: keyOfName(c.name), text: `${c.name}: velocity ${fmt(u, 2)} m/s – check the line size (ISO tab)` }); });
+      physics(r).forEach(f => out.push({ lvl: f.lvl === 'fail' ? 'err' : f.lvl, key: f.key, text: `${f.item} – ${f.detail}` }));
       const K = kpis();
       if (K && !K.conv) out.push({ lvl: 'err', key: null, text: 'Solver did not converge within niter – results are not valid' });
     }
@@ -907,6 +908,110 @@
     vs.forEach(v => out.push({ lvl: 'info', key: keyOfName(v.name), text: `${v.name} is closed` }));
     return out;
   }
+  const PIN_MIN_ABS = 0.8;
+  function physics(rIn) {
+    const r = rIn || results();
+    const out = [];
+    if (!r || !Array.isArray(r.components)) return out;
+    const add = (lvl, cat, item, detail, key) => out.push({ lvl, cat, item, detail, key: key || null });
+    const fnum = (id, d) => { const el = document.getElementById(id); const v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN; return Number.isFinite(v) ? v : d; };
+    const pamb = fnum('pamb', 1.01325);
+    const pdes = fnum('isoPdes', 206);
+    const comps = r.components.map(c => ({ c, n: String(c.name).trim(), t: String(c.type || '').toUpperCase(), n1: String(c.n1).trim(), n2: String(c.n2).trim(), q: Number(c.q), dp: Number(c.dp), u: Math.abs(Number(c.u)), d: Number(c.d), re: Number(c.reD) }));
+    const P = {};
+    (r.nodes || []).forEach(n => { P[String(n.id).trim().toUpperCase()] = Number(n.ptot); });
+    const isS = n => /^S/i.test(n);
+    const pAt = n => isS(n) ? 0 : P[String(n).toUpperCase()];
+    const kOf = n => keyOfName(n);
+    const isPump = x => /^(P|UPM|UCP)$/.test(x.t) || /^UPT\d*B$/i.test(x.n);
+    const pumps = comps.filter(isPump);
+    const inletOf = x => (x.q >= 0 ? x.n1 : x.n2);
+    const flagged = new Set();
+    const nodeName = n => String(n).toUpperCase();
+    pumps.forEach(x => {
+      const inl = inletOf(x);
+      if (isS(inl)) return;
+      const p = pAt(inl);
+      if (!Number.isFinite(p)) return;
+      const pa = p + pamb;
+      if (pa >= PIN_MIN_ABS) return;
+      flagged.add(nodeName(inl));
+      const up = comps.filter(y => y !== x && (nodeName(y.n1) === nodeName(inl) || nodeName(y.n2) === nodeName(inl))).sort((a, b) => Math.abs(b.dp) - Math.abs(a.dp));
+      const cul = up[0];
+      let fix = '';
+      if (cul) {
+        const deficit = PIN_MIN_ABS - pa, dpn = Math.abs(cul.dp), allow = dpn - deficit;
+        fix = ` Largest loss on the suction side: ${cul.n} with ${fmt(dpn, 2)} bar.`;
+        if (/^R$/.test(cul.t) && cul.d > 0 && allow > 0) fix += ` ${cul.n} needs an inner diameter of at least ≈ ${fmt(cul.d * 1000 * Math.pow(dpn / allow, 0.25), 1)} mm (now ${fmt(cul.d * 1000, 1)} mm; estimate at the current flow with Δp ∝ 1/d⁴). A larger line lets the pump draw more flow, so solve again and check – the real minimum can be larger.`;
+        else if (allow <= 0) fix += ' Even without this loss the inlet would stay too low – raise the reservoir pressure or shorten/enlarge the whole suction path.';
+      }
+      add('fail', 'cav', `${x.n}: pump inlet ${inl} cavitates`, `p_abs = ${fmt(pa, 2)} bar < ${PIN_MIN_ABS} bar minimum inlet pressure of axial-piston pumps (e.g. Bosch Rexroth A10VSO/A10VO data sheets). The solver is single-phase and incompressible and has no cavitation model: in reality the pump cannot draw this flow, so ${x.n} delivers less than computed and every value of this solution is physically invalid.${fix}`, kOf(inl) || kOf(x.n));
+    });
+    const group = (lvl, cat, list, one, many, detail) => {
+      if (!list.length) return;
+      list.sort((x, y) => x[1] - y[1]);
+      const names = list.map(e => e[0]);
+      add(lvl, cat, list.length === 1 ? `Node ${names[0]}: ${one}` : `${list.length} nodes: ${many}`, (list.length > 1 ? `${names.slice(0, 12).join(', ')}${names.length > 12 ? ' …' : ''}. ` : '') + detail(list), kOf(list[0][0]));
+    };
+    const neg = [], low = [];
+    Object.keys(P).forEach(id => {
+      if (isS(id) || flagged.has(id)) return;
+      const pa = P[id] + pamb;
+      if (!Number.isFinite(pa)) return;
+      if (pa <= 0) neg.push([id, pa]);
+      else if (pa < PIN_MIN_ABS) low.push([id, pa]);
+    });
+    group('fail', 'cav', neg, 'negative absolute pressure', 'negative absolute pressure', l => `Lowest p_abs = ${fmt(l[0][1], 2)} bar at ${l[0][0]} – impossible for a liquid (it would vaporise / cavitate). The incompressible solver has no cavitation model, so this solution is physically invalid. Reduce the losses upstream of these nodes.`);
+    group('warn', 'cav', low, `absolute pressure below ${PIN_MIN_ABS} bar`, `absolute pressure below ${PIN_MIN_ABS} bar`, l => `Lowest p_abs = ${fmt(l[0][1], 2)} bar at ${l[0][0]} – dissolved air is released and cavitation is likely.`);
+    const proof = [], over = [];
+    Object.keys(P).forEach(id => {
+      if (isS(id) || !Number.isFinite(P[id])) return;
+      if (P[id] > 1.5 * pdes) proof.push([id, -P[id]]);
+      else if (P[id] > 1.02 * pdes) over.push([id, -P[id]]);
+    });
+    group('fail', 'press', proof, 'above proof pressure', 'above proof pressure', l => `Highest p = ${fmt(-l[0][1], 1)} bar at ${l[0][0]} > 1.5 × design pressure ${fmt(pdes, 0)} bar (proof factor, CS 25.1435 / 14 CFR 25.1435). Tubes and fittings are not qualified for this.`);
+    group('warn', 'press', over, 'above design pressure', 'above design pressure', l => `Highest p = ${fmt(-l[0][1], 1)} bar at ${l[0][0]} > design pressure ${fmt(pdes, 0)} bar (ISO tab “HP design p”).`);
+    pumps.forEach(x => {
+      if (/^(P|UPM)$/.test(x.t) && x.q < -1e-6) add('fail', 'pump', `${x.n}: flow through the pump is reversed`, `Q = ${fmt(x.q, 4)} m³/h – a displacement pump cannot deliver backwards; check the orientation.`, kOf(x.n));
+    });
+    const M = model();
+    if (M) M.comps.filter(mc => mc.kk === 'UPM').forEach(mc => {
+      const x = comps.find(y => y.n.toUpperCase() === mc.name.toUpperCase());
+      if (!x) return;
+      const v = W.S.fieldValues('UPM', mc.tok).map(Number), pset = v[0], qmax = v[1];
+      const preg = pAt(x.n2);
+      if (qmax > 0 && Math.abs(x.q) >= 0.999 * qmax && Number.isFinite(preg) && preg < 0.98 * pset) add('warn', 'pump', `${x.n}: compensator at full stroke – set pressure not reached`, `Q = Q_max = ${fmt(qmax, 2)} m³/h, ${x.n2} = ${fmt(preg, 1)} bar < set pressure ${fmt(pset, 0)} bar. Consumers and/or the relief valve draw more than the pump can deliver.`, kOf(x.n));
+    });
+    if (r.ptu && r.ptu.present && r.ptu.active && r.ptu.mode !== 'OFF') {
+      comps.filter(y => /^UPT\d*B$/i.test(y.n)).forEach(b => {
+        const a = comps.find(y => y.n.toUpperCase() === b.n.toUpperCase().replace(/B$/, 'A'));
+        const pw = Math.abs(b.dp * b.q) / 36;
+        if (Math.abs(b.q) < 0.1) add('warn', 'ptu', `${b.n.replace(/b$/i, '')}: PTU runs but transfers almost nothing`, `Q_b = ${fmt(Math.abs(b.q), 4)} m³/h, ${fmt(pw * 1000, 0)} W hydraulic power${a ? ` (motor side Q_a = ${fmt(Math.abs(a.q), 4)} m³/h)` : ''}. The B circuit is blocked or heavily restricted – check its lines.`, kOf(b.n));
+      });
+    }
+    if (typeof window.isoIsConsumer === 'function' && typeof window.isoPnomGet === 'function' && typeof window.isoPow === 'function') {
+      const pct = fnum('isoPmin', 80) / 100;
+      r.components.filter(window.isoIsConsumer).forEach(c => {
+        const pn = window.isoPnomGet(c.name);
+        if (pn == null || !(pn > 0)) return;
+        const pa = window.isoPow(c);
+        if (pa < pn * pct) add('warn', 'cons', `${String(c.name).trim()}: only ${fmt(pa / pn * 100, 0)} % of rated power`, `${fmt(pa, 3)} kW delivered, rated ${fmt(pn, 2)} kW, minimum ${fmt(pct * 100, 0)} % (ISO tab). The lines feeding this consumer lose too much pressure or flow.`, kOf(String(c.name).trim()));
+      });
+    }
+    (r.notes || []).forEach(t => add(/not reliable/.test(t) ? 'fail' : 'info', 'solver', 'Solver note', t, null));
+    const LIM = { s: fnum('isoUmaxS', 3), r: fnum('isoUmaxLP', 6), p: fnum('isoUmaxHP', 9) }, NAME = { s: 'suction', r: 'return', p: 'pressure' };
+    const inlets = new Set(pumps.map(x => nodeName(inletOf(x))));
+    const pTop = Math.max(...Object.values(P).filter(Number.isFinite), 1);
+    comps.filter(x => /^(R|RZ|RR)$/.test(x.t) && x.d > 0 && x.d < 0.2 && Number.isFinite(x.u)).forEach(x => {
+      const lo = Math.max(pAt(x.n1) || 0, pAt(x.n2) || 0) < 0.25 * pTop;
+      const k = !lo ? 'p' : (inlets.has(nodeName(x.n1)) || inlets.has(nodeName(x.n2)) ? 's' : 'r');
+      if (x.u > LIM[k]) add('warn', 'vel', `${x.n}: velocity above the ${NAME[k]}-line limit`, `U = ${fmt(x.u, 2)} m/s > ${LIM[k]} m/s (limits from the ISO tab) at d = ${fmt(x.d * 1000, 1)} mm – size up the line (ISO tab shows the recommended tube).`, kOf(x.n));
+    });
+    const trans = comps.filter(x => /^(R|RZ|RR)$/.test(x.t) && x.re > 2320 && x.re < 4000);
+    if (trans.length) add('info', 'vel', `${trans.length} pipe(s) in the laminar–turbulent transition`, `${trans.slice(0, 6).map(x => x.n + ' Re ' + fmt(x.re, 0)).join(', ')}${trans.length > 6 ? ' …' : ''} – the friction factor is uncertain between Re 2320 and ≈ 4000.`, kOf(trans[0].n));
+    return out;
+  }
+  const PCATS = { cav: 'Pump inlets and absolute pressure ≥ ' + PIN_MIN_ABS + ' bar (no cavitation)', press: 'Pressures ≤ design pressure', pump: 'Pumps deliver forward and hold their set pressure', ptu: 'PTU transfers power when running', cons: 'Consumers get their rated power (ISO tab)', vel: 'Pipe velocities within the ISO-tab limits', solver: 'Solver iteration notes' };
   const VGROUPS = [['input', 'Input data'], ['topo', 'Topology'], ['conv', 'Solver convergence'], ['mass', 'Mass conservation (ΣQ = 0 at every node)'], ['law', 'Component laws'], ['derived', 'Derived quantities'], ['plaus', 'Physical plausibility'], ['display', 'Display ↔ solver values']];
   function validate() {
     const out = [];
@@ -993,10 +1098,13 @@
       const pw = Math.abs(dp * q) / 36;
       add('derived', `${c.name}: P = |Δp·Q|`, close(Math.abs(Number(c.pow)), pw, pw), `P = ${fmt(Math.abs(Number(c.pow)), 6)} kW, recomputed ${fmt(pw, 6)} kW`, k, 'warn');
       if (ty === 'UCV') add('plaus', `${c.name}: check valve without reverse flow`, q >= -tolQ, `Q = ${fmt(q, 6)} m³/h`, k);
-      if (ty === 'R') { const u = Math.abs(Number(c.u)); add('plaus', `${c.name}: velocity ≤ 9 m/s (pressure-line limit)`, u <= 9, `U = ${fmt(u, 3)} m/s`, k, 'warn'); }
     }
-    const pamb = num('pamb');
-    (r.nodes || []).forEach(n => { const pa = Number(n.ptot) + (Number.isFinite(pamb) ? pamb : 1.013); add('plaus', `Node ${n.id}: absolute pressure > 0`, pa > 0, `p_abs = ${fmt(pa, 3)} bar`, keyOfName(String(n.id).trim())); });
+    const phys = physics(r);
+    Object.keys(PCATS).forEach(cat => {
+      const fs = phys.filter(f => f.cat === cat);
+      if (!fs.length) { if (cat !== 'solver') add('plaus', PCATS[cat], true, 'all components and nodes pass'); return; }
+      fs.forEach(f => out.push({ g: 'plaus', item: f.item, st: f.lvl === 'fail' ? 'fail' : f.lvl === 'warn' ? 'warn' : 'pass', detail: f.detail, key: f.key }));
+    });
     if (r.ptu && r.ptu.present && r.ptu.mode === 'OFF') { const pq = comps.filter(x => /^UPT/i.test(String(x.name).trim())).map(x => Math.abs(Number(x.q))); add('plaus', 'PTU switched off – no flow through the PTU', pq.every(v => v <= 1e-3), `|Q| = ${pq.map(v => fmt(v, 6)).join(', ')} m³/h (≤ 0.001 m³/h counts as zero – the solver blocks the motor with a very large resistance)`); }
     if (r.ptu && r.ptu.present) { const on = r.ptu.active, need = Number(r.ptu.dpOffPsi) >= Number(r.ptu.thresholdPsi); add('plaus', 'PTU switching logic', !r.ptu.enabled || on === need, `PTU ${on ? 'active' : 'off'}, Δp without PTU ${fmt(Number(r.ptu.dpOffPsi), 0)} psi vs threshold ${fmt(Number(r.ptu.thresholdPsi), 0)} psi`); }
     const s3 = window.BohemeScene3D && BohemeScene3D.state && BohemeScene3D.active() ? BohemeScene3D.state.labels : [];
@@ -1048,7 +1156,7 @@
       const open = gf || gw || W.vOpen === g;
       h += `<div class="wb-vg${open ? ' open' : ''}" data-vg="${g}"><div class="wb-vgh">${icon('chev', 12)}${gf ? STAT.err : gw ? STAT.need : STAT.ok}<b>${title}</b><em>${items.length - gf - gw}/${items.length} passed${gw ? ` · ${gw} warnings` : ''}${gf ? ` · ${gf} failed` : ''}</em></div><div class="wb-vgb">`;
       items.sort((x, y) => ({ fail: 0, warn: 1, pass: 2 }[x.st] - { fail: 0, warn: 1, pass: 2 }[y.st]));
-      h += items.map(x => `<div class="wb-vr ${x.st}"${x.key ? ` data-k="${x.key}"` : ''}>${ico[x.st]}<span>${esc(x.item)}</span><em>${esc(x.detail || '')}</em></div>`).join('');
+      h += items.map(x => `<div class="wb-vr ${x.st}"${x.key ? ` data-k="${x.key}"` : ''}>${ico[x.st]}<span>${esc(x.item)}</span><em title="${esc(x.detail || '')}">${esc(x.detail || '')}</em></div>`).join('');
       h += '</div></div>';
     }
     box.innerHTML = h;
@@ -1158,9 +1266,25 @@
     const st = W.S.state;
     const T = ($('#fluidT') || {}).value;
     const state = W.solving ? ['busy', 'Solving…'] : st.stale ? ['warn', 'Model changed – solve again'] : K ? (K.conv ? ['ok', 'Solved'] : ['bad', 'Not converged']) : ['idle', 'Ready'];
-    s.innerHTML = `<span class="wb-st ${state[0]}"><i></i>${state[1]}</span><span>${M ? M.comps.length : 0} components</span><span>${M ? M.nodes.length : 0} nodes</span><span>${M ? circuits().length : 0} circuits</span><span>${icon('fluid', 13)} ${esc(fluidLabel())} · ${esc(T)} °C</span>${K ? `<span>iterations ${K.it}</span><span>residual ${K.res.toExponential(2)}</span>` : ''}<span class="wb-st-msg">${esc(W.lastStatus || '')}</span>${W.lastVal && W.lastVal.length ? `<span class="wb-st-val ${W.lastVal.some(x => x.st === 'fail') ? 'bad' : W.lastVal.some(x => x.st === 'warn') ? 'warn' : 'ok'}" title="Result of the validation loop – details in Model Check">Validation ${W.lastVal.filter(x => x.st === 'pass').length}/${W.lastVal.length}</span>` : ''}<span class="wb-st-r">Units: bar · m³/h · m/s · mm</span><span class="wb-st-v" title="Loaded version of the BOHEME modules">BOHEME v${esc(window.BOHEME_V || '?')}</span>`;
+    s.innerHTML = `<span class="wb-st ${state[0]}"><i></i>${state[1]}</span><span>${M ? M.comps.length : 0} components</span><span>${M ? M.nodes.length : 0} nodes</span><span>${M ? circuits().length : 0} circuits</span><span>${icon('fluid', 13)} ${esc(fluidLabel())} · ${esc(T)} °C</span>${K ? `<span>iterations ${K.it}</span><span>residual ${K.res.toExponential(2)}</span>` : ''}${(() => { const r = results(); const pf = r && !W.solving ? physics(r) : []; const nf = pf.filter(f => f.lvl === 'fail').length, nw = pf.filter(f => f.lvl === 'warn').length; return nf ? `<span class="wb-st-phys bad" title="${esc(pf.filter(f => f.lvl === 'fail').map(f => f.item).join(' · '))}">⚠ not physical (${nf})</span>` : nw ? `<span class="wb-st-phys warn" title="${esc(pf.filter(f => f.lvl === 'warn').map(f => f.item).join(' · '))}">⚠ ${nw} physics warning${nw > 1 ? 's' : ''}</span>` : ''; })()}<span class="wb-st-msg">${esc(W.lastStatus || '')}</span>${W.lastVal && W.lastVal.length ? `<span class="wb-st-val ${W.lastVal.some(x => x.st === 'fail') ? 'bad' : W.lastVal.some(x => x.st === 'warn') ? 'warn' : 'ok'}" title="Result of the validation loop – details in Model Check">Validation ${W.lastVal.filter(x => x.st === 'pass').length}/${W.lastVal.length}</span>` : ''}<span class="wb-st-r">Units: bar · m³/h · m/s · mm</span><span class="wb-st-v" title="Loaded version of the BOHEME modules">BOHEME v${esc(window.BOHEME_V || '?')}</span>`;
     const sb = $('#wbSolve');
     if (sb) sb.classList.toggle('busy', W.solving);
+    renderAlert();
+  }
+  function renderAlert() {
+    const a = $('#wbAlert');
+    if (!a) return;
+    const r = results();
+    const fs = r && !W.solving ? physics(r).filter(f => f.lvl === 'fail') : [];
+    const sig = fs.map(f => f.item).join('|');
+    if (!fs.length) { a.style.display = 'none'; a.innerHTML = ''; W.alertSig = ''; return; }
+    if (W.alertSig === sig && a.innerHTML) { a.style.display = W.alertHide === sig ? 'none' : ''; return; }
+    W.alertSig = sig;
+    a.innerHTML = `<b>${icon('warn', 15)} Solution not physical – ${fs.length} critical finding${fs.length > 1 ? 's' : ''}</b><ul>${fs.slice(0, 4).map(f => `<li${f.key ? ` data-k="${f.key}"` : ''}><span>${esc(f.item)}</span></li>`).join('')}${fs.length > 4 ? `<li>… ${fs.length - 4} more</li>` : ''}</ul><div class="wb-alert-a"><button class="wb-btn" data-al="check">Details in Model Check</button><button class="wb-btn" data-al="hide">Hide</button></div>`;
+    a.style.display = W.alertHide === sig ? 'none' : '';
+    $$('li[data-k]', a).forEach(li => li.addEventListener('click', () => W.S.focusKey(li.dataset.k, 1.1)));
+    $('[data-al="check"]', a).addEventListener('click', () => { W.tabB = 'check'; if (W.hideB) { W.hideB = false; applyLayout(); } tabs(); save(); renderValidation(); });
+    $('[data-al="hide"]', a).addEventListener('click', () => { W.alertHide = sig; a.style.display = 'none'; });
   }
   function crumb() {
     const c = $('#wbCrumb'); if (c) c.textContent = W.sel ? nameOfKey(W.sel) : '';
@@ -1627,5 +1751,5 @@
     setTimeout(() => { W.S.fit(); renderAll(); }, 120);
   }
 
-  window.BohemeWorkbench = { init, state: W, renderAll, circuits, checks, recolorTree, validate, renderValidation, insertIntoLine };
+  window.BohemeWorkbench = { init, state: W, renderAll, circuits, checks, physics, recolorTree, validate, renderValidation, insertIntoLine };
 })();

@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(44);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(45);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -269,6 +269,7 @@ test('node placed in the Comp 3D view appears in the 2D cell grid and Cell Grid 
   await page.click('#wbModes button[data-dim="2d"]');
   await page.waitForTimeout(300);
   expect(await page.evaluate(([r, c]) => document.getElementById('t' + r + '_' + c).textContent, free)).toBe(v);
+  expect(await page.evaluate(([r, c]) => getComputedStyle(document.getElementById('t' + r + '_' + c)).backgroundColor, free)).toBe('rgb(255, 221, 68)');
   await page.evaluate(() => { BohemeStudio.undo(); BohemeStudio.setTool('select'); });
   await page.waitForTimeout(300);
   expect(await page.evaluate(([r, c]) => document.getElementById('t' + r + '_' + c).textContent, free)).toBe('');

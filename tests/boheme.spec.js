@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(43);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(44);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -250,6 +250,28 @@ test('throttled PTU suction: no false zero, cavitation flagged everywhere', asyn
   const b = await page.evaluate(() => ({ f: BohemeWorkbench.physics(loadedResults).length, al: document.getElementById('wbAlert').style.display }));
   expect(b.f).toBe(0);
   expect(b.al).toBe('none');
+});
+
+test('node placed in the Comp 3D view appears in the 2D cell grid and Cell Grid (Expert)', async () => {
+  await page.click('#wbModes button[data-dim="3d"]');
+  await page.waitForTimeout(800);
+  const free = await page.evaluate(() => { for (let r = 3; r < 45; r++) for (let c = 3; c < 55; c++) { let ok = true; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (D[(r + a) + ',' + (c + b)]) ok = false; if (ok) return [r, c]; } return null; });
+  await page.evaluate(() => BohemeStudio.setTool('node'));
+  const pt = await page.evaluate(([r, c]) => { const st = BohemeScene3D.state, U = st.U; const v = new THREE.Vector3((c - 0.5) * U, 0, (r - 0.5) * U); v.project(st.camera); const cv = st.renderer.domElement.getBoundingClientRect(); return { x: cv.left + (v.x + 1) / 2 * cv.width, y: cv.top + (1 - v.y) / 2 * cv.height }; }, free);
+  await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await page.mouse.up();
+  await page.waitForTimeout(400);
+  const v = await page.evaluate(([r, c]) => D[r + ',' + c] || '', free);
+  expect(v).toMatch(/^N\d+ 0$/);
+  await page.click('.wb-btabs [data-tb="raster"]');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(([r, c]) => document.getElementById('t' + r + '_' + c).textContent, free)).toBe(v);
+  await page.click('.wb-btabs [data-tb="results"]');
+  await page.click('#wbModes button[data-dim="2d"]');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(([r, c]) => document.getElementById('t' + r + '_' + c).textContent, free)).toBe(v);
+  await page.evaluate(() => { BohemeStudio.undo(); BohemeStudio.setTool('select'); });
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(([r, c]) => document.getElementById('t' + r + '_' + c).textContent, free)).toBe('');
 });
 
 test('3D: fuselage nodes sit below the cabin floor (N37)', async () => {

@@ -435,7 +435,14 @@
     st.lastLabel = label || null;
     st.undo.push(snapshot()); if (st.undo.length > 80) st.undo.shift(); st.redo = [];
     const Dd = data();
-    for (const [k, v] of ops) { if (v == null || v === '') delete Dd[k]; else Dd[k] = v; }
+    const cols = typeof customColors !== 'undefined' ? customColors : null;
+    for (const [k, v] of ops) {
+      if (cols && cols[k]) {
+        const old = String(Dd[k] || '').trim(), auto = typeof autoCellColor === 'function' ? autoCellColor(old) : '';
+        if (!old || v == null || v === '' || (auto && String(cols[k]).toLowerCase() === auto.toLowerCase())) delete cols[k];
+      }
+      if (v == null || v === '') delete Dd[k]; else Dd[k] = v;
+    }
     afterChange();
   }
   function afterChange() {

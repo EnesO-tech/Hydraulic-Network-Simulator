@@ -446,7 +446,10 @@
     try { if (typeof updateUI === 'function') updateUI(); } catch (e) { }
     st.inCommit = false;
     try { if (typeof saveToLocalStorage === 'function') saveToLocalStorage(); } catch (e) { }
-    try { if (!st.on && typeof renderGridData === 'function') renderGridData(); } catch (e) { }
+    try {
+      if (!st.on) { if (typeof renderGridData === 'function') renderGridData(); }
+      else { const gw = document.querySelector('.grid-wrap'); if (gw && gw.offsetParent) { const ic = st.inCommit; st.inCommit = true; refreshGrid(); st.inCommit = ic; } else st.gridDirty = true; }
+    } catch (e) { }
     redraw();
     if (st.sel && !st.opts.embedded) showInspector(st.sel);
   }
@@ -800,7 +803,11 @@ ${r.ptu && r.ptu.present ? `<div><span>PTU</span><b>${r.ptu.active ? 'active' : 
     document.querySelectorAll('.bs-modebtn').forEach(b => b.classList.toggle('active', (b.dataset.mode === 'studio') === on));
     try { localStorage.setItem('boheme_view_mode', on ? 'studio' : 'grid'); } catch (e) { }
     if (on) { redraw(); if (!st.fitted) { fit(); st.fitted = true; } if (st.particles.length && !st.raf) { st.last = performance.now(); st.raf = requestAnimationFrame(tick); } }
-    else { try { if (typeof renderGridData === 'function') { if (typeof resultViewOn !== 'undefined' && resultViewOn && typeof renderResultView === 'function') renderResultView(); else renderGridData(); } } catch (e) { } }
+    else refreshGrid();
+  }
+  function refreshGrid() {
+    st.gridDirty = false;
+    try { if (typeof renderGridData === 'function') { if (typeof resultViewOn !== 'undefined' && resultViewOn && typeof renderResultView === 'function') renderResultView(); else renderGridData(); } } catch (e) { }
   }
 
   function setResults(r) { st.results = r; st.stale = false; if (st.on) redraw(); emit('results', r); }
@@ -833,6 +840,6 @@ ${r.ptu && r.ptu.present ? `<div><span>PTU</span><b>${r.ptu.active ? 'active' : 
   window.BohemeStudio = {
     init, redraw, fit, setMode, toggleFocus, on, setTool, setPlace, zoomBy, focusKey, highlight, setDim, setColorMode, setAnim, symbolSVG, nodeSVG, KIND, PALETTE, kindOf, isComponentText, isNodeText, isWireText, regime, resultFor, analyse, parseTok, buildTok, kindKey, fieldValues, pcol,
     setResults(r) { if (r) r.__snap = snapshot(); setResults(r); },
-    state: st, select, placeComponent, placeNode, commit, undo, redo, rotateSel
+    state: st, select, placeComponent, placeNode, commit, undo, redo, rotateSel, refreshGrid
   };
 })();

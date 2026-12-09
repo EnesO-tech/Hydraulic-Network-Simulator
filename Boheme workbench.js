@@ -321,7 +321,7 @@
     document.addEventListener('click', e => { if (!e.target.closest('#wbFly')) $('#wbFly').classList.remove('open'); });
     $$('[data-tl]').forEach(b => b.addEventListener('click', () => { W.tabL = b.dataset.tl; tabs(); save(); }));
     $$('[data-tr]').forEach(b => b.addEventListener('click', () => { W.tabR = b.dataset.tr; tabs(); save(); crumb(); }));
-    $$('[data-tb]').forEach(b => b.addEventListener('click', () => { W.tabB = b.dataset.tb; tabs(); save(); if (W.tabB === 'charts') renderCharts(); }));
+    $$('[data-tb]').forEach(b => b.addEventListener('click', () => { W.tabB = b.dataset.tb; tabs(); save(); if (W.tabB === 'charts') renderCharts(); if (W.tabB === 'raster' && W.S && W.S.refreshGrid && W.S.state.gridDirty) W.S.refreshGrid(); }));
     $('#wbSearch').addEventListener('input', e => { W.search = e.target.value.trim().toLowerCase(); renderTree(); });
     const handle = $('#wbBHandle');
     handle.addEventListener('pointerdown', e => {

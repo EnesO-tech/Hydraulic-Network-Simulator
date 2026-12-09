@@ -210,6 +210,7 @@
     if (on) { if (fb) box.appendChild(fb); if (gw) { box.appendChild(gw); gw.style.display = ''; } box.style.display = 'flex'; }
     else { if (rp) { if (fb) rp.appendChild(fb); if (gw) rp.appendChild(gw); } box.style.display = 'none'; }
     vp.classList.toggle('wb-is-grid', on);
+    if (window.BohemeStudio && BohemeStudio.refreshGrid && (on || BohemeStudio.state.gridDirty)) BohemeStudio.refreshGrid();
     const note = $('#wbRaster .wb-raster-note');
     if (note) note.innerHTML = on ? 'The cell grid is shown in the graphics window (2D view).' : 'Expert view of the solver input. Every cell is synchronised with the 3D model – paste from Excel with Ctrl+V after selecting a cell.';
   }

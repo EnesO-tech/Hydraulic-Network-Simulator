@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='44';window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
+window.BOHEME_V='45';window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0,rd=0;(function next(){if(i>=c.length){if(rd)return;rd=1;i=0;}var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V+(rd?'&r='+Date.now():'');l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -2007,7 +2007,7 @@ if(parts.length<minTok||parts[1]===this.value)continue;
 parts[1]=this.value;
 const txt=parts.join(' ');D[ky]=txt;changed=true;
 const [r,c]=ky.split(',').map(Number);const cell=getCell(r,c);
-if(cell&&!resultViewOn){cell.textContent=txt;cell.className=cc(txt);cell.style.background='';cell.style.color='';if(customColors[ky]&&String(txt||'').trim()){cell.style.background=customColors[ky];cell.style.color=readableTextColor(customColors[ky]);cell.classList.add('custom-color');}}
+if(cell&&!resultViewOn){cell.textContent=txt;cell.className=cc(txt);cell.style.background='';cell.style.color='';const col=cellColor(ky,txt);if(col){cell.style.background=col;cell.style.color=readableTextColor(col);cell.classList.add('custom-color');}}
 }
 return changed;
 }
@@ -2272,6 +2272,9 @@ return crDark>=crLight?'#111':'#fff';
 function cn(r,c){return cL(c)+r}function k(r,c){return r+','+c}
 
 function pruneCellColors(){let n=0;Object.keys(customColors).forEach(key=>{if(!String(D[key]||'').trim()){delete customColors[key];n++;}});return n;}
+function autoCellColor(v){const u=String(v||'').trim().toUpperCase();if(!u)return'';if(/^[IWFTV-]$/.test(u))return'#2c3e50';if(u.startsWith('RL'))return'#4caf50';const h=u[0];if(h==='R')return'#4fc3f7';if(h==='N')return'#ffdd44';if(h==='S')return'#4caf50';if(h==='U'||h==='P'||u.startsWith('MPP'))return'#1abc9c';return'';}
+const AUTO_CELL_PALETTE=['#2c3e50','#4caf50','#4fc3f7','#ffdd44','#1abc9c'];
+function cellColor(key,v){if(!String(v||'').trim())return'';const cu=customColors[key];if(cu&&!AUTO_CELL_PALETTE.includes(String(cu).toLowerCase()))return cu;return autoCellColor(v)||cu||'';}
 function cc(v){if(!v)return'c';let u=v.toUpperCase();if(u.startsWith('UPT')||u.startsWith('UPM'))return'c t-ptu';if(u.startsWith('MPP'))return'c t-mpp';let h=v[0];if(h==='P')return'c t-pump';if(h==='R'||h==='U')return'c t-pipe';if(h==='N')return'c t-node';if(h==='S')return'c t-ground';if('IWFTV-'.includes(v.trim()))return'c t-wire';return'c'}
 
 function renderGridData(){
@@ -2285,9 +2288,10 @@ function renderGridData(){
             t.textContent=value;
             t.style.background='';
             t.style.color='';
-            if(customColors[key]&&String(value).trim()){
-                t.style.background=customColors[key];
-                t.style.color=readableTextColor(customColors[key]);
+            const col=cellColor(key,value);
+            if(col){
+                t.style.background=col;
+                t.style.color=readableTextColor(col);
                 t.classList.add('custom-color');
             }
         }
@@ -2658,7 +2662,7 @@ function insertWire(){let text='I';let cell=getCell(sr,sc);if(cell){cell.textCon
 
 function getCell(r,c){return document.getElementById(`t${r}_${c}`);}
 
-function updateCellStyle(td,value){if(!td)return;td.className=cc(value||'');if(customColors[k(sr,sc)])td.classList.add('custom-color');}
+function updateCellStyle(td,value){if(!td)return;td.className=cc(value||'');td.style.background='';td.style.color='';const col=cellColor(k(sr,sc),value);if(col){td.style.background=col;td.style.color=readableTextColor(col);td.classList.add('custom-color');}}
 
 function initThreeJS(){
 if(threeInitialized)return;

@@ -9,14 +9,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='45';window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
+window.BOHEME_V='55';window.BohemeAmpel={T:{vel:[0.8,1],pin:[1.0,0.8],press:[1.02,1.25,1.5],pow:[1,0.8]},vel:function(r){return r>1?'r':r>0.8?'y':'g';},pin:function(pa){return pa<0.8?'r':pa<1?'y':'g';},press:function(p,d){return p>1.5*d?'r':p>1.02*d?'y':'g';},pow:function(f,m){m=m||0.8;return f<m?'r':f<1?'y':'g';},dark:{g:'#4caf50',y:'#ffb300',r:'#e94560'},light:{g:'#2e7d32',y:'#c88a00',r:'#c62828'}};window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0,rd=0;(function next(){if(i>=c.length){if(rd)return;rd=1;i=0;}var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V+(rd?'&r='+Date.now():'');l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v314.0.6/full/pyodide.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',Arial,sans-serif;background:#1a1a2e;color:#e0e0e0;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#1a1a2e;color:#e0e0e0;height:100vh;height:100dvh;height:var(--app-h,100dvh);overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column}
 header{background:#16213e;padding:4px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e94560;flex-shrink:0;flex-wrap:wrap;gap:4px}
 header h1{font-size:18px;color:#e94560}header h1 span{color:#fff}
 .header-buttons{display:flex;gap:4px;flex-wrap:wrap}
@@ -100,6 +101,7 @@ td.c.rv .rv-p{font-weight:700}
 .toolbar .toggle-btn:hover{opacity:0.8}
 .toolbar .file-btn{background:#2a2a4a;border:none;color:#fff;padding:3px 12px;border-radius:3px;cursor:pointer;font-size:12px}
 .toolbar .file-btn:hover{background:#e94560}
+.cell-ref.bad{outline:2px solid #e94560}
 .formula-bar{background:#0f0f1f;padding:3px 10px;display:flex;align-items:center;gap:6px;border-bottom:1px solid #2a2a4a;flex-shrink:0}
 .cell-ref{width:55px;text-align:center;font-family:Consolas,monospace;font-size:12px;background:#1a1a2e;border:1px solid #2a2a4a;color:#e0e0e0;padding:2px 4px;border-radius:3px}
 .formula-input{flex:1;padding:2px 8px;background:#1a1a2e;border:1px solid #2a2a4a;color:#e0e0e0;font-size:13px;border-radius:3px}
@@ -168,6 +170,16 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 #selectedNodePanel .node-title{color:#ffdd44;font-weight:700;font-size:16px;margin-bottom:5px}
 #selectedNodePanel .node-meta{color:#aab3cc;line-height:1.45;margin-bottom:3px}
 #selectedNodePanel .node-connections{color:#6fc3f7;line-height:1.45;margin-top:6px}
+#selectedPipePanel{display:none;margin-top:8px;padding:10px;background:#15152a;border:1px solid #3b3b62;border-radius:6px;font-size:12px}
+#selectedPipePanel .node-title{color:#4fc3f7;font-weight:700;font-size:16px;margin-bottom:5px}
+#selectedPipePanel .node-meta{color:#aab3cc;line-height:1.45;margin-bottom:3px}
+#selectedPipePanel .rt-row{display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:3px;cursor:pointer;border:1px solid transparent}
+#selectedPipePanel .rt-row.on{background:#2a2a14;border-color:#ff9800}
+#selectedPipePanel .rt-row b{width:22px;color:#ff9800;font-size:11px}
+#selectedPipePanel .rt-row input{width:54px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 3px;font-size:11px;font-family:Consolas,monospace}
+#selectedPipePanel .rt-btn{padding:5px 8px;background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:4px;cursor:pointer;font-size:11.5px}
+#selectedPipePanel .rt-btn:disabled{opacity:.4;cursor:default}
+#selectedPipePanel .rt-x{background:none;border:none;color:#e94560;cursor:pointer;font-size:13px;padding:0 4px}
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:#0f0f1f}
 ::-webkit-scrollbar-thumb{background:#2a2a4a;border-radius:3px}
@@ -205,10 +217,13 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <h4>Toggle Buttons</h4>
 <div style="font-size:10px;color:#667;margin:-2px 0 4px;">As in Excel sheet “Comp” · Rl_on/Rl_off and Rk_on/Rk_off are written into the valve cells Rl_…/Rk_… · values go directly into the solver</div>
 <div class="toggle-item"><span class="key">Rl_on</span><input class="val on" id="tglRlOn" value="1" onchange="applyToggle(this)"></div>
-<div class="toggle-item"><span class="key">Rl_off</span><input class="val off" id="tglRlOff" value="9999" onchange="applyToggle(this)"></div>
+<div class="toggle-item"><span class="key" title="Resistance of a closed Rl valve. 9999 as in the Excel sheet leaves a small leakage (≈ 0.3 l/min at 200 bar). 1e9 gives a practically tight valve (≈ 3·10⁻⁶ l/min) – the solver converges the same.">Rl_off</span><input class="val off" id="tglRlOff" value="9999" onchange="applyToggle(this)"></div>
 <div class="toggle-item"><span class="key" title="ON value [m³/h] of k_V valves Rk_… set to “on 0.1” (as in Excel)">Rk_on_0.1</span><input class="val on" id="tglRkOn1" value="0.1" onchange="applyToggle(this)"></div>
 <div class="toggle-item"><span class="key" title="ON value [m³/h] of k_V valves Rk_… set to “on 0.54” (as in Excel)">Rk_on_0.54</span><input class="val on" id="tglRkOn54" value="0.54" onchange="applyToggle(this)"></div>
 <div class="toggle-item"><span class="key" title="OFF value [m³/h] of all k_V valves Rk_… (as in Excel)">Rk_off</span><input class="val off" id="tglRkOff" value="0.001" onchange="applyToggle(this)"></div>
+<h4>Display</h4>
+<div style="font-size:10px;color:#667;margin:-2px 0 4px;">Low-flow cutoff (like the creep-flow suppression of a flowmeter): flow arrows and running animations are hidden below this share of the largest flow in the network. Display only – the solver and all tables keep the exact values.</div>
+<div class="toggle-item"><span class="key" title="Flow arrows are hidden below this percentage of the largest |Q| in the network (0 = show every flow above 0.001 m³/h)">Flow cutoff [% Qmax]</span><input class="val" id="flowCut" value="1" onchange="setFlowCut(this)"></div>
 <h4>Iteration Controls</h4>
 <div class="toggle-item"><span class="key">lambdaU</span><input class="val" id="itLambda" value="0.6" onchange="applyToggle(this)"></div>
 <div class="toggle-item"><span class="key">dUcrit</span><input class="val" id="itDUcrit" value="1E-07" onchange="applyToggle(this)"></div>
@@ -328,7 +343,7 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <section id="viewer3d">
 <div id="three-container"></div>
 <div id="node3dTooltip"><span class="tt-id"></span><div class="tt-desc"></div></div>
-<div class="viewer-hint">Rotate: drag mouse | Zoom: scroll | Hover: pipe / node info | Node: click to edit</div>
+<div class="viewer-hint">Rotate: drag mouse | Zoom: scroll | Hover: pipe / node info | Click a node or a pipe to edit it</div>
 <button id="rpShow" type="button" title="Show the side panel again">Show panel ◂</button>
 <div id="gl3dNote"></div>
 </section>
@@ -345,9 +360,6 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 
 <div id="sidebar" style="flex:1;">
 <h3>3D Network</h3>
-<div class="result-section"><h4>Nodes in 3D</h4><div id="node3dResults"></div></div>
-<div class="result-section"><h4>Pipes in 3D</h4><div id="pipe3dResults"></div></div>
-<div class="result-section"><h4>Pipe lengths: 3D route vs schematic</h4><div id="pipeLengthReport" style="font-size:11px;color:#aac;"></div></div>
 <div id="selectedNodePanel">
 <div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Selected node</div>
 <div class="node-title" id="selectedNodeName">—</div>
@@ -374,6 +386,31 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <button onclick="exportNodePositions()" style="width:100%;padding:6px;background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:4px;cursor:pointer;font-size:12px;">💾 Export a320_network.json</button>
 </div>
 </div>
+<div id="selectedPipePanel">
+<div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Selected connection</div>
+<div class="node-title" id="rtName">—</div>
+<div class="node-meta" id="rtMeta"></div>
+<div class="node-meta" id="rtLen"></div>
+<div style="margin-top:8px;padding-top:8px;border-top:1px solid #3b3b62;">
+<div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Bend points (route in the aircraft)</div>
+<div id="rtList"></div>
+<div id="rtSliders" style="display:none;margin-top:6px;">
+<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;"><span style="width:14px;color:#e94560;font-weight:700;">X</span><input type="range" id="rtX" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,0,this.value,true)" style="flex:1;"></div>
+<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;"><span style="width:14px;color:#4caf50;font-weight:700;">Y</span><input type="range" id="rtY" min="-2" max="2" step="0.005" oninput="routeSet(routeActive,1,this.value,true)" style="flex:1;"></div>
+<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;"><span style="width:14px;color:#6fc3f7;font-weight:700;">Z</span><input type="range" id="rtZ" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,2,this.value,true)" style="flex:1;"></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">
+<button class="rt-btn" id="rtAdd" onclick="routeAdd()">+ Add bend</button>
+<button class="rt-btn" id="rtStraight" onclick="routeStraight()">Straight line</button>
+<button class="rt-btn" id="rtReset" onclick="routeReset()">Reset to file route</button>
+</div>
+<div style="color:#6b7395;font-size:10.5px;margin-top:6px;line-height:1.4;">Click an orange marker in the view or a row to pick a bend. Same x/y/z frame as the nodes. Display only – the solver uses the schematic length L from the Comp sheet; the check flags routes outside ±25 % of it.</div>
+<button onclick="exportNodePositions()" style="width:100%;margin-top:8px;padding:6px;background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:4px;cursor:pointer;font-size:12px;">💾 Export a320_network.json (nodes + routes)</button>
+</div>
+</div>
+<div class="result-section"><h4>Nodes in 3D</h4><div id="node3dResults"></div></div>
+<div class="result-section"><h4>Pipes in 3D</h4><div id="pipe3dResults"></div></div>
+<div class="result-section"><h4>Pipe lengths: 3D route vs schematic</h4><div id="pipeLengthReport" style="font-size:11px;color:#aac;"></div></div>
 <div id="statusInfo">3D View</div>
 </div>
 </section>
@@ -401,6 +438,12 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <div style="display:flex;gap:6px;"><button onclick="isoLimits('std')" style="background:#2a2a4a;border:none;color:#fff;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:11px;">a) Std. hydraulic</button>
 <button onclick="isoLimits('aero')" style="background:#2a2a4a;border:none;color:#fff;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:11px;">b) Aeronautical</button></div>
 </div>
+<div id="isoAmpel" style="margin-top:12px;padding:8px 12px;background:#0f0f1f;border:1px solid #2a2a4a;border-radius:6px;font-size:11.5px;color:#c8d2e0;line-height:1.6;max-width:1100px;"><b style="color:#ffdd44;">Traffic lights</b> (same limits in the ISO tab, Graph and Model Check)<br>
+<span style="color:#4caf50;">●</span> ok · <span style="color:#ffb300;">●</span> close to the limit or reduced performance · <span style="color:#e94560;">●</span> limit exceeded<br>
+<b>Velocity</b> u / U max: green ≤ 80 %, yellow 80 – 100 %, red &gt; 100 % (U max from the table above) ·
+<b>Pump inlet</b> p_abs: green ≥ 1.0 bar, yellow 0.8 – 1.0 bar, red &lt; 0.8 bar (Bosch Rexroth axial-piston pump data sheets: 0.8 bar abs minimum, 1.0 bar abs for higher speeds) ·
+<b>Node pressure</b>: green ≤ design p + 2 %, yellow above design p (above 1.25 × design p = relief / test pressure the message says so), red &gt; 1.5 × design p = proof pressure (CS 25.1435 / 14 CFR 25.1435) ·
+<b>Consumer power</b>: green ≥ 100 % of rated, yellow between P min and 100 % (the actuator moves slower), red &lt; P min (P min above, default 80 %)<div id="isoAmpelNow" style="margin-top:6px;"></div></div>
 <div id="isoSummary" style="margin-top:12px;display:none;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:bold;"></div>
 
 <div style="margin-top:16px;background:#0f0f1f;padding:14px;border-radius:8px;border:1px solid #2a2a4a;">
@@ -456,10 +499,9 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <thead><tr style="background:#0f3460;color:#fff;"><th style="padding:4px;">Code</th><th style="padding:4px;text-align:left;">Material</th><th style="padding:4px;">Rm MPa</th><th style="padding:4px;">Rp0.2 MPa</th><th style="padding:4px;">A %</th><th style="padding:4px;">ρ kg/m³</th></tr></thead>
 <tbody id="isoMatBody"></tbody></table>
 <div style="color:#888;font-size:11px;margin-top:6px;">A320: HP lines Ti-3Al-2.5V (4.48 g/cm³), LP/suction 6061-T6 (2.70 g/cm³), fire zones 21-6-9 CRES (7.83 g/cm³). Densities are alloy standard values, not part of ISO 8575.</div>
-<h3 style="color:#6fc3f7;font-size:14px;margin-top:14px;">Selected tube class – sizes</h3>
-<table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;font-family:Consolas,monospace;">
-<thead><tr style="background:#0f3460;color:#fff;"><th style="padding:4px;">Dash</th><th style="padding:4px;">OD mm</th><th style="padding:4px;">Wall mm</th><th style="padding:4px;">ID mm</th><th style="padding:4px;">t req</th><th style="padding:4px;">kg/m</th></tr></thead>
-<tbody id="isoSizeBody"></tbody></table>
+<h3 style="color:#6fc3f7;font-size:14px;margin-top:14px;">Selected tube classes – sizes</h3>
+<div style="color:#888;font-size:11px;margin-top:4px;">One table per class chosen above: HP for the pressure lines, LP for the suction and return lines. OD = outside diameter (the dash number counts sixteenths of an inch: dash 4 = 4/16" = 6.35 mm OD). ID = inside diameter – this is the value to enter as pipe diameter d in the editor. t req = minimum wall for the design pressure × safety factor of that line type.</div>
+<div id="isoSizeWrap"></div>
 </div>
 </div>
 </div>
@@ -900,7 +942,7 @@ function qrAxes(ctx,W,H,pad,qMin,qMax,dpMin,dpMax,tx,ty,ylab){
 }
 function qrSetSyntax(lines){
     const box=document.getElementById('qr-syntax');if(!box)return;
-    box.innerHTML=lines.map((s,i)=>`<div style="display:flex;align-items:center;gap:8px;margin:2px 0;"><code style="flex:1;">${s}</code><button onclick="qrApply(${i})" title="Write into the selected cell in the Comp tab" style="background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer;">→ Cell</button></div>`).join('')+`<div id="qr-msg" style="font-size:11px;color:#888;margin-top:4px;">First select a cell in the Comp tab, then click “→ Cell”.</div>`;
+    box.innerHTML=lines.map((s,i)=>`<div style="display:flex;align-items:center;gap:8px;margin:2px 0;"><code style="flex:1;">${hEsc(s)}</code><button onclick="qrApply(${i})" title="Write into the selected cell in the Comp tab" style="background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:3px;padding:2px 8px;font-size:11px;cursor:pointer;">→ Cell</button></div>`).join('')+`<div id="qr-msg" style="font-size:11px;color:#888;margin-top:4px;">First select a cell in the Comp tab, then click “→ Cell”.</div>`;
     box.dataset.lines=JSON.stringify(lines);
 }
 function qrApply(i){
@@ -980,7 +1022,7 @@ const ISO_LP=[
  {id:'L3', mat:3, lbl:'1 500 kPa (220 psi) – UNS S32100', wt:{32:0.71}}];
 
 const ISO_PNOM_DEFAULT={UAL:2.0,UAR:2.0,U5L:1.0,U5R:1.0,U1L:1.0,U1R:1.0,UTS:4.0,ULE:2.0,URE:2.0,UYD:2.0,URU:2.0,USL:3.0,UFL:5.0};
-function isoPnomAll(){ try{ return Object.assign({},ISO_PNOM_DEFAULT,JSON.parse(localStorage.getItem('boheme_pnom')||'{}')); }catch(e){ return Object.assign({},ISO_PNOM_DEFAULT); } }
+function isoPnomAll(){ const m=Object.assign({},ISO_PNOM_DEFAULT); try{ const u=JSON.parse(localStorage.getItem('boheme_pnom')||'{}'); if(u&&typeof u==='object'&&!Array.isArray(u)) Object.keys(u).forEach(k=>{ const v=Number(u[k]); if(/^[A-Za-z][A-Za-z0-9_.+\-]*$/.test(k)&&Number.isFinite(v)&&v>0&&v<1e5) m[k.toUpperCase()]=v; }); }catch(e){} return m; }
 function isoPnomGet(name){ const m=isoPnomAll(); const u=(name||'').toUpperCase(); if(m[u]!==undefined) return m[u]; const k=Object.keys(m).find(k=>u.startsWith(k)); return k?m[k]:null; }
 function isoPnomSet(name,val){ const m=isoPnomAll(); const v=decNum(val); if(!isFinite(v)||v<=0) delete m[name.toUpperCase()]; else m[name.toUpperCase()]=v; localStorage.setItem('boheme_pnom',JSON.stringify(m)); isoUpdate(); }
 function decNum(v){ return parseFloat(String(v==null?'':v).trim().replace(/\s/g,'').replace(',','.')); }
@@ -996,19 +1038,28 @@ function isoIsConsumer(c){
   if(/^(UCV|UPR|UCP|UPM|UPT)$/.test(t)) return false;
   return true;
 }
-function isoPow(c){ const p=Number(c.pow); if(Number.isFinite(p)&&p!==0) return Math.abs(p); const dp=Math.abs(Number(c.dp)||0), q=Math.abs(Number(c.absQ)||Number(c.q)||0); return dp*q/36; }
+function isoPow(c){ const p=Number(c.pow); if(Number.isFinite(p)&&p!==0) return p; const dp=Math.abs(Number(c.dp)||0), q=Math.abs(Number(c.absQ)||Number(c.q)||0); return dp*q/36; }
 
 function isoSel(which){
   const arr = which==='HP'?ISO_HP:ISO_LP;
   const el=document.getElementById(which==='HP'?'isoHP':'isoLP');
   return arr.find(o=>o.id===el.value)||arr[0];
 }
+const ISO_INPUT_RE=/^iso(HP|LP|Pdes|PdesLP|Pmin|Rho|SF|UmaxHP|UmaxLP|UmaxS)$/;
+const ISO_INPUT_LIM={isoRho:[500,2000,'kg/m³'],isoPdes:[1,1000,'bar'],isoPdesLP:[0.1,100,'bar'],isoSF:[1,10,''],isoUmaxHP:[0.1,50,'m/s'],isoUmaxLP:[0.1,50,'m/s'],isoUmaxS:[0.1,50,'m/s'],isoPmin:[1,100,'%']};
+function isoInputOk(id,v){const L=ISO_INPUT_LIM[id];if(!L)return true;const t=String(v).trim().replace(',','.');if(!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t))return false;const x=Number(t);return x>=L[0]&&x<=L[1];}
 function isoInit(){
   const h=document.getElementById('isoHP'), l=document.getElementById('isoLP');
   if(!h||!l) return;
   h.innerHTML=ISO_HP.map(o=>`<option value="${o.id}">${o.lbl}</option>`).join('');
   l.innerHTML=ISO_LP.map(o=>`<option value="${o.id}">${o.lbl}</option>`).join('');
   h.value='D45'; l.value='L7c';
+  try{ const sv0=JSON.parse(localStorage.getItem('boheme_iso_inputs')||'{}'), sv={}; Object.keys(sv0||{}).forEach(id=>{ if(ISO_INPUT_RE.test(id)&&isoInputOk(id,sv0[id])) sv[id]=String(sv0[id]); }); localStorage.setItem('boheme_iso_inputs',JSON.stringify(sv)); Object.keys(sv).forEach(id=>{ const el=document.getElementById(id); if(el&&ISO_INPUT_RE.test(id)&&(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===sv[id]))) (isoInputOk(id,sv[id])) && (el.value=sv[id]); }); }catch(e){}
+  if(!window.__isoSaveBound){ window.__isoSaveBound=true; document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.id||!ISO_INPUT_RE.test(t.id)) return; let sv0={};try{sv0=JSON.parse(localStorage.getItem('boheme_iso_inputs')||'{}');}catch(err){}
+    if(!isoInputOk(t.id,t.value)){ const L=ISO_INPUT_LIM[t.id], bad=t.value, prev=(sv0[t.id]!=null&&isoInputOk(t.id,sv0[t.id]))?sv0[t.id]:t.defaultValue; t.value=prev; t.style.outline='2px solid #e94560'; setTimeout(()=>{t.style.outline='';},2500); if(typeof bohemeNotice==='function') bohemeNotice('ISO input “'+String(bad).replace(/[&<>"]/g,'')+'” is outside '+L[0]+' … '+L[1]+(L[2]?' '+L[2]:'')+' – kept '+prev+'.','err'); if(typeof isoUpdate==='function') isoUpdate(); return; }
+    t.value=t.tagName==='SELECT'?t.value:String(Number(String(t.value).trim().replace(',','.')));
+    { const bn=document.getElementById('bhNotice'); if(bn&&bn.style.display!=='none'&&/^ISO input/.test(bn.textContent)) bohemeNotice(''); }
+    try{ const sv=sv0; sv[t.id]=t.value; localStorage.setItem('boheme_iso_inputs',JSON.stringify(sv)); }catch(err){} },true); }
   document.getElementById('isoMatBody').innerHTML=Object.keys(ISO_MAT).map(k=>{
     const m=ISO_MAT[k];
     return `<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;text-align:center;color:#ffdd44;">${k}</td><td style="padding:4px;color:#ccd;">${m.n}</td><td style="padding:4px;text-align:right;">${m.rm}</td><td style="padding:4px;text-align:right;">${m.rp}</td><td style="padding:4px;text-align:right;">${m.a}</td><td style="padding:4px;text-align:right;color:#888;">${m.rho}</td></tr>`;
@@ -1016,6 +1067,10 @@ function isoInit(){
   isoUpdate();
 }
 
+function bohemeLim(x){return String(+Number(x).toFixed(3));}
+function bohemePctPair(p,ref){const r=bohemeLim(ref);let d=Math.abs(p-Math.round(p))<0.05?0:1;while(d<6&&p<ref&&Number(p.toFixed(d))>=Number(r))d++;return [p.toFixed(d),r];}
+function bohemePct(p,ref){if(ref!=null&&Number.isFinite(ref))return bohemePctPair(p,ref)[0];return Math.abs(p-Math.round(p))<0.05?p.toFixed(0):p.toFixed(1);}
+const ISO_FIT_TOL=0.05, ISO_DP_RED_MAX=1.0;
 function isoMatch(idmm,opt){
   let best=null;
   for(const d in opt.wt){
@@ -1048,11 +1103,17 @@ function isoUpdate(){
   const mh=ISO_MAT[hp.mat], ml=ISO_MAT[lp.mat];
 
 
-  document.getElementById('isoSizeBody').innerHTML=Object.keys(hp.wt).map(d=>{
-    const od=ISO_OD[d], wt=hp.wt[d], id=od-2*wt, tr=isoTreq(pHP,od,id,mh,sf);
-    const kgm=Math.PI/4*((od/1000)**2-(id/1000)**2)*mh.rho;
-    return `<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;text-align:center;color:#ffdd44;">${d}</td><td style="padding:4px;text-align:right;">${od.toFixed(3)}</td><td style="padding:4px;text-align:right;">${wt.toFixed(2)}</td><td style="padding:4px;text-align:right;">${id.toFixed(2)}</td><td style="padding:4px;text-align:right;color:${wt>=tr?'#4caf50':'#e94560'};">${tr.toFixed(2)}</td><td style="padding:4px;text-align:right;color:#6fc3f7;">${kgm.toFixed(3)}</td></tr>`;
-  }).join('');
+  const sizeTbl=(cls,mat,pd,tag,title,used)=>{
+    const rows=Object.keys(cls.wt).map(d=>{
+      const u=used&&used[d];
+      const od=ISO_OD[d], wt=cls.wt[d], id=od-2*wt, tr=isoTreq(pd,od,id,mat,sf);
+      const kgm=Math.PI/4*((od/1000)**2-(id/1000)**2)*mat.rho;
+      return `<tr style="border-bottom:1px solid #1a2a4a;"><td style="padding:4px;text-align:center;color:#ffdd44;">${d}</td><td style="padding:4px;text-align:right;">${od.toFixed(3)}</td><td style="padding:4px;text-align:right;">${wt.toFixed(2)}</td><td style="padding:4px;text-align:right;">${id.toFixed(2)}</td><td style="padding:4px;text-align:right;color:${wt>=tr?'#4caf50':'#e94560'};">${tr.toFixed(2)}</td><td style="padding:4px;text-align:right;color:#6fc3f7;">${kgm.toFixed(3)}</td><td style="padding:4px;text-align:right;font-weight:${u?'bold':'normal'};opacity:${u?1:0.45};">${u?u.n+' pipe'+(u.n>1?'s':'')+' · '+u.L.toFixed(1)+' m':'–'}</td></tr>`.replace('<tr style="border-bottom:1px solid #1a2a4a;">',u?'<tr style="border-bottom:1px solid #1a2a4a;background:rgba(255,200,40,0.16);">':'<tr style="border-bottom:1px solid #1a2a4a;">');
+    
+    }).join('');
+    return `<div style="margin-top:10px;color:#ffdd44;font-size:12px;font-weight:bold;">${tag} – ${title}</div><div style="color:#888;font-size:11px;">Tube class: ${cls.lbl} · design pressure ${(pd/1e5).toFixed(pd<1e6?1:0)} bar · safety factor ${sf}</div><table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px;font-family:Consolas,monospace;"><thead><tr style="background:#0f3460;color:#fff;"><th style="padding:4px;">Dash</th><th style="padding:4px;">OD mm</th><th style="padding:4px;">Wall mm</th><th style="padding:4px;">ID mm</th><th style="padding:4px;">t req mm</th><th style="padding:4px;">kg/m</th><th style="padding:4px;" title="Pipes of the solved model that use this tube (matched by inside diameter and line class)">In model</th></tr></thead><tbody>${rows}</tbody></table>`;
+  };
+  document.getElementById('isoSizeWrap').innerHTML=sizeTbl(hp,mh,pHP,'HP','pressure lines')+sizeTbl(lp,ml,pLP,'LP','suction and return lines');
 
 
   const dom={UAL:'Wing',UAR:'Wing',U5L:'Wing',U5R:'Wing',U1L:'Wing',U1R:'Wing',UTS:'Empennage',ULE:'Empennage',URE:'Empennage',UYD:'Empennage',URU:'Empennage',USL:'Slats/Flaps',UFL:'Slats/Flaps'};
@@ -1069,6 +1130,9 @@ function isoUpdate(){
   let mT=0,mF=0,vF=0,warnU=0,warnW=0,nInc=0,nRed=0,nNon=0;const nonList=[];
   const agg={HP:{L:0,t:0,f:0,tr:0,fr:0,mat:mh.n},LP:{L:0,t:0,f:0,tr:0,fr:0,mat:ml.n}};
   const hpRows=[];
+  const usedCls={HP:{},LP:{}};
+  let velWorst={r:-1,n:''};
+  const odList=[];
   const PNi={}; (res.nodes||[]).forEach(n=>{PNi[String(n.id).trim().toUpperCase()]=Number(n.ptot);});
   const pAtI=n=>{const k=String(n||'').trim().toUpperCase(); return /^S/.test(k)?0:(Number.isFinite(PNi[k])?PNi[k]:0);};
   const pTopI=Math.max(...Object.values(PNi).filter(Number.isFinite),1);
@@ -1077,25 +1141,40 @@ function isoUpdate(){
     const name=(c.name||'').toUpperCase(), L=Number(c.l), idmm=Number(c.d)*1000;
     const excl = /^R0?1$|^R0?3$/.test(name.replace(/_/g,''));
     const isHP=Math.max(pAtI(c.n1),pAtI(c.n2))>=0.25*pTopI;
-    const opt=isHP?hp:lp, m=isoMatch(idmm,opt), mat=ISO_MAT[opt.mat], pdes=isHP?pHP:pLP;
+    const opt=isHP?hp:lp, oth=isHP?lp:hp; let m=isoMatch(idmm,opt), cross=null;
+    if(m.err>=ISO_FIT_TOL){ const m2=isoMatch(idmm,oth); if(m2.err<ISO_FIT_TOL){ m=m2; cross=isHP?'LP':'HP'; } }
+    const mat=ISO_MAT[(cross?oth:opt).mat], pdes=isHP?pHP:pLP;
     const isSuction=!isHP && (inletsI.has(String(c.n1||'').trim().toUpperCase())||inletsI.has(String(c.n2||'').trim().toUpperCase()));
     const umax=isHP?uHP:(isSuction?uS:uLP);
+    { const rr=Math.abs(Number(c.u)||0)/umax; if(rr>velWorst.r) velWorst={r:rr,n:c.name}; }
     const u=Math.abs(Number(c.u)||0), absQ=Math.abs(Number(c.absQ)||Number(c.q)||0), dp=Math.abs(Number(c.dp)||0);
 
     const tubeM=Math.PI/4*((m.od/1000)**2-(m.id/1000)**2)*L*mat.rho, fluV=Math.PI/4*(m.id/1000)**2*L, fluM=fluV*rhoF;
-    const treq=isoTreq(pdes,m.od,m.id,mat,sf), okWall=m.wt>=treq, okU=u<=umax, fit=m.err<0.6;
+    const treq=isoTreq(pdes,m.od,m.id,mat,sf), okWall=m.wt>=treq, okU=u<=umax, fit=m.err<ISO_FIT_TOL;
 
     const dmin=absQ>0?(100/3)*Math.sqrt(absQ/(Math.PI*umax)):0;
-    const rec=isoRecommend(dmin,opt);
-    const recTreq=isoTreq(pdes,rec.od,rec.id,mat,sf), recOk=rec.wt>=recTreq && !rec.overflow;
-    const tubeR=Math.PI/4*((rec.od/1000)**2-(rec.id/1000)**2)*L*mat.rho, fluR=Math.PI/4*(rec.id/1000)**2*L*rhoF;
+    const idNow=fit?m.id:idmm, reN=Number(c.reD)||0;
+    const dpAt=id=>dp*Math.pow(idNow/id,reN*idNow/id>2320?4.75:4);
+    let rec=isoRecommend(dmin,opt), recKeep=false;
+    if(!excl&&okU&&fit&&rec.id<idNow-0.05){
+      const lim=Math.max(ISO_DP_RED_MAX,dp);
+      const cand=Object.keys(opt.wt).map(d=>({dash:+d,od:ISO_OD[d],wt:opt.wt[d],id:ISO_OD[d]-2*opt.wt[d]})).filter(t=>t.id>=dmin&&t.id<idNow-0.05&&dpAt(t.id)<=lim).sort((a,b)=>a.id-b.id);
+      if(cand.length) rec=cand[0]; else { rec={dash:m.dash,od:m.od,wt:m.wt,id:m.id}; recKeep=true; }
+    }
+    const matR=ISO_MAT[opt.mat];
+    const recTreq=isoTreq(pdes,rec.od,rec.id,recKeep?mat:matR,sf), recOk=rec.wt>=recTreq && !rec.overflow;
+    const tubeR=Math.PI/4*((rec.od/1000)**2-(rec.id/1000)**2)*L*(recKeep?mat:matR).rho, fluR=Math.PI/4*(rec.id/1000)**2*L*rhoF;
     let act, actCol;
-    const idNow=fit?m.id:idmm;
     if(!fit&&!excl){ nNon++; nonList.push(c.name); }
+    const odHit=fit?null:Object.keys(ISO_OD).find(dk=>opt.wt[dk]!=null&&Math.abs(ISO_OD[dk]-idmm)<0.05);
+    if(odHit&&!excl) odList.push({name:c.name,id:idmm,dash:odHit,idStd:ISO_OD[odHit]-2*opt.wt[odHit],cls:isHP?'HP':'LP'});
+    if(fit&&!excl){ const uc=usedCls[cross||(isHP?'HP':'LP')]; uc[m.dash]=uc[m.dash]||{n:0,L:0}; uc[m.dash].n++; uc[m.dash].L+=L; }
     if(excl){ act='pump model – keep'; actCol='#888'; }
-    else if(!okU||rec.id>idNow+0.05){ act='INCREASE → dash '+rec.dash; actCol='#e94560'; nInc++; }
+    else if(!okU||rec.id>idNow+0.05){ act='INCREASE → '+(cross?(isHP?'HP ':'LP '):'')+'dash '+rec.dash+' (ID '+rec.id.toFixed(2)+' mm)'; actCol='#e94560'; nInc++; }
     else if(!fit){ act='use standard → dash '+rec.dash; actCol='#e94560'; }
-    else if(rec.id<idNow-0.05){ act='can reduce → dash '+rec.dash; actCol='#4caf50'; nRed++; }
+    else if(!okWall){ act=cross?'wall too thin → use the '+(isHP?'HP':'LP')+' tube dash '+rec.dash:'wall too thin → thicker tube / other class'; actCol='#e94560'; }
+    else if(recKeep){ act='OK – a smaller tube would lose > '+Math.max(ISO_DP_RED_MAX,dp).toFixed(1)+' bar'; actCol='#4caf50'; }
+    else if(rec.id<idNow-0.05){ const dpN=dpAt(rec.id); act='can reduce → dash '+rec.dash+' (Δp '+dp.toFixed(2)+' → ≈ '+dpN.toFixed(2)+' bar)'; actCol='#4caf50'; nRed++; }
     else { act='OK'; actCol='#4caf50'; }
     if(!okWall) warnW++; if(!okU) warnU++;
     mT+=tubeM; mF+=fluM; vF+=fluV;
@@ -1105,13 +1184,13 @@ function isoUpdate(){
     const nonTip=fit?'':' title="'+idmm.toFixed(2)+' mm is not an ISO 8575 inside diameter of this class – the nearest standard tube dash '+m.dash+' (ID '+m.id.toFixed(2)+' mm) is used for wall thickness and mass; the solver uses the real '+idmm.toFixed(2)+' mm."';
     const td='padding:4px 6px;text-align:right;';
     return `<tr style="border-bottom:1px solid #1a2a4a;${bg}">
-      <td style="padding:4px 6px;color:#6fc3f7;">${c.name}</td>
+      <td style="padding:4px 6px;color:#6fc3f7;">${hEsc(c.name)}</td>
       <td style="padding:4px 6px;text-align:center;color:${isHP?'#e94560':'#ffdd44'};">${isHP?'HP':(isSuction?'LP-S':'LP')}</td>
       <td style="${td}">${L.toFixed(2)}</td><td style="${td}">${absQ.toFixed(3)}</td>
-      <td style="${td}color:${okU?'#4caf50':'#e94560'};font-weight:${okU?'normal':'bold'};">${u.toFixed(2)}</td>
+      <td style="${td}color:${BohemeAmpel.dark[BohemeAmpel.vel(u/umax)]};font-weight:${okU?'normal':'bold'};" title="${(u/umax*100).toFixed(0)} % of U max">${u.toFixed(2)}</td>
       <td style="${td}color:#888;">${umax.toFixed(1)}</td><td style="${td}color:${dp>5?'#ffdd44':'#aac'};">${dp.toFixed(3)}</td>
-      <td style="${td}background:#16213e;color:${fit?'#e0e0e0':'#e94560'};font-weight:${fit?'normal':'bold'};"${nonTip}>${idmm.toFixed(1)}</td>
-      <td style="${td}background:#16213e;text-align:center;"${nonTip}>${fit?m.dash:'≈'+m.dash}</td>
+      <td style="${td}background:#16213e;color:${fit?'#e0e0e0':'#e94560'};font-weight:${fit?'normal':'bold'};"${nonTip}>${idmm.toFixed(2)}${odHit?'<div style="font-size:10px;font-weight:normal;color:#ffb74d;">= OD of dash '+odHit+'</div>':''}</td>
+      <td style="${td}background:#16213e;text-align:center;"${nonTip}${cross?` title="ID ${m.id.toFixed(2)} mm is the ${cross} tube of dash ${m.dash} in this ${isHP?'HP':'LP'} line – ${okWall?'its wall is strong enough (heavier than needed)':'its wall is too thin for this line'}"`:''}>${fit?m.dash:'≈'+m.dash}${cross?`<div style="font-size:10px;color:#ffb74d;">${cross} tube</div>`:''}</td>
       <td style="${td}background:#16213e;">${m.wt.toFixed(2)}</td>
       <td style="${td}background:#16213e;color:${okWall?'#4caf50':'#e94560'};font-weight:bold;" title="governing: ${isoTgov(pdes,m.od,m.id,mat,sf)}">${treq.toFixed(2)}</td>
       <td style="${td}background:#1a2a1a;">${dmin.toFixed(1)}</td>
@@ -1133,29 +1212,42 @@ function isoUpdate(){
 
 
   const cb=document.getElementById('isoConsBody'), ch=document.getElementById('isoConsHint');
-  const cons=res.components.filter(isoIsConsumer); let low=0,nospec=0;
+  const cons=res.components.filter(isoIsConsumer); let low=0,nospec=0,slow=0;
   cb.innerHTML=cons.map(c=>{
     const dp=Math.abs(Number(c.dp)||0), absQ=Math.abs(Number(c.absQ)||Number(c.q)||0), pAct=isoPow(c), pnom=isoPnomGet(c.name);
     const pmin=pnom!==null?pnom*pminPct:null, pct=pnom?pAct/pnom*100:null;
-    let st,col; if(pnom===null){st='no spec';col='#888';nospec++;} else if(pAct>=pmin){st='OK';col='#4caf50';} else {st='LOW';col='#e94560';low++;}
-    return `<tr style="border-bottom:1px solid #1a2a4a;${st==='LOW'?'background:#2a1a1a;':''}"><td style="padding:4px 6px;color:#6fc3f7;">${c.name}</td><td style="padding:4px 6px;text-align:center;color:#888;">${c.n1||'?'} → ${c.n2||'?'}</td><td style="padding:4px 6px;text-align:right;">${dp.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;">${absQ.toFixed(4)}</td><td style="padding:4px 6px;text-align:right;color:${col};font-weight:bold;">${pAct.toFixed(3)}</td><td style="padding:4px 6px;text-align:right;"><input type="text" inputmode="decimal" autocomplete="off" step="0.1" value="${pnom===null?'':pnom}" placeholder="—" onchange="isoPnomSet('${c.name}',this.value)" style="width:62px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;"></td><td style="padding:4px 6px;text-align:right;color:#888;">${pmin===null?'—':pmin.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;color:${col};">${pct===null?'—':pct.toFixed(0)}</td><td style="padding:4px 6px;text-align:center;color:${col};font-weight:bold;">${st}</td></tr>`;
+    let st,col; if(pAct<0){st='DELIVERS';col='#e94560';low++;} else if(pnom===null){st='no spec';col='#888';nospec++;} else { const a=BohemeAmpel.pow(pAct/pnom,pminPct); col=BohemeAmpel.dark[a]; if(a==='g')st='OK'; else if(a==='y'){st='SLOWER';slow++;} else {st='LOW';low++;} }
+    return `<tr style="border-bottom:1px solid #1a2a4a;${st==='LOW'?'background:#2a1a1a;':''}"><td style="padding:4px 6px;color:#6fc3f7;">${hEsc(c.name)}</td><td style="padding:4px 6px;text-align:center;color:#888;">${hEsc(c.n1||'?')} → ${hEsc(c.n2||'?')}</td><td style="padding:4px 6px;text-align:right;">${dp.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;">${absQ.toFixed(4)}</td><td style="padding:4px 6px;text-align:right;color:${col};font-weight:bold;">${pAct.toFixed(3)}</td><td style="padding:4px 6px;text-align:right;"><input type="text" inputmode="decimal" autocomplete="off" step="0.1" value="${pnom===null?'':pnom}" placeholder="—" onchange="isoPnomSet(this.dataset.n,this.value)" data-n="${hEsc(c.name)}" style="width:62px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;"></td><td style="padding:4px 6px;text-align:right;color:#888;">${pmin===null?'—':pmin.toFixed(2)}</td><td style="padding:4px 6px;text-align:right;color:${col};">${pct===null?'—':bohemePct(pct,pct<pminPct*100?pminPct*100:100)}</td><td style="padding:4px 6px;text-align:center;color:${col};font-weight:bold;">${st}</td></tr>`;
   }).join('');
-  ch.textContent=cons.length?`${cons.length} consumers checked, ${low} below ${(pminPct*100).toFixed(0)} % of rated power${nospec?`, ${nospec} without rating`:''}.`:'No U-type consumers found.';
+  ch.textContent=cons.length?`${cons.length} consumers checked: ${low} below ${bohemeLim(pminPct*100)} % of rated power (red)${pminPct<1?`, ${slow} between ${bohemeLim(pminPct*100)} and 100 % (yellow – works, but moves slower)`:''}${nospec?`, ${nospec} without rating`:''}.`:'No U-type consumers found.';
 
 
+  { const A=BohemeAmpel, C=A.dark, dot=a=>`<span style="color:${C[a]};font-size:13px;">●</span>`, chip=(a,t)=>`<span style="display:inline-block;margin:2px 12px 2px 0;">${dot(a)} ${t}</span>`;
+    const parts=[];
+    if(velWorst.r>=0) parts.push(chip(A.vel(velWorst.r),`Velocity: highest ${(velWorst.r*100).toFixed(0)} % of U max (${hEsc(velWorst.n)})`));
+    const pambI=(decNum((document.getElementById('pamb')||{}).value)||1.01325);
+    res.components.filter(c=>/^(P|UPM|UCP)$/i.test(String(c.type||'').trim())||/^UPT\d*B$/i.test(String(c.name||'').trim())).forEach(c=>{ const inl=String(Number(c.q)>=0?c.n1:c.n2).trim(); if(/^S/i.test(inl)) return; const pa=pAtI(inl)+pambI; parts.push(chip(A.pin(pa),`Pump inlet ${hEsc(String(c.name).trim())} (${hEsc(inl)}): ${pa.toFixed(2)} bar abs`)); });
+    const pdesN=decNum((document.getElementById('isoPdes')||{}).value)||206; let pmx=-Infinity,nmx=''; Object.keys(PNi).forEach(k=>{ if(Number.isFinite(PNi[k])&&PNi[k]>pmx){pmx=PNi[k];nmx=k;} });
+    if(Number.isFinite(pmx)) parts.push(chip(A.press(pmx,pdesN),`Highest node pressure: ${pmx.toFixed(1)} bar at ${hEsc(nmx)} (${(pmx/pdesN*100).toFixed(0)} % of design p)`));
+    let cmin=Infinity,cn=''; res.components.filter(isoIsConsumer).forEach(c=>{ const pn=isoPnomGet(c.name); if(pn==null||!(pn>0)) return; const f=isoPow(c)/pn; if(f<cmin){cmin=f;cn=c.name;} });
+    if(Number.isFinite(cmin)) parts.push(chip(A.pow(cmin,pminPct),`Consumer power: lowest ${bohemePct(cmin*100,cmin<pminPct?pminPct*100:100)} % of rated (${hEsc(cn)})`));
+    const el=document.getElementById('isoAmpelNow'); if(el) el.innerHTML='<b>This solution:</b> '+parts.join(''); }
+  document.getElementById('isoSizeWrap').innerHTML=sizeTbl(hp,mh,pHP,'HP','pressure lines',usedCls.HP)+sizeTbl(lp,ml,pLP,'LP','suction and return lines',usedCls.LP);
   const sum=document.getElementById('isoSummary'); sum.style.display='block';
   const phys=(window.BohemeWorkbench&&BohemeWorkbench.physics)?BohemeWorkbench.physics(res):[];
   const pFail=phys.filter(f=>f.lvl==='fail'&&f.cat!=='vel'), pWarn=phys.filter(f=>f.lvl==='warn'&&f.cat!=='vel');
   const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  if(!low&&!warnU&&!warnW&&!nNon&&!pFail.length&&!pWarn.length){ sum.style.cssText+='background:#0f2a1a;border:1px solid #4caf50;color:#4caf50;'; sum.innerHTML='✔ All checks passed: velocity limits, wall thickness and consumer power ('+(pminPct*100).toFixed(0)+' %).'+(nRed?` ${nRed} pipe(s) could still be reduced to save mass – see “Action”.`:''); }
+  if(!low&&!warnU&&!warnW&&!nNon&&!pFail.length&&!pWarn.length){ sum.style.cssText+='background:#0f2a1a;border:1px solid #4caf50;color:#4caf50;'; sum.innerHTML='✔ All checks passed: velocity limits, wall thickness and consumer power ('+bohemeLim(pminPct*100)+' %).'+(nRed?` ${nRed} pipe(s) could still be reduced by velocity to save mass – see “Action”.`:'')+(nRed?'<div style="font-weight:normal;font-size:11.5px;margin-top:4px;color:#c8d2e0;">A reduction is only suggested if the velocity stays within U max and the estimated pressure loss of that line stays ≤ '+ISO_DP_RED_MAX.toFixed(1)+' bar (or not above today’s value) – Δp ∝ 1/d⁴ laminar, 1/d<sup>4.75</sup> turbulent, shown in “Action”. Several reductions add up along a path, so change a few lines at a time, Solve, and check the consumer power (step 3).</div>':''); }
   else { sum.style.cssText+='background:#2a1a1a;border:1px solid #e94560;color:#e94560;'; const p=[];
-    if(low) p.push(`${low} consumer(s) below ${(pminPct*100).toFixed(0)} % rated power → increase the lines feeding them`);
+    if(low) p.push(`${low} consumer(s) below ${bohemeLim(pminPct*100)} % rated power → increase the lines feeding them`);
     if(warnU) p.push(`${warnU} pipe(s) above U max → see recommended dash`);
     if(warnW) p.push(`${warnW} pipe(s) wall thinner than the proof/ultimate minimum → thicker tube / other class`);
-    if(nNon) p.push(`${nNon} pipe(s) with an inside diameter that is no ISO 8575 tube (${nonList.slice(0,5).join(', ')}${nonList.length>5?' …':''}) → use the recommended dash`);
+    if(nNon) p.push(`${nNon} pipe(s) with an inside diameter that is no ISO 8575 tube (${nonList.slice(0,5).map(hEsc).join(', ')}${nonList.length>5?' …':''}) → use the recommended dash`);
+    odList.slice(0,4).forEach(o=>p.push(`${hEsc(o.name)}: ${o.id.toFixed(2)} mm is the outside diameter of dash ${o.dash} – its inside diameter in the ${o.cls} class is ${o.idStd.toFixed(2)} mm. Enter the inside diameter as d, or pick “dash ${o.dash}” under “ISO 8575 tube” in the editor`));
     pFail.forEach(f=>p.push('<b>'+escH(f.item)+'</b> – '+escH(f.detail)));
     pWarn.forEach(f=>p.push(escH(f.item)));
     sum.innerHTML=(pFail.length?'<b>⚠ SOLUTION NOT PHYSICAL – the values below are not valid for sizing.</b><br>':'⚠ ')+p.join(' · '); }
+  if(window.BohemeStudio&&BohemeStudio.state&&BohemeStudio.state.stale) sum.innerHTML='<div style="color:#ffb74d;margin-bottom:4px;">⚡ The model changed or the last Solve failed – everything below belongs to the last valid solution. Press Solve to update.</div>'+sum.innerHTML;
 }
 setTimeout(isoInit,150);
 
@@ -1255,7 +1347,7 @@ const pw=Math.abs(Number(rr.pow));if(Number.isFinite(pw)&&pw>1e-4)rows.push([isL
 }
 return rows;
 };
-let networkJsonComponents = [];
+let networkJsonComponents = [], networkJsonRaw = null;
 let networkLoadPromise = null;
 let pyodide = null;
 let solverReadyPromise = null;
@@ -1302,6 +1394,7 @@ if (panel) panel.style.display = 'none';
 
 function showSelectedNode(mesh) {
 if (!mesh || !mesh.userData) return;
+if (typeof clearSelectedPipe === 'function') clearSelectedPipe();
 
 if (selectedNodeMesh && selectedNodeMesh !== mesh) {
 selectedNodeMesh.scale.set(1, 1, 1);
@@ -1335,7 +1428,7 @@ if (locEl) locEl.textContent = p.loc || 'No position description';
 if (connEl) connEl.textContent = connected.length
 ? 'Connected: ' + connected.join(', ')
 : 'No connected components found';
-if (panel) panel.style.display = 'block';
+if (panel) { panel.style.display = 'block'; try { panel.scrollIntoView({block:'nearest'}); } catch (e) {} }
 
 const ex=document.getElementById('edX'),exn=document.getElementById('edXn');
 const ey=document.getElementById('edY'),eyn=document.getElementById('edYn');
@@ -1367,9 +1460,189 @@ function redrawPipesForNode(name){
     window.pipeSegments.forEach(seg=>{
         if(seg.n1===name||seg.n2===name){
             const a=nodePositions[seg.n1],b=nodePositions[seg.n2];
-            if(a&&b){const g=pipeTubeGeometry(pipePoints3D(seg.n1,seg.n2),seg.radius||0.007);seg.line.geometry.dispose();seg.line.geometry=g;if(seg.pick){seg.pick.geometry.dispose();seg.pick.geometry=pipeTubeGeometry(pipePoints3D(seg.n1,seg.n2),PICK_RADIUS);}}
+            if(a&&b)rebuildSegment(seg);
         }
     });
+    if(selectedPipe&&(selectedPipe.n1===name||selectedPipe.n2===name)){buildRouteMarkers();routeLenUpdate();}
+}
+
+function pumpMarkerPos(kind,pts){
+    let pp=pts[Math.floor(pts.length/2)];
+    if(kind!=='UPT'&&pts.length>2)pp=pts.reduce((a,b)=>b.y<a.y?b:a,pts[0]);
+    return pp;
+}
+function rebuildSegment(seg){
+    const pts=pipePoints3D(seg.n1,seg.n2);
+    seg.line.geometry.dispose();seg.line.geometry=pipeTubeGeometry(pts,seg.radius||0.007);
+    if(seg.pick){seg.pick.geometry.dispose();seg.pick.geometry=pipeTubeGeometry(pts,PICK_RADIUS);seg.pick.userData.pts=pts;}
+    const ud=seg.line.userData||{};
+    if(ud.marker){const kind=String((seg.pick&&seg.pick.userData.comp&&seg.pick.userData.comp.type)||'').toUpperCase();const pp=pumpMarkerPos(kind,pts);ud.marker.position.copy(pp);if(ud.markerLabel){ud.markerLabel.position.copy(pp);ud.markerLabel.position.y+=0.085;}}
+}
+
+const USER_ROUTE_KEY='boheme_user_routes';
+let selectedPipe=null,routeMarkers=[],routeActive=-1,routeBase={},userRouteOverrides=[],routeHalo=null;
+function loadUserRoutes(){let o={};try{o=JSON.parse(localStorage.getItem(USER_ROUTE_KEY)||'{}');}catch(e){o={};}if(!o||typeof o!=='object'||Array.isArray(o))return {};const c={};Object.keys(o).forEach(k=>{const one={};one[k]=o[k];if(bohemeSettingOk('boheme_user_routes',JSON.stringify(one)))c[k]=o[k];});return c;}
+function storeUserRoutes(all){try{localStorage.setItem(USER_ROUTE_KEY,JSON.stringify(all));}catch(e){}}
+function cleanVia(v){return (Array.isArray(v)?v:[]).map(p=>[Number(p[0])||0,Number(p[1])||0,Number(p[2])||0]);}
+function applyUserRoutes(){
+    routeBase={};userRouteOverrides=[];
+    (networkJsonComponents||[]).forEach(e=>{routeBase[e.from+'|'+e.to]=JSON.stringify(cleanVia(e.via));});
+    const all=loadUserRoutes();let dropped=false;
+    Object.keys(all).forEach(k=>{
+        const u=all[k],ft=k.split('|');
+        let e=networkJsonComponents.find(c=>c.from===ft[0]&&c.to===ft[1]);
+        if(e&&routeBase[k]!==u.base){delete all[k];dropped=true;return;}
+        if(!e){if(u.base!=='new'){delete all[k];dropped=true;return;}e={name:u.name||k,from:ft[0],to:ft[1],type:u.type||'',via:[]};networkJsonComponents.push(e);}
+        e.via=cleanVia(u.via);userRouteOverrides.push(u.label||e.name||k);
+    });
+    if(dropped)storeUserRoutes(all);
+}
+function routeEntry(n1,n2,create){
+    let e=(networkJsonComponents||[]).find(c=>(c.from===n1&&c.to===n2)||(c.from===n2&&c.to===n1));
+    if(!e&&create){const c=selectedPipe&&selectedPipe.comp;e={name:c?String(c.name).trim():n1+'-'+n2,from:n1,to:n2,type:c?String(c.type||'').trim():'',via:[]};networkJsonComponents.push(e);}
+    return e;
+}
+function routeKeyOf(e){return e.from+'|'+e.to;}
+function routeDisplayNames(data){
+    const all=loadUserRoutes(),comps=(data&&Array.isArray(data.components))?data.components:[];
+    return Object.keys(all).map(k=>{const ft=k.split('|');const c=comps.find(c=>{const a=resolveNodeKey(c.n1,c.n2,c.name),b=resolveNodeKey(c.n2,c.n1,c.name);return (a===ft[0]&&b===ft[1])||(a===ft[1]&&b===ft[0]);});return c?String(c.name).trim():(all[k].label||all[k].name||k);});
+}
+function routeIsUser(e){return !!e&&Object.prototype.hasOwnProperty.call(loadUserRoutes(),routeKeyOf(e));}
+function setPipeVia(n1,n2,via){
+    const e=routeEntry(n1,n2,true),r=v=>Math.round(v*1e4)/1e4;
+    const vv=via.map(p=>[r(p[0]),r(p[1]),r(p[2])]);
+    e.via=e.from===n1?vv:vv.slice().reverse();
+    const all=loadUserRoutes(),k=routeKeyOf(e),base=Object.prototype.hasOwnProperty.call(routeBase,k)?routeBase[k]:'new';
+    const label=selectedPipe?String(selectedPipe.comp.name).trim():(e.name||k);
+    if(base!=='new'&&JSON.stringify(cleanVia(e.via))===base){delete all[k];userRouteOverrides=userRouteOverrides.filter(n=>n!==label);}
+    else{all[k]={name:e.name,label,type:e.type,via:e.via,base};if(!userRouteOverrides.includes(label))userRouteOverrides.push(label);}
+    storeUserRoutes(all);
+}
+function resetAllUserRoutes(){
+    try{localStorage.removeItem(USER_ROUTE_KEY);}catch(e){}
+    networkJsonComponents=(networkJsonComponents||[]).filter(e=>Object.prototype.hasOwnProperty.call(routeBase,routeKeyOf(e)));
+    networkJsonComponents.forEach(e=>{e.via=JSON.parse(routeBase[routeKeyOf(e)]);if(!e.via.length&&!routeHadVia(e))delete e.via;});
+    userRouteOverrides=[];
+    if(latestNetworkData){try{drawNetwork(latestNetworkData);}catch(e){console.warn(e);}}
+}
+function routeHadVia(e){return routeBase[routeKeyOf(e)]!=='[]';}
+function pipeVia(){return selectedPipe?routeViaFor(selectedPipe.n1,selectedPipe.n2).map(v=>[Number(v[0])||0,Number(v[1])||0,Number(v[2])||0]):[];}
+function pairSegments(n1,n2){return (window.pipeSegments||[]).filter(s=>(s.n1===n1&&s.n2===n2)||(s.n1===n2&&s.n2===n1));}
+function routeRedraw(){
+    if(!selectedPipe)return;
+    pairSegments(selectedPipe.n1,selectedPipe.n2).forEach(rebuildSegment);
+    buildRouteMarkers();routeLenUpdate();
+    if(latestNetworkData)updatePipeLengthReport(latestNetworkData);
+}
+function clearRouteMarkers(){
+    routeMarkers.forEach(m=>{if(m.parent)m.parent.remove(m);m.geometry.dispose();m.material.dispose();});routeMarkers=[];
+    if(routeHalo){if(routeHalo.parent)routeHalo.parent.remove(routeHalo);routeHalo.geometry.dispose();routeHalo.material.dispose();routeHalo=null;}
+}
+function buildRouteMarkers(){
+    clearRouteMarkers();
+    if(!selectedPipe||!scene)return;
+    const pts=pipePoints3D(selectedPipe.n1,selectedPipe.n2);
+    routeHalo=new THREE.Mesh(pipeTubeGeometry(pts,Math.max(0.014,(selectedPipe.radius||0.007)*2)),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.28,depthTest:false}));
+    routeHalo.renderOrder=4;routeHalo.userData={kind:'routeHalo'};scene.add(routeHalo);
+    pipeVia().forEach((v,i)=>{
+        const on=i===routeActive;
+        const m=new THREE.Mesh(new THREE.SphereGeometry(on?0.024:0.018,16,12),new THREE.MeshBasicMaterial({color:on?0xffeb3b:0xff9800,depthTest:false}));
+        m.position.copy(nodePoint3D({x:v[0],y:v[1],z:v[2]}));m.renderOrder=6;m.userData={kind:'bend',idx:i};
+        scene.add(m);routeMarkers.push(m);
+    });
+}
+function routeLength(){
+    if(!selectedPipe)return null;
+    const f=sceneToMetres();if(!f)return null;
+    const pts=pipePoints3D(selectedPipe.n1,selectedPipe.n2);let L=0;for(let i=0;i<pts.length-1;i++)L+=pts[i].distanceTo(pts[i+1]);
+    return L*f;
+}
+function routeLenUpdate(){
+    const el=document.getElementById('rtLen');if(!el||!selectedPipe)return;
+    const L3=routeLength(),c=selectedPipe.comp,Ls=Number(c.l),isR=String(c.type||'').toUpperCase()==='R'&&Ls>0;
+    if(L3==null){el.textContent='Waiting for the aircraft model …';return;}
+    if(!isR){el.innerHTML='3D route <b style="color:#ffdd44;">'+L3.toFixed(2)+' m</b> · no schematic length for this component type';return;}
+    const r=L3/Ls,ok=r>=0.75&&r<=1.25;
+    el.innerHTML='3D route <b style="color:#ffdd44;">'+L3.toFixed(2)+' m</b> · schematic L '+Ls.toFixed(2)+' m · ratio <b style="color:'+(ok?'#4caf50':'#ff9800')+';">'+r.toFixed(2)+'</b> '+(ok?'✓ within ±25 %':'⚠ outside ±25 % – route and schematic length disagree');
+}
+function routePanelRender(){
+    const box=document.getElementById('rtList');if(!box||!selectedPipe)return;
+    const via=pipeVia(),f=v=>v.toFixed(3);
+    if(routeActive>=via.length)routeActive=via.length-1;
+    box.innerHTML=via.length?via.map((v,i)=>'<div class="rt-row'+(i===routeActive?' on':'')+'" data-i="'+i+'" onclick="if(event.target.tagName!==\'INPUT\'&&event.target.tagName!==\'BUTTON\')routePick('+i+')"><b>B'+(i+1)+'</b>'+[0,1,2].map(a=>'<input type="text" inputmode="decimal" autocomplete="off" id="rt'+i+'_'+a+'" value="'+f(v[a])+'" title="'+'XYZ'[a]+'" onfocus="routePick('+i+',true)" onchange="routeSet('+i+','+a+',this.value)">').join('')+'<button class="rt-x" title="Remove this bend" onclick="routeDel('+i+')">✕</button></div>').join(''):'<div style="color:#6b7395;font-size:11px;">Straight connection – no bend points. “+ Add bend” puts one in the middle of the longest straight part.</div>';
+    const sl=document.getElementById('rtSliders');
+    if(routeActive>=0&&via[routeActive]){sl.style.display='block';['rtX','rtY','rtZ'].forEach((id,a)=>{document.getElementById(id).value=via[routeActive][a];});}else sl.style.display='none';
+    const e=routeEntry(selectedPipe.n1,selectedPipe.n2,false);
+    document.getElementById('rtReset').disabled=!routeIsUser(e);
+    document.getElementById('rtStraight').disabled=!via.length;
+    routeLenUpdate();
+}
+function showSelectedPipe(pick){
+    if(!pick||!pick.userData||!pick.userData.comp)return;
+    clearSelectedNode();
+    const ud=pick.userData,c=ud.comp,kind=String(c.type||'').toUpperCase(),nm=String(c.name).trim();
+    selectedPipe={comp:c,n1:ud.n1,n2:ud.n2,radius:(ud.line&&ud.line.userData&&ud.line.userData.radius)||0.007};
+    routeActive=-1;
+    document.getElementById('rtName').textContent=nm+(COMP_ROLE[nm.toUpperCase()]?' – '+COMP_ROLE[nm.toUpperCase()]:'');
+    document.getElementById('rtMeta').textContent=(COMP_KIND_LABEL[kind]||kind)+' · '+String(c.n1).trim()+' → '+String(c.n2).trim()+(Number(c.d)>0?' · d = '+(Number(c.d)*1000).toFixed(2)+' mm':'');
+    const pp=document.getElementById('selectedPipePanel');pp.style.display='block';try{pp.scrollIntoView({block:'nearest'});}catch(e){}
+    routePanelRender();buildRouteMarkers();
+}
+function clearSelectedPipe(){
+    selectedPipe=null;routeActive=-1;clearRouteMarkers();
+    const p=document.getElementById('selectedPipePanel');if(p)p.style.display='none';
+}
+function routePick(i,keepFocus){
+    if(!selectedPipe)return;
+    if(routeActive===i&&keepFocus)return;
+    routeActive=i;
+    if(keepFocus){document.querySelectorAll('#rtList .rt-row').forEach(r=>r.classList.toggle('on',Number(r.dataset.i)===i));const via=pipeVia(),sl=document.getElementById('rtSliders');if(via[i]){sl.style.display='block';['rtX','rtY','rtZ'].forEach((id,a)=>{document.getElementById(id).value=via[i][a];});}buildRouteMarkers();return;}
+    routePanelRender();buildRouteMarkers();
+}
+function routeSet(i,axis,val,live){
+    if(!selectedPipe||i<0)return;
+    const via=pipeVia();if(!via[i])return;
+    const v=decNum(val);
+    const inp=document.getElementById('rt'+i+'_'+axis);
+    if(!Number.isFinite(v)){if(inp){inp.style.borderColor='#e94560';inp.title='Enter a number';}return;}
+    if(inp){inp.style.borderColor='';inp.title='XYZ'[axis];}
+    via[i][axis]=v;
+    setPipeVia(selectedPipe.n1,selectedPipe.n2,via);
+    if(inp&&live)inp.value=v.toFixed(3);
+    if(!live){const sl=document.getElementById(['rtX','rtY','rtZ'][axis]);if(sl&&i===routeActive)sl.value=v;if(inp)inp.value=v.toFixed(3);}
+    document.getElementById('rtReset').disabled=false;
+    routeRedraw();
+}
+function routeAdd(){
+    if(!selectedPipe)return;
+    const a=nodePositions[selectedPipe.n1],b=nodePositions[selectedPipe.n2];if(!a||!b)return;
+    const via=pipeVia(),P=[[a.x,a.y,a.z]].concat(via,[[b.x,b.y,b.z]]);
+    let seg=-1;
+    if(routeActive>=0&&routeActive<via.length)seg=routeActive+1;
+    else{let best=-1;for(let i=0;i<P.length-1;i++){const d=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1],P[i+1][2]-P[i][2]);if(d>best){best=d;seg=i;}}}
+    const m=[0,1,2].map(k=>(P[seg][k]+P[seg+1][k])/2);
+    via.splice(seg,0,m);
+    setPipeVia(selectedPipe.n1,selectedPipe.n2,via);
+    routeActive=seg;routePanelRender();routeRedraw();
+}
+function routeDel(i){
+    if(!selectedPipe)return;
+    const via=pipeVia();if(!via[i])return;
+    via.splice(i,1);setPipeVia(selectedPipe.n1,selectedPipe.n2,via);
+    routeActive=via.length?Math.min(i,via.length-1):-1;routePanelRender();routeRedraw();
+}
+function routeStraight(){
+    if(!selectedPipe)return;
+    setPipeVia(selectedPipe.n1,selectedPipe.n2,[]);routeActive=-1;routePanelRender();routeRedraw();
+}
+function routeReset(){
+    if(!selectedPipe)return;
+    const e=routeEntry(selectedPipe.n1,selectedPipe.n2,false);if(!e)return;
+    const k=routeKeyOf(e),all=loadUserRoutes();delete all[k];storeUserRoutes(all);
+    userRouteOverrides=userRouteOverrides.filter(n=>n!==String(selectedPipe.comp.name).trim()&&n!==(e.name||k));
+    if(Object.prototype.hasOwnProperty.call(routeBase,k))e.via=JSON.parse(routeBase[k]);
+    else networkJsonComponents=networkJsonComponents.filter(x=>x!==e);
+    routeActive=-1;routePanelRender();routeRedraw();
 }
 
 function exportNodePositions(){
@@ -1382,17 +1655,17 @@ function exportNodePositions(){
         loc:nodePositions[id].loc||'',
         ...(nodePositions[id].kind?{kind:nodePositions[id].kind}:{})
     }));
-    const out={
-        info:'A320 Hydraulik-Knotenpositionen – editiert im Browser',
+    const out=Object.assign({},networkJsonRaw||{},{
+        info:(networkJsonRaw&&networkJsonRaw.info?String(networkJsonRaw.info).replace(/\s*\(edited in the browser.*\)$/,'')+' ':'A320 hydraulic node positions ')+'(edited in the browser, BOHEME v'+(window.BOHEME_V||'?')+')',
         nodes:nodes,
         components:(networkJsonComponents||[])
-    };
+    });
     const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
     const a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
     a.download='a320_network.json';
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 
 async function loadNodePositions() {
@@ -1420,6 +1693,8 @@ kind: n.kind || ''
 });
 }
 networkJsonComponents = Array.isArray(data.components) ? data.components : [];
+networkJsonRaw = data;
+applyUserRoutes();
 jsonNodeBase = {};
 Object.keys(nodePositions).forEach(id => { const q = nodePositions[id]; jsonNodeBase[id] = {x: q.x, y: q.y, z: q.z, desc: q.desc, loc: q.loc, kind: q.kind}; });
 applyUserNodePositions();
@@ -1699,7 +1974,7 @@ function reservoirKeys(){return Object.keys(nodePositions).filter(k=>nodePositio
 
 // ===== New nodes in 3D: provisional placement + user positions =====
 const USER_NODEPOS_KEY='boheme_user_node_positions';
-function loadUserNodePositions(){try{return JSON.parse(localStorage.getItem(USER_NODEPOS_KEY)||'{}');}catch(e){return {};}}
+function loadUserNodePositions(){let o={};try{o=JSON.parse(localStorage.getItem(USER_NODEPOS_KEY)||'{}');}catch(e){o={};}if(!o||typeof o!=='object'||Array.isArray(o))return {};const c={};Object.keys(o).forEach(k=>{const one={};one[k]=o[k];if(bohemeSettingOk('boheme_user_node_positions',JSON.stringify(one)))c[k]=o[k];});return c;}
 function saveUserNodePosition(name){
   const all=loadUserNodePositions(),p=nodePositions[name];if(!p)return;
   const b=jsonNodeBase[name];
@@ -1814,12 +2089,14 @@ const sumS=rows.reduce((a,r)=>a+r.Ls,0),sum3=rows.reduce((a,r)=>a+r.L3d,0);
 const th='padding:2px 4px;color:#6b7078;font-weight:600;border-bottom:1px solid #d8d6d0;';
 const td='padding:2px 4px;border-bottom:1px solid #eceae5;';
 let h='<div style="margin-bottom:6px;color:#333;">'+rows.length+' pipes R (scale from A320 length 37.57 m) – 3D route / schematic = '+rmin.toFixed(2)+' … '+rmax.toFixed(2)+'. '+(nBad?'<b style="color:#c2410c;">'+nBad+' outside ±25 %</b>':'<b style="color:#2e7d32;">All within ±25 %.</b>')+'</div>';
-if(userNodeOverrides.length)h+='<div style="margin:0 0 6px;padding:4px 6px;background:#fff4e5;border:1px solid #f0c48a;border-radius:3px;color:#7a4b00;">'+userNodeOverrides.length+' node(s) moved by you in this browser ('+userNodeOverrides.slice(0,6).join(', ')+(userNodeOverrides.length>6?' …':'')+'). <a href="#" onclick="resetUserNodePositions();return false;" style="color:#b5520b;">Reset to file positions</a></div>';
+if(userNodeOverrides.length)h+='<div style="margin:0 0 6px;padding:4px 6px;background:#fff4e5;border:1px solid #f0c48a;border-radius:3px;color:#7a4b00;">'+userNodeOverrides.length+' node(s) moved by you in this browser ('+userNodeOverrides.slice(0,6).map(hEsc).join(', ')+(userNodeOverrides.length>6?' …':'')+'). <a href="#" onclick="resetUserNodePositions();return false;" style="color:#b5520b;">Reset to file positions</a></div>';
+const rtN=routeDisplayNames(data);
+if(rtN.length)h+='<div style="margin:0 0 6px;padding:4px 6px;background:#fff4e5;border:1px solid #f0c48a;border-radius:3px;color:#7a4b00;">'+rtN.length+' route(s) edited by you in this browser ('+rtN.slice(0,6).map(hEsc).join(', ')+(rtN.length>6?' …':'')+'). <a href="#" onclick="resetAllUserRoutes();return false;" style="color:#b5520b;">Reset to file routes</a></div>';
 h+='<table style="width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;"><tr><td style="'+th+'">Pipe</td><td style="'+th+'">Nodes</td><td style="'+th+'text-align:right;">Schematic L</td><td style="'+th+'text-align:right;">3D route</td><td style="'+th+'text-align:right;">3D / sch.</td></tr>';
-rows.forEach(r=>{const b=bad(r);h+='<tr><td style="'+td+'color:#1f4e8c;font-weight:600;">'+r.name+'</td><td style="'+td+'color:#6b7078;">'+r.ends+'</td><td style="'+td+'text-align:right;">'+r.Ls.toFixed(1)+' m</td><td style="'+td+'text-align:right;">'+r.L3d.toFixed(1)+' m</td><td style="'+td+'text-align:right;font-weight:600;color:'+(b?'#c2410c':'#2e7d32')+';">'+r.ratio.toFixed(2)+'</td></tr>';});
+rows.forEach(r=>{const b=bad(r);h+='<tr><td style="'+td+'color:#1f4e8c;font-weight:600;">'+hEsc(r.name)+'</td><td style="'+td+'color:#6b7078;">'+hEsc(r.ends)+'</td><td style="'+td+'text-align:right;">'+r.Ls.toFixed(1)+' m</td><td style="'+td+'text-align:right;">'+r.L3d.toFixed(1)+' m</td><td style="'+td+'text-align:right;font-weight:600;color:'+(b?'#c2410c':'#2e7d32')+';">'+r.ratio.toFixed(2)+'</td></tr>';});
 h+='<tr><td style="padding:3px 4px;font-weight:600;" colspan="2">Sum</td><td style="padding:3px 4px;text-align:right;font-weight:600;">'+sumS.toFixed(1)+' m</td><td style="padding:3px 4px;text-align:right;font-weight:600;">'+sum3.toFixed(1)+' m</td><td style="padding:3px 4px;text-align:right;font-weight:600;">'+(sumS>0?(sum3/sumS).toFixed(2):'–')+'</td></tr></table>';
 if(other.length){h+='<details style="margin-top:6px;"><summary style="cursor:pointer;color:#333;">Other components ('+other.length+') – no schematic length, 3D route only</summary><table style="width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;margin-top:4px;"><tr><td style="'+th+'">Component</td><td style="'+th+'">Type</td><td style="'+th+'">Nodes</td><td style="'+th+'text-align:right;">3D route</td></tr>';
-other.forEach(r=>{h+='<tr><td style="'+td+'color:#1f4e8c;font-weight:600;">'+r.name+'</td><td style="'+td+'">'+r.type+'</td><td style="'+td+'color:#6b7078;">'+r.ends+'</td><td style="'+td+'text-align:right;">'+r.L3d.toFixed(1)+' m</td></tr>';});h+='</table></details>';}
+other.forEach(r=>{h+='<tr><td style="'+td+'color:#1f4e8c;font-weight:600;">'+hEsc(r.name)+'</td><td style="'+td+'">'+hEsc(r.type)+'</td><td style="'+td+'color:#6b7078;">'+hEsc(r.ends)+'</td><td style="'+td+'text-align:right;">'+r.L3d.toFixed(1)+' m</td></tr>';});h+='</table></details>';}
 h+='<div style="color:#6b7078;margin-top:6px;">Schematic L = length used by the solver (from the Comp sheet). 3D route = length of the drawn line in the aircraft. Display only – the solver always uses the schematic length.</div>';
 box.innerHTML=h;
 }
@@ -1848,6 +2125,7 @@ nodeMeshes = [];
 pickMeshes = [];
 if (typeof hoverClear === 'function') hoverClear();
 clearSelectedNode();
+clearSelectedPipe();
 
 if (!pipeGroup) {
 pipeGroup = new THREE.Group();
@@ -1936,9 +2214,27 @@ pick.userData = {kind: 'pick', comp: c, line, n1: k1, n2: k2, pts: pipePoints3D(
 pipeGroup.add(pick);
 pickMeshes.push(pick);
 window.pipeSegments.push({line:line, pick, n1:k1, n2:k2, radius});
+if (kind === 'P' || kind === 'UPM' || kind === 'UPT') {
+const pts = pipePoints3D(k1, k2);
+let pp = pts[Math.floor(pts.length / 2)];
+if (kind !== 'UPT' && pts.length > 2) pp = pts.reduce((a, b) => b.y < a.y ? b : a, pts[0]);
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.07, 24), new THREE.MeshPhongMaterial({color: kind === 'UPT' ? 0xc070ff : 0xe94560, emissive: kind === 'UPT' ? 0x220033 : 0x330008}));
+body.rotation.z = Math.PI / 2;
+body.position.copy(pp);
+body.renderOrder = 3;
+body.userData = {kind: 'component', name: c.name, n1: k1, n2: k2, radius: 0.032};
+pipeGroup.add(body);
+const lb = makeTextSprite(c.name + (kind === 'UPM' ? ' – engine-driven pump' : kind === 'UPT' ? (/a$/i.test(c.name) ? ' – PTU motor' : ' – PTU pump') : ' – pump'), kind === 'UPT' ? '#d9a6ff' : '#ff8a9a');
+lb.position.copy(pp);
+lb.position.y += 0.085;
+pipeGroup.add(lb);
+line.userData.marker = body;
+line.userData.markerLabel = lb;
+}
 renderedComponents++;
 });
 
+const rn0 = renderedNodes;
 usedReservoirs.forEach(key => {
 const p = nodePositions[key]; if (!p) return;
 const isYellow = /Y/i.test(key.replace(/^S/,''));
@@ -1952,7 +2248,8 @@ const lbl = makeTextSprite(isYellow ? 'S Yellow' : 'S Green', isYellow ? '#ffd74
 lbl.position.copy(pp); lbl.position.y += 0.14; lbl.position.x += 0.08; pipeGroup.add(lbl); tank.userData.label = lbl;
 renderedNodes++;
 });
-const nodeText = renderedNodes + ' / ' + (usedNodeNames.size + usedReservoirs.size) + ' nodes in 3D';
+const nTank = renderedNodes - rn0;
+const nodeText = (renderedNodes - nTank) + ' / ' + usedNodeNames.size + ' nodes + ' + nTank + ' / ' + usedReservoirs.size + ' reservoir' + (usedReservoirs.size === 1 ? '' : 's') + ' in 3D (one tank per circuit: S Green, S Yellow)';
 const compText = renderedComponents + ' / ' + data.components.length + ' components in 3D · pipe thickness ∝ inner diameter d';
 document.getElementById('node3dResults').textContent = nodeText;
 document.getElementById('pipe3dResults').textContent = compText;
@@ -2113,6 +2410,24 @@ dlg.querySelector('#avCell').textContent=cn(sr,sc)+(D[k(sr,sc)]?' (not empty)':'
 }
 function toggleRlF(){ValveRegistry.toggle('Rl_F');}
 
+const TOGGLE_RANGE={tglRlOn:[1e-12,1e12],tglRlOff:[1e-12,1e15],tglRkOn1:[1e-12,1e6],tglRkOn54:[1e-12,1e6],tglRkOff:[1e-15,1e6],itLambda:[1e-6,2],itDUcrit:[1e-15,1],itNiter:[1,100000],itKReD:[0,1],fluidT:[-150,400],pamb:[0.05,5],grav:[0.1,30],krough:[0,10],redcrit:[100,100000],itPtuDp:[0,10000]};
+const NAME_RE=/^[A-Za-z][A-Za-z0-9_.+\-]*$/;
+function bohemeSettingOk(k,v){
+  const js=()=>{try{return JSON.parse(v);}catch(e){return undefined;}};
+  const num=(x,a,b)=>{const t=String(x).trim();return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t)&&Number(t)>=a&&Number(t)<=b;};
+  if(/^boheme_toggle_/.test(k))return toggleOk(k.slice(14),v);
+  if(k==='boheme_flowcut')return num(v,0,99.999);
+  if(k==='boheme_ptu_mode')return /^(AUTO|ON|OFF)$/.test(v);
+  if(k==='boheme_ptu_logic'||k==='boheme_rlf')return /^[01]$/.test(v);
+  if(k==='boheme_pnom'){const o=js();return !!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(n=>NAME_RE.test(n)&&num(o[n],1e-6,1e5));}
+  if(k==='boheme_valves'){const o=js();return !!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(n=>/^R[LK]_[A-Za-z0-9_.+\-]*$/i.test(n)&&(typeof o[n]==='boolean'||(o[n]&&typeof o[n]==='object'&&(o[n].open===undefined||typeof o[n].open==='boolean')&&(o[n].rk===undefined||o[n].rk==='0.1'||o[n].rk==='0.54'))));}
+  if(k==='boheme_user_node_positions'){const o=js();return !!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(n=>{const u=o[n];return NAME_RE.test(n)&&u&&typeof u==='object'&&['x','y','z'].every(a=>num(u[a],-100,100))&&(u.desc==null||typeof u.desc==='string')&&(u.loc==null||typeof u.loc==='string');});}
+  if(k==='boheme_user_routes'){const o=js();return !!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(n=>{const u=o[n],ft=n.split('|');return ft.length===2&&ft.every(x=>NAME_RE.test(x))&&u&&typeof u==='object'&&Array.isArray(u.via)&&u.via.every(p=>Array.isArray(p)&&p.length===3&&p.every(c=>num(c,-100,100)))&&[u.name,u.label,u.type].every(x=>x==null||NAME_RE.test(String(x))||x==='')&&(typeof u.base==='string');});}
+  if(k==='boheme_fluid'){const o=js();return !!o&&typeof o==='object'&&typeof o.id==='string'&&/^[a-z0-9_]+$/i.test(o.id)&&o.model&&typeof o.model==='object'&&['rho0','beta','A','B','C','Tmin','Tmax'].every(a=>o.model[a]==null||Number.isFinite(Number(o.model[a])))&&(o.model.label==null||typeof o.model.label==='string')&&(o.model.note==null||typeof o.model.note==='string');}
+  if(/^boheme_comp_/.test(k))return NAME_RE.test(k.slice(12))&&typeof v==='string'&&v.length<5000;
+  return true;
+}
+function toggleOk(id,v){const t=String(v==null?'':v).trim();if(/^(itProtect|itZanke)$/.test(id))return /^(TRUE|FALSE)$/i.test(t);if(!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t))return false;const x=Number(t),R=TOGGLE_RANGE[id];return Number.isFinite(x)&&(!R||(x>=R[0]&&x<=R[1]))&&(id!=='itNiter'||Number.isInteger(x));}
 const TOGGLE_TO_TOOLBAR={itLambda:'pLambdaU',itKReD:'pKRelt',grav:'pG',krough:'pKrough',redcrit:'pRecrit'};
 const TOGGLE_TO_CHECK={itProtect:'pProtect',itZanke:'pZanke'};
 const TOGGLE_KEYS=['itPtuDp','tglRlOn','tglRlOff','tglRkOn1','tglRkOn54','tglRkOff','itLambda','itDUcrit','itNiter','itKReD','itProtect','itZanke','fluidT','pamb','grav','krough','redcrit'];
@@ -2120,13 +2435,18 @@ function fluidFromT(T){return{rho:1025*Math.exp(-0.00083*T),mue:0.0000517*Math.e
 function applyFluidT(){const el=document.getElementById('fluidT');if(!el)return;const T=Number(el.value);if(!Number.isFinite(T))return;const f=fluidFromT(T);document.getElementById('fluidRho').value=f.rho.toFixed(3);document.getElementById('fluidMue').value=f.mue.toPrecision(5);const r=document.getElementById('pRho'),m=document.getElementById('pMue');if(r)r.value=f.rho.toFixed(4);if(m)m.value=f.mue.toPrecision(6);}
 function isTrueText(v){return /^(wahr|true|1|ja|yes|on)$/i.test(String(v).trim());}
 function styleBoolToggle(el){const on=isTrueText(el.value);el.value=on?'TRUE':'FALSE';el.classList.toggle('on',on);el.classList.toggle('off',!on);}
+function bohemeFlowCut(){const el=document.getElementById('flowCut');const v=el?decNum(el.value):NaN;return Number.isFinite(v)&&v>=0&&v<100?v/100:0.01;}
+function setFlowCut(el){const v=decNum(el.value);if(!Number.isFinite(v)||v<0||v>=100){el.style.borderColor='#e94560';el.title='0 … 99 %';return;}el.style.borderColor='';el.title='';el.value=String(v);try{localStorage.setItem('boheme_flowcut',String(v));}catch(e){}try{if(window.BohemeScene3D&&BohemeScene3D.rebuild)BohemeScene3D.rebuild();}catch(e){}try{if(window.BohemeStudio&&BohemeStudio.redraw)BohemeStudio.redraw();}catch(e){}}
+;(function(){try{const v=localStorage.getItem('boheme_flowcut');const el=document.getElementById('flowCut');if(el&&v!=null){if(/^(\d+\.?\d*|\.\d+)$/.test(String(v).trim())&&Number(v)>=0&&Number(v)<100)el.value=v;else localStorage.removeItem('boheme_flowcut');}}catch(e){}})();
 function applyToggle(el){
   const id=el.id;
   let val=String(el.value).trim();
   if(/^[-+]?\d*,\d+$/.test(val)){val=val.replace(',','.');el.value=val;}
   if(TOGGLE_TO_CHECK[id]){styleBoolToggle(el);val=el.value;const cb=document.getElementById(TOGGLE_TO_CHECK[id]);if(cb)cb.checked=isTrueText(val);}
-  else if(val!==''&&!Number.isFinite(Number(val))){el.style.borderColor='#e94560';el.title='Please enter a number';return;}
+  else if(!toggleOk(id,val)){let prev=null;try{prev=localStorage.getItem('boheme_toggle_'+id);}catch(e){}if(prev===null)prev=el.defaultValue;const bad=val;el.value=prev;const rng=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(String(bad).trim())&&TOGGLE_RANGE[id];el.style.borderColor='#e94560';el.title=TOGGLE_RANGE[id]?'Plain decimal number, '+TOGGLE_RANGE[id][0]+' … '+TOGGLE_RANGE[id][1]:'Please enter a plain decimal number';if(typeof bohemeNotice==='function')bohemeNotice('“'+String(bad).replace(/[&<>"]/g,'')+'” '+(rng?'is outside the allowed range '+rng[0]+' … '+rng[1]:'is not a plain decimal number')+' – '+id+' stays at '+String(prev).replace(/[&<>"]/g,'')+'.','err');setTimeout(()=>{el.style.borderColor='';el.title='';},2500);return;}
+  if(!TOGGLE_TO_CHECK[id]){val=String(Number(val));el.value=val;}
   el.style.borderColor='';el.title='';
+  {const bn=document.getElementById('bhNotice');if(bn&&bn.style.display!=='none'&&/(is not a plain decimal number|is outside the allowed range [^–]*) – \w+ stays at/.test(bn.textContent))bohemeNotice('');}
   if(TOGGLE_TO_TOOLBAR[id]){const t=document.getElementById(TOGGLE_TO_TOOLBAR[id]);if(t)t.value=val;}
   if(['tglRlOn','tglRlOff','tglRkOn1','tglRkOn54','tglRkOff'].includes(id))ValveRegistry.applyAll();
   if(id==='fluidT')applyFluidT();
@@ -2139,7 +2459,7 @@ function syncTogglesToToolbar(){
   Object.keys(TOGGLE_TO_CHECK).forEach(id=>{const s=document.getElementById(id),t=document.getElementById(TOGGLE_TO_CHECK[id]);if(s&&t){styleBoolToggle(s);t.checked=isTrueText(s.value);}});
 }
 function bindToolbarToToggles(){
-  Object.keys(TOGGLE_TO_TOOLBAR).forEach(id=>{const t=document.getElementById(TOGGLE_TO_TOOLBAR[id]);if(t)t.addEventListener('change',()=>{const s=document.getElementById(id);if(s){s.value=t.value;localStorage.setItem('boheme_toggle_'+id,t.value);}});});
+  Object.keys(TOGGLE_TO_TOOLBAR).forEach(id=>{const t=document.getElementById(TOGGLE_TO_TOOLBAR[id]);if(t)t.addEventListener('change',()=>{const s=document.getElementById(id);if(s){s.value=t.value;applyToggle(s);t.value=s.value;}});});
   Object.keys(TOGGLE_TO_CHECK).forEach(id=>{const t=document.getElementById(TOGGLE_TO_CHECK[id]);if(t)t.addEventListener('change',()=>{const s=document.getElementById(id);if(s){s.value=t.checked?'TRUE':'FALSE';styleBoolToggle(s);localStorage.setItem('boheme_toggle_'+id,s.value);}});});
 }
 function cleanToggleJunk(){
@@ -2304,6 +2624,19 @@ function hasGridData(){
     return Object.keys(D).some(key => String(D[key] ?? '').trim() !== '');
 }
 
+function bohemeNotice(html,kind){
+  let n=document.getElementById('bhNotice');
+  if(!html){if(n)n.style.display='none';return;}
+  if(!n){n=document.createElement('div');n.id='bhNotice';n.setAttribute('role','status');n.innerHTML='<span class="bhn-t"></span><button type="button" class="bhn-x" title="Close" aria-label="Close">✕</button>';n.querySelector('.bhn-x').addEventListener('click',()=>{n.style.display='none';});}
+  const host=document.getElementById('wbViewport')||document.body;
+  if(n.parentElement!==host)host.appendChild(n);
+  n.className='bhn-'+(kind||'info')+(host===document.body?' bhn-fixed':'');
+  n.querySelector('.bhn-t').innerHTML=html;n.style.display='flex';n.dataset.kind=kind||'info';
+}
+function hEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function bohemeCleanGrid(o){const out={};if(!o||typeof o!=='object'||Array.isArray(o))return out;Object.keys(o).forEach(k=>{if(!/^\d+,\d+$/.test(k))return;const v=o[k];if(typeof v==='string')out[k]=v;else if(typeof v==='number'&&Number.isFinite(v))out[k]=String(v);else if(typeof v==='boolean')out[k]=String(v);});return out;}
+function bohemeGridSig(o){const t=JSON.stringify(Object.keys(o||{}).filter(k=>String(o[k]).trim()!=='').sort().map(k=>[k,String(o[k]).trim()]));let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+t.length;}
+function bohemeLoadStandardModel(){if(!confirm('Load the standard A320 model with its standard settings (valves, temperature, fluid, PTU, solver and ISO inputs)? The grid and these settings in this browser are replaced – use Save first to keep them. Edited 3D node positions and pipe routes are kept (reset them in the 3D tab).'))return;try{Object.keys(localStorage).filter(k=>BOHEME_SAVE_KEYS.test(k)&&!BOHEME_KEEP_ON_RESET.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.removeItem('boheme_data');localStorage.removeItem('boheme_default_sig');localStorage.setItem('boheme_force_default','1');}catch(e){}location.reload();}
 async function loadDefaultBohemeData(){
     try{
         const response = await fetch('boheme_data.json', {cache:'no-store'});
@@ -2324,8 +2657,25 @@ async function loadDefaultBohemeData(){
             throw new Error('boheme_data.json contains no grid data.');
         }
 
+        let force=false;try{force=localStorage.getItem('boheme_force_default')==='1';localStorage.removeItem('boheme_force_default');}catch(e){}
+        let storedD=null;try{const st=JSON.parse(localStorage.getItem('boheme_data')||'null');if(st&&st.D&&Object.keys(st.D).length)storedD=st.D;}catch(e){}
+        let sigOld=null;try{sigOld=localStorage.getItem('boheme_default_sig');}catch(e){}
+        let op=null;try{op=localStorage.getItem('boheme_just_opened');localStorage.removeItem('boheme_just_opened');}catch(e){}
+        if(!force&&storedD&&bohemeGridSig(storedD)!==(sigOld!==null?sigOld:bohemeGridSig(incomingD))){
+            const status=document.getElementById('statusInfo');
+            const escO=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+            let stdS=false;try{stdS=localStorage.getItem('boheme_just_opened_std')==='1';localStorage.removeItem('boheme_just_opened_std');}catch(e){}
+            let rej='';try{rej=localStorage.getItem('boheme_just_opened_rej')||'';localStorage.removeItem('boheme_just_opened_rej');}catch(e){}
+            const msgO=(rej?'Some settings in the file were invalid and were not applied: '+escO(rej)+'. ':'')+(op?'Project “'+escO(op)+'” opened'+(stdS?' – the file holds only the grid, so the standard settings (valves, temperature, fluid, PTU, ISO inputs) were applied':'')+' – press Solve. ':'Your last model was restored from this browser. ')+'<a href="#" onclick="bohemeLoadStandardModel();return false;">Load the standard A320 model</a>';
+            if(status){status.innerHTML=msgO;}
+            let shown=false;try{shown=sessionStorage.getItem('boheme_restored_shown')==='1';sessionStorage.setItem('boheme_restored_shown','1');}catch(e){}
+            if(op||!shown)setTimeout(()=>bohemeNotice(msgO,'info'),300);
+            console.log('BOHEME: user model kept,',Object.keys(D).length,'cells');
+            return;
+        }
+
         Object.keys(D).forEach(key => delete D[key]);
-        Object.assign(D, incomingD);
+        Object.assign(D, bohemeCleanGrid(incomingD));
         cleanToggleJunk();
 
         Object.keys(customColors).forEach(key => delete customColors[key]);
@@ -2333,8 +2683,10 @@ async function loadDefaultBohemeData(){
             Object.assign(customColors, parsed.customColors);
         }
         pruneCellColors();
+        if(typeof ValveRegistry!=='undefined'){ValveRegistry.valves=new Map();ValveRegistry.refresh();ValveRegistry.render();}
 
         localStorage.setItem('boheme_data', JSON.stringify({D, customColors}));
+        try{localStorage.setItem('boheme_default_sig',bohemeGridSig(D));}catch(e){}
         renderGridData();
         sel(4,2);
 
@@ -2342,6 +2694,9 @@ async function loadDefaultBohemeData(){
 
         const status = document.getElementById('statusInfo');
         if(status) status.textContent = 'Data loaded from boheme_data.json';
+        let rejD='';try{rejD=localStorage.getItem('boheme_just_opened_rej')||'';localStorage.removeItem('boheme_just_opened_std');localStorage.removeItem('boheme_just_opened_rej');}catch(e){}
+        if(op) setTimeout(()=>bohemeNotice((rejD?'Some settings in the file were invalid and were not applied: '+hEsc(rejD)+'. ':'')+'Project “'+hEsc(op)+'” opened – its grid is identical to the standard A320 model. Press Solve.','info'),300);
+        else if(force) setTimeout(()=>bohemeNotice('Standard A320 model loaded with its standard settings. Press Solve.','info'),300);
     }catch(err){
         console.warn('boheme_data.json could not be loaded automatically:', err);
 
@@ -2481,6 +2836,12 @@ function handleFI(e){if(e.key==='Enter'){cf(true);e.preventDefault()}if(e.key===
 let gridKeysActive=false;
 document.addEventListener('pointerdown',e=>{gridKeysActive=!!(e.target&&e.target.closest&&e.target.closest('#grid, .formula-bar, #fi'));},true);
 window.bohemeGridActive=()=>{const g=document.getElementById('grid');return gridKeysActive&&!!(g&&g.offsetParent);};
+;(function(){const cr=document.getElementById('cellRef');if(!cr)return;cr.readOnly=false;cr.setAttribute('autocapitalize','characters');cr.setAttribute('autocorrect','off');cr.setAttribute('autocomplete','off');cr.setAttribute('spellcheck','false');cr.title='Type a cell address (e.g. H17) and press Enter to jump there';
+const back=()=>{cr.value=cn(sr,sc);cr.classList.remove('bad');};
+const go=()=>{const m=String(cr.value).trim().toUpperCase().match(/^([A-Z]{1,2})\s*(\d{1,3})$/);if(!m){cr.classList.add('bad');return;}let c=0;for(const ch of m[1])c=c*26+(ch.charCodeAt(0)-64);const r=+m[2];if(r<1||r>R||c<1||c>C){cr.classList.add('bad');return;}cr.classList.remove('bad');sel(r,c);const t=getCell(r,c),w=t&&t.closest('.grid-wrap');if(w){const tr=t.getBoundingClientRect(),wr=w.getBoundingClientRect();w.scrollTop+=tr.top-wr.top-w.clientHeight/2+tr.height/2;w.scrollLeft+=tr.left-wr.left-w.clientWidth/2+tr.width/2;}const fi=document.getElementById('fi');if(fi)fi.focus();};
+cr.addEventListener('focus',()=>setTimeout(()=>{try{cr.select();}catch(e){}},0));
+cr.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();go();}else if(e.key==='Escape'){back();cr.blur();}});
+cr.addEventListener('blur',()=>{if(cr.classList.contains('bad')||String(cr.value).trim().toUpperCase()!==cn(sr,sc))back();});})();
 document.addEventListener('keydown',e=>{
 if(!window.bohemeGridActive())return;
 const ae=document.activeElement;
@@ -2513,8 +2874,8 @@ try{
 const data = localStorage.getItem('boheme_data');
 if(data){
 const parsed = JSON.parse(data);
-Object.assign(D, parsed.D || {});
-Object.assign(customColors, parsed.customColors || {});
+Object.assign(D, bohemeCleanGrid(parsed && parsed.D));
+if (parsed && parsed.customColors && typeof parsed.customColors === 'object') Object.keys(parsed.customColors).forEach(k => { if (typeof parsed.customColors[k] === 'string') customColors[k] = parsed.customColors[k]; });
 pruneCellColors();
 }
 const toggleKeys = ['itPtuDp','tglRlOn','tglRlOff','tglRkOn1','tglRkOn54','tglRkOff','itLambda','itDUcrit','itNiter','itKReD','itProtect','itZanke','fluidT','pamb','grav','krough','redcrit'];
@@ -2522,19 +2883,26 @@ toggleKeys.forEach(id => {
 const el = document.getElementById(id);
 if(el){
 const saved = localStorage.getItem('boheme_toggle_' + id);
-if(saved !== null) el.value = saved;
+const okS = saved !== null && toggleOk(id, saved);
+if(okS) el.value = saved; else if(saved !== null) localStorage.removeItem('boheme_toggle_' + id);
 }
 });
 }catch(e){}
 }
 
+const BOHEME_SAVE_KEYS = /^boheme_(toggle_.+|ptu_mode|ptu_logic|valves|rlf|fluid|flowcut|pnom|user_routes|user_node_positions|iso.*|comp_.+|parking)$/;
+const BOHEME_KEEP_ON_RESET = /^boheme_(user_(routes|node_positions)|parking|comp_.+)$/;
 function saveDataToFile() {
 try {
-const data = localStorage.getItem('boheme_data');
-if (!data) {
+const raw = localStorage.getItem('boheme_data');
+if (!raw) {
 alert('No data to save!');
 return;
 }
+const base = JSON.parse(raw), settings = {};
+Object.keys(localStorage).forEach(k => { if (BOHEME_SAVE_KEYS.test(k)) settings[k] = localStorage.getItem(k); });
+if (settings.boheme_iso_inputs) { try { const o = JSON.parse(settings.boheme_iso_inputs), c = {}; Object.keys(o).forEach(id => { if (typeof isoInputOk !== 'function' || isoInputOk(id, o[id])) c[id] = o[id]; }); settings.boheme_iso_inputs = JSON.stringify(c); } catch (e) { delete settings.boheme_iso_inputs; } }
+const data = JSON.stringify(Object.assign({}, base, {settings, savedBy: 'BOHEME v' + (window.BOHEME_V || '?'), savedAt: new Date().toISOString()}));
 const blob = new Blob([data], {type: 'application/json'});
 const url = URL.createObjectURL(blob);
 const a = document.createElement('a');
@@ -2543,7 +2911,7 @@ a.download = 'boheme_data.json';
 document.body.appendChild(a);
 a.click();
 document.body.removeChild(a);
-URL.revokeObjectURL(url);
+setTimeout(() => URL.revokeObjectURL(url), 30000);
 } catch(e) {
 alert('Error saving: ' + e.message);
 }
@@ -2556,9 +2924,45 @@ const reader = new FileReader();
 reader.onload = function(e) {
 try {
 const data = e.target.result;
-JSON.parse(data);
-localStorage.setItem('boheme_data', data);
-alert('Data loaded successfully! Page will reload.');
+const parsed = JSON.parse(data);
+const isGrid = o => o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).some(k => /^\d+,\d+$/.test(k));
+const gD0 = parsed && isGrid(parsed.D) ? parsed.D : parsed && isGrid(parsed.grid) ? parsed.grid : isGrid(parsed) ? parsed : null;
+const gD = gD0 ? bohemeCleanGrid(gD0) : null;
+if (!gD || !Object.keys(gD).length) { alert('This file is not a BOHEME project – no schematic grid (cells like "4,2") was found. Nothing was changed.'); event.target.value = ''; return; }
+const cc0 = (parsed && parsed.customColors && typeof parsed.customColors === 'object') ? parsed.customColors : {};
+const grid = {D: gD, customColors: Object.fromEntries(Object.entries(cc0).filter(e => typeof e[1] === 'string'))};
+const snap = {}; Object.keys(localStorage).filter(k => k === 'boheme_data' || BOHEME_SAVE_KEYS.test(k) || /^boheme_just_opened/.test(k)).forEach(k => { snap[k] = localStorage.getItem(k); });
+const rejected = [];
+try {
+if (parsed && parsed.settings && typeof parsed.settings === 'object') {
+const st = parsed.settings;
+Object.keys(localStorage).filter(k => BOHEME_SAVE_KEYS.test(k) && !BOHEME_KEEP_ON_RESET.test(k)).forEach(k => localStorage.removeItem(k));
+Object.keys(st).forEach(k => {
+if (!BOHEME_SAVE_KEYS.test(k)) return;
+const v = st[k] == null ? '' : String(st[k]);
+if (!/^boheme_(parking|iso_inputs)$/.test(k) && !bohemeSettingOk(k, v)) { rejected.push(k.replace(/^boheme_/, '')); return; }
+if (k === 'boheme_parking') { let inc = []; try { inc = JSON.parse(v); } catch (er) { rejected.push('parked variants'); return; } if (!Array.isArray(inc)) { rejected.push('parked variants'); return; } const incC = spClean(inc); if (incC.length < inc.length) rejected.push((inc.length - incC.length) + ' invalid parked variant(s)'); const loc = spAll(), locN = new Set(loc.map(x => x.name)); const sig = o => JSON.stringify(Object.keys(o).sort().map(q => [q, o[q]])); const locSig = new Set(loc.map(y => sig(y.D)));
+const ren = incC.map(x => { if (locSig.has(sig(x.D))) return null; if (!locN.has(x.name)) return x; let n = x.name + ' (file)', i = 2; while (locN.has(n)) n = x.name + ' (file ' + (i++) + ')'; locN.add(n); return Object.assign({}, x, { name: n }); }).filter(Boolean); localStorage.setItem(k, JSON.stringify(loc.concat(ren))); return; }
+if (/^boheme_comp_/.test(k)) { const cur = localStorage.getItem(k); if (cur != null && cur.trim() && (cur === v || cur.indexOf('— from file: ' + v) >= 0)) return; if (cur != null && cur !== v && cur.trim()) { localStorage.setItem(k, cur + (v.trim() ? '\n— from file: ' + v : '')); return; } }
+if (/^boheme_toggle_/.test(k)) { const id = k.slice(14); if (!toggleOk(id, v)) { rejected.push(id + ' = “' + v.slice(0, 20) + '”'); return; } }
+if (k === 'boheme_iso_inputs') { let o = {}; try { o = JSON.parse(v); } catch (er) { rejected.push('ISO inputs'); return; } const clean = {}; Object.keys(o || {}).forEach(id => { if (ISO_INPUT_RE.test(id) && (typeof isoInputOk !== 'function' || isoInputOk(id, o[id]))) clean[id] = String(o[id]); else rejected.push(id + ' = “' + String(o[id]).slice(0, 20) + '”'); }); localStorage.setItem(k, JSON.stringify(clean)); return; }
+localStorage.setItem(k, v);
+});
+} else {
+Object.keys(localStorage).filter(k => BOHEME_SAVE_KEYS.test(k) && !BOHEME_KEEP_ON_RESET.test(k)).forEach(k => localStorage.removeItem(k));
+localStorage.setItem('boheme_just_opened_std', '1');
+}
+localStorage.setItem('boheme_data', JSON.stringify(grid));
+localStorage.setItem('boheme_just_opened', file.name||'project');
+if (rejected.length) localStorage.setItem('boheme_just_opened_rej', rejected.slice(0, 6).join(', ') + (rejected.length > 6 ? ' … (' + rejected.length + ' in total)' : ''));
+} catch (qe) {
+Object.keys(localStorage).filter(k => k === 'boheme_data' || BOHEME_SAVE_KEYS.test(k) || /^boheme_just_opened/.test(k)).forEach(k => localStorage.removeItem(k));
+Object.keys(snap).forEach(k => { try { if (snap[k] != null) localStorage.setItem(k, snap[k]); } catch (er) {} });
+alert('The project could not be stored in this browser (' + (qe && qe.name === 'QuotaExceededError' ? 'the file is too large for the browser storage' : (qe && qe.message || qe)) + '). Nothing was changed.');
+event.target.value = '';
+return;
+}
+alert('Project loaded – the page reloads now.');
 location.reload();
 } catch(err) {
 alert('Error loading: ' + err.message);
@@ -2575,8 +2979,19 @@ status.textContent = 'Solver starting...';
 
 try {
 if (networkLoadPromise) await networkLoadPromise;
+const inErr=(window.BohemeWorkbench&&BohemeWorkbench.inputErrors)?BohemeWorkbench.inputErrors():[];
+if(inErr.length){
+const escI=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+status.innerHTML='Not solved – invalid input in '+inErr.length+' component'+(inErr.length>1?'s':'')+': '+inErr.slice(0,4).map(x=>'<b>'+escI(x.item)+'</b> ('+escI(x.detail)+')').join(' · ')+(inErr.length>4?' …':'')+'. Fix the cell'+(inErr.length>1?'s':'')+' and press Solve.'+(loadedResults?' The tables still show the last valid solution.':'');
+status.style.color='#ff6b6b';
+bohemeNotice(status.innerHTML,'err');
+if(window.BohemeStudio&&BohemeStudio.state){BohemeStudio.state.stale=true;BohemeStudio.state.lastError='input';}
+if(window.BohemeWorkbench&&BohemeWorkbench.renderAll)try{BohemeWorkbench.renderAll();}catch(e){}
+return;
+}
 const result = await runPythonSolver();
 loadedResults = result;
+bohemeNotice('');
 
 drawNetwork(result);
 updateResultTable(result);
@@ -2599,7 +3014,11 @@ if (unconnected.length) { status.textContent += ' | ⚠ ' + unconnected.join(', 
 } catch (err) {
 console.warn(err);
 const em=String(err?.message||err);const ex=em.split('\n').map(x=>x.trim()).filter(Boolean).reverse().find(x=>/^(\w+Error|Exception)\b/.test(x));
-status.textContent = 'Solver error: ' + (ex?ex.replace(/^\w+(Error)?:\s*|^Exception:\s*/,''):em.split('\n').pop());
+let msg=(ex?ex.replace(/^\w+(Error)?:\s*|^Exception:\s*/,''):em.split('\n').pop());
+if(/division by zero|not complex|could not convert|math domain|invalid value|overflow/i.test(msg))msg='The solver hit an invalid number ('+msg+'). Check the input values – Model Check → Input data names the component.';
+if(/No component found/i.test(msg)){const vals=Object.values(D).map(v=>String(v).trim()).filter(Boolean);msg=!vals.length?'The model is empty – nothing to solve. Load the A320 model (Open) or draw a network.':!vals.some(v=>/^S(_\w+)?$/i.test(v.split(/\s+/)[0]))?'No reservoir S left in the model – every circuit needs a tank S as its pressure reference, so no component is connected on both sides. Add a reservoir (Library → Reservoir / ambient) or press Undo.':'No component is connected to two nodes – check that every pipe, pump and consumer has a node or a reservoir on both ends.';}
+status.textContent = 'Solver error: ' + msg + (typeof loadedResults!=='undefined'&&loadedResults?' · The tables still show the last valid solution.':'');
+bohemeNotice(status.innerHTML,'err');
 status.style.color='#ff6b6b';
 }
 }
@@ -2642,9 +3061,9 @@ const kind=String(c.type||'').toUpperCase();
 const rdShown=(kind.startsWith('U')||kind==='P')?c.rd:0;   // Excel lists rd only for U/P components
 const q=Number(c.q);
 const qClass=Number.isFinite(q)?(q>=0?'q-pos':'q-neg'):'val';
-cells+=`<td style="color:#6fc3f7;">${c.name||'?'}</td><td>${c.n1||'?'}</td><td>${c.n2||'?'}</td>
+cells+=`<td style="color:#6fc3f7;">${hEsc(c.name||'?')}</td><td>${hEsc(c.n1||'?')}</td><td>${hEsc(c.n2||'?')}</td>
 <td class="val">${fmtNumber(c.rval,4)}</td><td class="val">${fmtNumber(rdShown,3)}</td><td class="val">${fmtNumber(c.dpoc,3)}</td><td class="val">${fmtNumber(c.qsc,3)}</td>
-<td class="val">${fmtNumber(c.l,2)}</td><td class="val">${fmtNumber(c.d,4)}</td>
+<td class="val">${fmtNumber(c.l,2)}</td><td class="val" title="${Number.isFinite(Number(c.d))?(Number(c.d)*1000).toFixed(2)+' mm':''}">${fmtNumber(c.d,5)}</td>
 <td class="${qClass}">${fmtNumber(c.q,4)}</td><td class="val">${fmtNumber(c.absQ,4)}</td><td class="val">${fmtNumber(c.u,4)}</td><td class="val">${fmtNumber(c.reD,1)}</td>
 <td class="val">${fmtNumber(c.qdyn,6)}</td><td class="val">${fmtNumber(c.dp,4)}</td><td class="val">${fmtNumber(c.pow,4)}</td>`;
 }else{cells+='<td></td>'.repeat(16);}
@@ -2704,12 +3123,20 @@ pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
 pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
 raycaster.setFromCamera(pointer, camera);
+if(routeMarkers.length){
+let bi=-1,bd=Infinity;
+routeMarkers.forEach(m=>{const q=m.position.clone().project(camera);if(q.z>1)return;const sx=rect.left+(q.x+1)/2*rect.width,sy=rect.top+(1-q.y)/2*rect.height,d=Math.hypot(sx-event.clientX,sy-event.clientY);if(d<bd){bd=d;bi=m.userData.idx;}});
+if(bi>=0&&bd<=(event.pointerType==='touch'?26:14)){routePick(bi);return;}
+}
 const hits = raycaster.intersectObjects(nodeMeshes, false);
 
 if(hits.length){
+clearSelectedPipe();
 showSelectedNode(hits[0].object);
 }else{
 clearSelectedNode();
+const ph = raycaster.intersectObjects(pickMeshes, false);
+if(ph.length) showSelectedPipe(nearestPick(raycaster.ray, ph)); else clearSelectedPipe();
 }
 });
 
@@ -2963,7 +3390,7 @@ function gl3dNote(html){const n=document.getElementById('gl3dNote');if(!n)return
 (function(){
 const SIZES=['S','M','L'];
 let rp={size:'M',hidden:false};
-try{Object.assign(rp,JSON.parse(localStorage.getItem('boheme_rp')||'{}'));}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('boheme_rp')||'{}');if(o&&SIZES.includes(o.size))rp.size=o.size;if(o&&typeof o.hidden==='boolean')rp.hidden=o.hidden;}catch(e){}
 function apply(){
 const t=document.getElementById('tab-view3d');if(!t)return;
 t.classList.remove('rp-S','rp-L');
@@ -2996,13 +3423,16 @@ const dirs={front:[0,1,14],top:[0,14,0.1],side:[14,1,0]};
 if(dirs[view]&&window.fitAircraftCamera)window.fitAircraftCamera(dirs[view],true);
 }
 
-function bohemeHint3D(){const vh=document.querySelector('.viewer-hint');if(!vh)return;const stale=!!(window.BohemeStudio&&BohemeStudio.state&&BohemeStudio.state.stale);const pf=(!stale&&window.BohemeWorkbench&&BohemeWorkbench.physics&&typeof loadedResults!=='undefined'&&loadedResults)?BohemeWorkbench.physics(loadedResults).filter(f=>f.lvl==='fail'):[];vh.innerHTML=stale?'<b style="color:#ffb74d">Model changed – the 3D view shows the last solved network. Press Solve to show your changes.</b>':pf.length?'<b style="color:#e53935">⚠ Solution not physical: '+pf.slice(0,2).map(f=>String(f.item).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))).join(' · ')+(pf.length>2?' …':'')+' – details in Comp → Model Check</b>':'Rotate: drag mouse | Zoom: scroll | Hover: pipe / node info | Node: click to edit';}
+;(function(){const ah=()=>{if(window.CSS&&CSS.supports&&CSS.supports('height','100dvh'))return;document.documentElement.style.setProperty('--app-h',window.innerHeight+'px');};ah();window.addEventListener('resize',ah);window.addEventListener('orientationchange',()=>setTimeout(ah,250));})();
+;(function(){const kb=()=>!!(window.visualViewport&&window.visualViewport.height<window.innerHeight-120);const fix=()=>{const de=document.documentElement,bd=document.body;if((window.scrollY||window.scrollX||de.scrollTop||(bd&&bd.scrollTop))&&!kb()){window.scrollTo(0,0);de.scrollTop=0;if(bd)bd.scrollTop=0;}};window.addEventListener('scroll',fix,{passive:true});document.addEventListener('focusout',()=>setTimeout(fix,80));if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>setTimeout(fix,80));window.addEventListener('orientationchange',()=>setTimeout(fix,300));})();
+function bohemeHint3D(){const vh=document.querySelector('.viewer-hint');if(!vh)return;const stale=!!(window.BohemeStudio&&BohemeStudio.state&&BohemeStudio.state.stale);const pf=(!stale&&window.BohemeWorkbench&&BohemeWorkbench.physics&&typeof loadedResults!=='undefined'&&loadedResults)?BohemeWorkbench.physics(loadedResults).filter(f=>f.lvl==='fail'):[];vh.innerHTML=stale?'<b style="color:#ffb74d">Model changed – the 3D view shows the last solved network. Press Solve to show your changes.</b>':pf.length?'<b style="color:#e53935">⚠ Solution not physical: '+pf.slice(0,2).map(f=>String(f.item).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))).join(' · ')+(pf.length>2?' …':'')+' – details in Comp → Model Check</b>':((window.matchMedia&&matchMedia('(pointer: coarse)').matches)?'Rotate: one finger | Zoom: pinch | Pan: two fingers | Tap a node or a pipe to edit it':'Rotate: drag mouse | Zoom: scroll | Hover: pipe / node info | Click a node or a pipe to edit it');}
 function switchTab(tabName, event){
 document.querySelectorAll('.tab-content').forEach(tab=>{tab.classList.remove('active')});
 document.querySelectorAll('.tab-btn').forEach(btn=>{btn.classList.remove('active')});
 document.getElementById('tab-'+tabName).classList.add('active');
 if(event&&event.target){event.target.classList.add('active')}
 else{document.querySelector('.tab-btn[onclick*="'+tabName+'"]').classList.add('active')}
+if(tabName==='iso'&&typeof isoUpdate==='function'){try{isoUpdate();}catch(e){console.warn(e);}}
 if(tabName==='view3d'){
 bohemeHint3D();
 setTimeout(()=>{
@@ -3031,9 +3461,11 @@ function spLoadExcelReference(){
   renderGridData();saveToLocalStorage();updateUI();
   spSay('Excel reference loaded – Solve: 18 iterations, N02 = 209.2373 bar expected',true);
 }
-function spAll(){ try{ return JSON.parse(localStorage.getItem(SP_KEY)||'[]'); }catch(e){ return []; } }
+function spPrim(x){return (typeof x==='string'||(typeof x==='number'&&Number.isFinite(x))||typeof x==='boolean')?String(x):null;}
+function spClean(a){ if(!Array.isArray(a)) return []; const out=[]; a.forEach(v=>{ if(!v||typeof v!=='object'||Array.isArray(v)) return; const name=spPrim(v.name); if(name===null||!name.trim()||out.some(o=>o.name===name)) return; const Dc=bohemeCleanGrid(v.D); if(!Object.keys(Dc).some(q=>String(Dc[q]).trim())) return; const ts=(typeof v.ts==='number'&&Number.isFinite(v.ts))||typeof v.ts==='string'?v.ts:''; out.push({name,note:spPrim(v.note)||'',ts,D:bohemeCleanGrid(v.D),customColors:(v.customColors&&typeof v.customColors==='object'&&!Array.isArray(v.customColors))?Object.fromEntries(Object.entries(v.customColors).filter(e=>typeof e[1]==='string')):{}}); }); return out; }
+function spAll(){ let a=[]; try{ a=JSON.parse(localStorage.getItem(SP_KEY)||'[]'); }catch(e){ a=[]; } return spClean(a); }
 function spWrite(a){ localStorage.setItem(SP_KEY, JSON.stringify(a)); }
-function spSay(t,ok){ const m=document.getElementById('spMsg'); if(m){ m.textContent=t; m.style.color=ok?'#4caf50':'#e94560'; setTimeout(()=>{m.textContent='';},4000);} }
+function spSay(t,ok){ const m=document.getElementById('spMsg'); if(m){ m.textContent=t; m.style.color=ok?'#4caf50':'#e94560'; clearTimeout(spSay.t); spSay.t=setTimeout(()=>{m.textContent='';},4000);} }
 function spCount(d){
   let co=0, ns=new Set();
   for(const ky in d){
@@ -3083,17 +3515,18 @@ function spExport(name){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
   a.download='boheme_'+name.replace(/[^a-zA-Z0-9_-]+/g,'_')+'.json';
-  a.click(); URL.revokeObjectURL(a.href);
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 function spImport(ev){
   const f=ev.target.files&&ev.target.files[0]; if(!f) return;
   const rd=new FileReader();
   rd.onload=e=>{
     try{
-      const v=JSON.parse(e.target.result);
-      if(!v||typeof v.D!=='object') throw new Error('no grid data in file');
-      v.name=v.name||f.name.replace(/\.json$/,'');
-      v.ts=v.ts||new Date().toISOString();
+      const v0=JSON.parse(e.target.result);
+      if(!v0||typeof v0!=='object'||Array.isArray(v0)||!v0.D||typeof v0.D!=='object') throw new Error('no grid data in file');
+      if(spPrim(v0.name)===null) v0.name=f.name.replace(/\.json$/,'');
+      if(typeof v0.ts!=='string'&&typeof v0.ts!=='number') v0.ts=new Date().toISOString();
+      const v=spClean([v0])[0]; if(!v||!Object.keys(v.D).length) throw new Error('no valid grid cells in file');
       const arr=spAll(); const i=arr.findIndex(x=>x.name===v.name);
       if(i>=0){ if(!confirm('Variant "'+v.name+'" exists. Overwrite?')) return; arr[i]=v; } else arr.push(v);
       spWrite(arr); spRender(); spSay('Imported "'+v.name+'".',true);
@@ -3113,8 +3546,8 @@ function spRender(){
     const st=spCount(v.D||{});
     const d=new Date(v.ts);
     const ds=isNaN(d)?'—':d.toLocaleDateString()+' '+d.toLocaleTimeString().slice(0,5);
-    const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-    const jn=v.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const jn=esc(v.name);
     return '<tr style="border-bottom:1px solid #1a2a4a;">'+
       '<td style="padding:6px 8px;color:#ffdd44;font-weight:bold;">'+esc(v.name)+'</td>'+
       '<td style="padding:6px 8px;color:#aac;">'+esc(v.note)+'</td>'+
@@ -3122,13 +3555,14 @@ function spRender(){
       '<td style="padding:6px 8px;text-align:center;">'+st.c+'</td>'+
       '<td style="padding:6px 8px;text-align:center;">'+st.n+'</td>'+
       '<td style="padding:6px 8px;text-align:center;white-space:nowrap;">'+
-        '<button onclick="spLoad(\''+jn+'\')" style="'+bs+'background:#0f3460;color:#fff;">Load</button>'+
-        '<button onclick="spExport(\''+jn+'\')" style="'+bs+'background:#1a1a2e;color:#aac;">Export</button>'+
-        '<button onclick="spDelete(\''+jn+'\')" style="'+bs+'background:#1a1a2e;color:#e94560;">Delete</button>'+
+        '<button type="button" data-sp-act="load" data-sp-name="'+jn+'" style="'+bs+'background:#0f3460;color:#fff;">Load</button>'+
+        '<button type="button" data-sp-act="export" data-sp-name="'+jn+'" style="'+bs+'background:#1a1a2e;color:#aac;">Export</button>'+
+        '<button type="button" data-sp-act="delete" data-sp-name="'+jn+'" style="'+bs+'background:#1a1a2e;color:#e94560;">Delete</button>'+
       '</td></tr>';
   }).join('');
+  if(!tb.__spBound){ tb.__spBound=true; tb.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-sp-act]'); if(!b) return; const n=b.getAttribute('data-sp-name'); const a=b.getAttribute('data-sp-act'); if(a==='load') spLoad(n); else if(a==='export') spExport(n); else if(a==='delete') spDelete(n); }); }
 }
-setTimeout(spRender,200);
+setTimeout(()=>{try{spRender();}catch(e){console.warn('Parking list',e);}},200);
 
 try{
     init();

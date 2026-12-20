@@ -321,13 +321,13 @@
     document.addEventListener('click', e => { if (!e.target.closest('#wbFly')) $('#wbFly').classList.remove('open'); });
     $$('[data-tl]').forEach(b => b.addEventListener('click', () => { W.tabL = b.dataset.tl; tabs(); save(); }));
     $$('[data-tr]').forEach(b => b.addEventListener('click', () => { W.tabR = b.dataset.tr; tabs(); save(); crumb(); }));
-    $$('[data-tb]').forEach(b => b.addEventListener('click', () => { W.tabB = b.dataset.tb; tabs(); save(); if (W.tabB === 'charts') renderCharts(); if (W.tabB === 'raster' && W.S && W.S.refreshGrid && W.S.state.gridDirty) W.S.refreshGrid(); }));
+    $$('[data-tb]').forEach(b => b.addEventListener('click', () => { W.tabB = b.dataset.tb; W.rasterBig = rasterBigFor(); applyLayout(); markTools(); tabs(); save(); if (W.tabB === 'charts') renderCharts(); if (W.tabB === 'raster' && W.S && W.S.refreshGrid && W.S.state.gridDirty) W.S.refreshGrid(); }));
     $('#wbSearch').addEventListener('input', e => { W.search = e.target.value.trim().toLowerCase(); renderTree(); });
     const handle = $('#wbBHandle');
     handle.addEventListener('pointerdown', e => {
       const startY = e.clientY, startH = $('#wbBottom').offsetHeight;
       handle.setPointerCapture(e.pointerId);
-      const mv = ev => { W.bottomH = Math.max(120, Math.min(window.innerHeight * 0.7, startH - (ev.clientY - startY))); applyLayout(); };
+      const mv = ev => { W.rasterBig = 0; W.bottomH = Math.max(120, Math.min(window.innerHeight * 0.7, startH - (ev.clientY - startY))); applyLayout(); };
       const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); save(); markTools(); S.fit(); };
       handle.addEventListener('pointermove', mv);
       handle.addEventListener('pointerup', up);
@@ -352,7 +352,7 @@
     S.on('change', label => { addHistory('edit', label || 'Edited the schematic'); scheduleRefresh(); });
     S.on('redraw', () => scheduleRefresh());
     S.on('results', r => { renderAll(); });
-    S.on('tool', t => { if (t && t.tool === 'select') hint(''); markTools(t); });
+    S.on('tool', t => { if (t && t.tool === 'select') hint(''); markTools(t); const wb = document.getElementById('wb'); if (wb) { wb.classList.toggle('wb-tool-on', !!t && t.tool !== 'select'); wb.classList.toggle('wb-tool-wire', !!t && t.tool === 'wire'); } });
     S.on('view', v => { const z = $('#wbZoom'); if (z) z.textContent = Math.round(v.k * 100) + ' %'; });
     const si = $('#statusInfo');
     if (si) new MutationObserver(() => { W.lastStatus = si.textContent; renderStatus(); const bt = $('#wbBusyTxt'); if (bt && W.busyFirst && W.lastStatus) bt.textContent = W.lastStatus; }).observe(si, { childList: true, characterData: true, subtree: true });
@@ -377,7 +377,7 @@
     }
     const ft = $('#fluidT'), fps = $('#fluidPreset');
     [ft, fps].forEach(x => x && x.addEventListener('change', () => { addHistory('fluid', 'Fluid: ' + fluidLabel() + ' at ' + (ft ? ft.value : '') + ' °C'); setTimeout(() => { renderNu(); renderStatus(); renderProps(); }, 30); }));
-    window.addEventListener('resize', () => applyLayout());
+    window.addEventListener('resize', () => { if (W.tabB === 'raster') W.rasterBig = rasterBigFor(); applyLayout(); });
     const vp = $('#wbViewport');
     vp.addEventListener('contextmenu', e => { if (e.target.closest('.wb-grid2d')) e.preventDefault(); });
     vp.addEventListener('pointerdown', e => {
@@ -419,7 +419,7 @@
     else if (a === 'zin') { if (window.BohemeScene3D && BohemeScene3D.active()) BohemeScene3D.zoomBy(1.3); else S.zoomBy(1.25); }
     else if (a === 'zout') { if (window.BohemeScene3D && BohemeScene3D.active()) BohemeScene3D.zoomBy(0.77); else S.zoomBy(0.8); }
     else if (a === 'fit') { if (window.BohemeScene3D && BohemeScene3D.active()) BohemeScene3D.fit(); else S.fit(); }
-    else if (a === 'focus') { document.getElementById('wb').classList.toggle('wb-focus'); setTimeout(() => S.fit(), 80); }
+    else if (a === 'focus') { document.getElementById('wb').classList.toggle('wb-focus'); applyLayout(); setTimeout(() => S.fit(), 80); }
     else if (a === 'card') { W.card = !W.card; save(); renderCard(); markTools(); }
     else if (a === 'probes' || a === 'labels') { W[a + 'Off'] = !W[a + 'Off']; save(); markTools(); if (window.BohemeScene3D) BohemeScene3D.rebuild(); }
     else if (a.startsWith('v-')) { if (window.BohemeScene3D && BohemeScene3D.active()) BohemeScene3D.view(a.slice(2)); else S.fit(); }
@@ -428,17 +428,17 @@
     else if (a === 'undo') S.undo();
     else if (a === 'cleanup') { const lw = looseWires(), ln = looseNodes(); if (!lw.length && !ln.length) hint('Nothing to clean – every line and every node is connected.'); else { const parts = []; if (lw.length) parts.push(`${lw.length} loose line cell${lw.length > 1 ? 's' : ''}`); if (ln.length) parts.push(`${ln.length} unconnected node${ln.length > 1 ? 's' : ''}`); S.commit([...lw, ...ln].map(k => [k, null]), 'Removed ' + parts.join(' and ')); hint(`Removed ${parts.join(' and ')} (Undo brings them back).`); } }
     else if (a === 'redo') S.redo();
-    else if (a === 'open') { const fi = $('#fileInput'); if (fi) fi.click(); }
+    else if (a === 'open') { const fi = $('#fileInput'); if (fi) { if (fi.parentElement !== document.body) document.body.appendChild(fi); fi.value = ''; fi.click(); } }
     else if (a === 'save') { if (typeof saveDataToFile === 'function') saveDataToFile(); addHistory('file', 'Saved the project file'); }
     else if (a === 'paste') { if (typeof openPasteDialog === 'function') openPasteDialog(); }
     else if (a === 'csv') { if (typeof exportResultsCSV === 'function') exportResultsCSV(); }
-    else if (a === 'toggleL') { W.hideL = !W.hideL; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
+    else if (a === 'toggleL') { const wbE = $('#wb'); if (wbE.classList.contains('wb-focus')) { wbE.classList.remove('wb-focus'); W.hideL = false; W.hideB = true; } else W.hideL = !W.hideL; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
     else if (a === 'toggleR') { W.hideR = !W.hideR; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
-    else if (a === 'toggleB') { W.hideB = !W.hideB; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
+    else if (a === 'toggleB') { const wbE = $('#wb'); if (wbE.classList.contains('wb-focus')) { wbE.classList.remove('wb-focus'); W.hideB = false; W.hideL = true; } else W.hideB = !W.hideB; applyLayout(); save(); setTimeout(() => S.fit(), 80); }
     else if (a === 'lw-' || a === 'lw+') { W.leftW = stepSize(W.leftW || 'M', a.endsWith('+') ? 1 : -1); W.hideL = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
-    else if (a === 'bh-' || a === 'bh+') { W.bottomH = BOTTOM_H[stepSize(bottomSize(), a.endsWith('+') ? 1 : -1)](); W.hideB = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
+    else if (a === 'bh-' || a === 'bh+') { W.bottomH = BOTTOM_H[stepSize(bottomSize(), a.endsWith('+') ? 1 : -1)](); W.hideB = false; W.rasterBig = 0; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
     else if (a === 'sizeL') { W.leftW = nextSize(W.leftW || 'M'); W.hideL = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
-    else if (a === 'sizeB') { const z = nextSize(bottomSize()); W.bottomH = BOTTOM_H[z](); W.hideB = false; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
+    else if (a === 'sizeB') { const z = nextSize(bottomSize()); W.bottomH = BOTTOM_H[z](); W.hideB = false; W.rasterBig = 0; applyLayout(); save(); markTools(); setTimeout(() => S.fit(), 80); }
   }
   const LEFT_W = { S: 'min(280px,34vw)', M: 'min(400px,42vw)', L: 'min(560px,55vw)' };
   const BOTTOM_H = { S: () => 130, M: () => 210, L: () => Math.round(window.innerHeight * 0.5) };
@@ -454,11 +454,14 @@
     $$('#wbModes [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === W.mode));
     $$('[data-act^="m-"]').forEach(b => b.classList.toggle('on', b.dataset.act === 'm-' + W.mode));
     $$('[data-act="anim"]').forEach(b => b.classList.toggle('on', st.anim));
-    $$('[data-act="card"]').forEach(b => b.classList.toggle('on', W.card));
-    $$('[data-act="probes"]').forEach(b => b.classList.toggle('on', !W.probesOff));
-    $$('[data-act="labels"]').forEach(b => b.classList.toggle('on', !W.labelsOff));
-    $$('[data-act="toggleL"]').forEach(b => b.classList.toggle('on', !W.hideL));
-    $$('[data-act="toggleB"]').forEach(b => b.classList.toggle('on', !W.hideB));
+    const in2d = !!($('#wbViewport') && $('#wbViewport').classList.contains('wb-is-grid'));
+    const only3d = (b, on) => { b.classList.toggle('on', !in2d && on); b.disabled = in2d; if (in2d) b.dataset.t0 = b.dataset.t0 || b.title, b.title = 'Only in the 3D view – the 2D view shows the cell grid'; else if (b.dataset.t0) b.title = b.dataset.t0; };
+    $$('[data-act="card"]').forEach(b => only3d(b, W.card));
+    $$('[data-act="probes"]').forEach(b => only3d(b, !W.probesOff));
+    $$('[data-act="labels"]').forEach(b => only3d(b, !W.labelsOff));
+    const focusOn = !!($('#wb') && $('#wb').classList.contains('wb-focus'));
+    $$('.wb-ribbon [data-act="toggleL"]').forEach(b => b.classList.toggle('on', !W.hideL && !focusOn));
+    $$('.wb-ribbon [data-act="toggleB"]').forEach(b => b.classList.toggle('on', !W.hideB && !focusOn));
     $$('[data-act="sizeL"] span').forEach(e => { e.textContent = 'Outline ' + (W.leftW || 'M'); });
     $$('[data-act="sizeB"] span').forEach(e => { e.textContent = 'Tables ' + bottomSize(); });
     $$('[data-act="lw-"]').forEach(b => { b.disabled = (W.leftW || 'M') === 'S'; });
@@ -490,13 +493,14 @@
     if (!wb) return;
     const hd = document.querySelector('header');
     wb.style.setProperty('--wb-top', (hd ? hd.offsetHeight : 56) + 'px');
-    wb.style.setProperty('--wb-bottom-h', (W.bottomH || 190) + 'px');
+    wb.style.setProperty('--wb-bottom-h', ((W.tabB === 'raster' && W.rasterBig) ? W.rasterBig : (W.bottomH || 190)) + 'px');
     wb.style.setProperty('--wb-outline', (W.outline || 52) + '%');
     if (W.leftW && LEFT_W[W.leftW]) wb.style.setProperty('--wb-left-w', LEFT_W[W.leftW]); else wb.style.removeProperty('--wb-left-w');
     wb.classList.toggle('wb-tgl-full', W.tabL === 'toggles');
     wb.classList.toggle('wb-hide-l', !!W.hideL);
     wb.classList.toggle('wb-hide-r', !!W.hideR);
     wb.classList.toggle('wb-hide-b', !!W.hideB);
+    if (W.S && W.S.state) markTools();
   }
 
   function model() { return W.S.state.model; }
@@ -678,6 +682,21 @@
     const vals = info ? S.fieldValues(kk, tok) : tok.nums;
     if (info) p.innerHTML = info.fields.map((f, i) => `<div class="wb-f"><label>${f[1]}</label><div class="wb-in"><input data-i="${i}" value="${vals[i] != null ? +Number(vals[i]).toPrecision(10) : f[3]}"><span>${f[2] === '–' ? '' : f[2]}</span></div></div>`).join('');
     else p.innerHTML = '<div class="wb-note">Unknown component type – edit the token in the cell grid.</div>';
+    const di = info ? info.fields.findIndex(f => f[0] === 'd' && f[2] === 'mm') : -1;
+    if (di >= 0 && typeof isoSel === 'function' && typeof ISO_OD !== 'undefined') {
+      const cur = Number(vals[di]);
+      const grp = (tag, cls) => cls ? `<optgroup label="${tag} – ${esc(cls.lbl)}">${Object.keys(cls.wt).map(dn => { const id = ISO_OD[dn] - 2 * cls.wt[dn]; return `<option value="${id.toFixed(2)}">dash ${dn} · OD ${ISO_OD[dn].toFixed(2)} × ${cls.wt[dn].toFixed(2)} → ID ${id.toFixed(2)} mm</option>`; }).join('')}</optgroup>` : '';
+      const hpC = isoSel('HP'), lpC = isoSel('LP');
+      const row = document.createElement('div');
+      row.className = 'wb-f';
+      row.innerHTML = `<label title="Pick a standard tube – sets the inner diameter d to its ID">ISO 8575 tube</label><select id="wbDash" style="min-width:0;width:100%"><option value="">custom d (no standard tube)</option>${grp('HP pressure lines', hpC)}${grp('LP suction / return', lpC)}</select>`;
+      p.appendChild(row);
+      const sel = row.querySelector('select');
+      let best = -1, bd = 0.05;
+      [...sel.options].forEach((o, i) => { if (o.value && Math.abs(Number(o.value) - cur) < bd) { bd = Math.abs(Number(o.value) - cur); best = i; } });
+      sel.selectedIndex = best >= 0 ? best : 0;
+      sel.addEventListener('change', () => { if (!sel.value) return; const inp = $$('input[data-i]', p)[di]; inp.value = sel.value; apply(); });
+    }
     const apply = () => {
       const nm = $('#wbName').value.trim() || tok.name;
       if (S.kindOf(nm) !== S.kindOf(tok.name)) { $('#wbName').classList.add('bad'); hint('The name must keep its type prefix (e.g. R… for a pipe).'); return; }
@@ -781,7 +800,7 @@
     const counts = {};
     M.comps.forEach(c => { const id = catOf(c.kk); counts[id] = (counts[id] || 0) + 1; });
     const n = section(box, 'o-net', 'Network', 'nodes', '');
-    n.innerHTML = Object.keys(CAT).map(id => `<div class="wb-kv2">${icon(CAT[id].icon, 15)}<span>${CAT[id].title}</span><b>${counts[id] || 0}</b></div>`).join('') + `<div class="wb-kv2">${icon('nodes', 15)}<span>Nodes & reservoirs</span><b>${M.nodes.length}</b></div><div class="wb-kv2">${icon('circuit', 15)}<span>Circuits</span><b>${circuits().length}</b></div>`;
+    n.innerHTML = Object.keys(CAT).map(id => `<div class="wb-kv2">${icon(CAT[id].icon, 15)}<span>${CAT[id].title}</span><b>${counts[id] || 0}</b></div>`).join('') + `<div class="wb-kv2">${icon('nodes', 15)}<span>Nodes & reservoirs</span><b title="${M.nodes.length} node cells in the grid">${(() => { const nm = [...new Set(M.nodes.map(n => String(n.name).toUpperCase()))]; const nS = nm.filter(x => /^S(_|$)/.test(x)).length; return (nm.length - nS) + (nS ? ' + S' : ''); })()}</b></div><div class="wb-kv2">${icon('circuit', 15)}<span>Circuits</span><b>${circuits().length}</b></div>`;
     const f = section(box, 'o-fluid', 'Fluid', 'fluid', '');
     const T = Number(($('#fluidT') || {}).value), rho = Number(($('#pRho') || {}).value), mue = Number(($('#pMue') || {}).value);
     f.innerHTML = `<div class="wb-kv2"><span>Model</span><b class="wb-wrap">${esc(fluidLabel())}</b></div><div class="wb-kv2"><span>Temperature</span><b>${fmt(T, 1)} °C</b></div><div class="wb-kv2"><span>Density ρ</span><b>${fmt(rho, 2)} kg/m³</b></div><div class="wb-kv2"><span>Viscosity μ</span><b>${fmt(mue, 5)} Pa·s</b></div><div class="wb-kv2"><span>Kinematic ν</span><b>${fmt(mue / rho * 1e6, 2)} mm²/s</b></div><button class="wb-btn" id="wbToSolver">${icon('solver', 14)} Open Toggle Buttons</button>`;
@@ -908,13 +927,13 @@
     vs.forEach(v => out.push({ lvl: 'info', key: keyOfName(v.name), text: `${v.name} is closed` }));
     return out;
   }
-  const PIN_MIN_ABS = 0.8;
+  const PIN_MIN_ABS = 0.8, PIN_WARN_ABS = 1.0;
   function physics(rIn) {
     const r = rIn || results();
     const out = [];
     if (!r || !Array.isArray(r.components)) return out;
     const add = (lvl, cat, item, detail, key) => out.push({ lvl, cat, item, detail, key: key || null });
-    const fnum = (id, d) => { const el = document.getElementById(id); const v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN; return Number.isFinite(v) ? v : d; };
+    const fnum = (id, d) => { const el = document.getElementById(id); const v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN; return Number.isFinite(v) && (!/^iso/.test(id) || v > 0) ? v : d; };
     const pamb = fnum('pamb', 1.01325);
     const pdes = fnum('isoPdes', 206);
     const comps = r.components.map(c => ({ c, n: String(c.name).trim(), t: String(c.type || '').toUpperCase(), n1: String(c.n1).trim(), n2: String(c.n2).trim(), q: Number(c.q), dp: Number(c.dp), u: Math.abs(Number(c.u)), d: Number(c.d), re: Number(c.reD) }));
@@ -934,7 +953,8 @@
       const p = pAt(inl);
       if (!Number.isFinite(p)) return;
       const pa = p + pamb;
-      if (pa >= PIN_MIN_ABS) return;
+      if (pa >= PIN_WARN_ABS) return;
+      if (pa >= PIN_MIN_ABS) { add('warn', 'cav', `${x.n}: pump inlet ${inl} close to the cavitation limit`, `p_abs = ${fmt(pa, 2)} bar – between ${PIN_MIN_ABS} bar (minimum) and ${PIN_WARN_ABS} bar (minimum for higher pump speeds, Bosch Rexroth axial-piston data sheets). Little margin: a colder fluid or a longer suction line pushes it into cavitation.`, kOf(inl)); flagged.add(nodeName(inl)); return; }
       flagged.add(nodeName(inl));
       const up = comps.filter(y => y !== x && (nodeName(y.n1) === nodeName(inl) || nodeName(y.n2) === nodeName(inl))).sort((a, b) => Math.abs(b.dp) - Math.abs(a.dp));
       const cul = up[0];
@@ -963,14 +983,44 @@
     });
     group('fail', 'cav', neg, 'negative absolute pressure', 'negative absolute pressure', l => `Lowest p_abs = ${fmt(l[0][1], 2)} bar at ${l[0][0]} – impossible for a liquid (it would vaporise / cavitate). The incompressible solver has no cavitation model, so this solution is physically invalid. Reduce the losses upstream of these nodes.`);
     group('warn', 'cav', low, `absolute pressure below ${PIN_MIN_ABS} bar`, `absolute pressure below ${PIN_MIN_ABS} bar`, l => `Lowest p_abs = ${fmt(l[0][1], 2)} bar at ${l[0][0]} – dissolved air is released and cavitation is likely.`);
-    const proof = [], over = [];
+    const proof = [], over = [], relief = [];
     Object.keys(P).forEach(id => {
       if (isS(id) || !Number.isFinite(P[id])) return;
       if (P[id] > 1.5 * pdes) proof.push([id, -P[id]]);
+      else if (P[id] > 1.25 * pdes) relief.push([id, -P[id]]);
       else if (P[id] > 1.02 * pdes) over.push([id, -P[id]]);
     });
     group('fail', 'press', proof, 'above proof pressure', 'above proof pressure', l => `Highest p = ${fmt(-l[0][1], 1)} bar at ${l[0][0]} > 1.5 × design pressure ${fmt(pdes, 0)} bar (proof factor, CS 25.1435 / 14 CFR 25.1435). Tubes and fittings are not qualified for this.`);
+    group('warn', 'press', relief, 'above relief / test pressure', 'above relief / test pressure', l => `Highest p = ${fmt(-l[0][1], 1)} bar at ${l[0][0]} > 1.25 × design pressure ${fmt(pdes, 0)} bar – above the pressure at which the system relief valve should open and the system is tested (CS 25.1435). Still below proof pressure ${fmt(1.5 * pdes, 0)} bar.`);
     group('warn', 'press', over, 'above design pressure', 'above design pressure', l => `Highest p = ${fmt(-l[0][1], 1)} bar at ${l[0][0]} > design pressure ${fmt(pdes, 0)} bar (ISO tab “HP design p”).`);
+    const PASSIVE = /^(R|RZ|RR|RL|RK)$/;
+    const nbOf = (n, ex) => comps.filter(y => y !== ex && (nodeName(y.n1) === n || nodeName(y.n2) === n));
+    const tankLine = (n0, ex) => {
+      const seen = new Set([n0]), q = [n0], via = [];
+      let tank = false;
+      while (q.length) {
+        const n = q.shift();
+        for (const y of nbOf(n, ex)) {
+          if (!PASSIVE.test(y.t)) return null;
+          if (!via.includes(y.n)) via.push(y.n);
+          const o = nodeName(nodeName(y.n1) === n ? y.n2 : y.n1);
+          if (isS(o)) { tank = true; continue; }
+          if (!seen.has(o)) { seen.add(o); q.push(o); }
+          if (seen.size > 40) return null;
+        }
+      }
+      return tank ? via : null;
+    };
+    pumps.forEach(x => {
+      const inl = nodeName(inletOf(x)), outl = nodeName(x.q >= 0 ? x.n2 : x.n1);
+      if (isS(outl) || isS(inl)) { if (isS(outl) && !isS(inl)) add('fail', 'pump', `${x.n}: orientation reversed – it delivers into the reservoir`, `${x.n} pumps from ${inl} straight into reservoir S. Turn the arrow in the cell (e.g. ^ ↔ v) so the pump draws from the reservoir side.`, kOf(x.n)); return; }
+      const tIn = tankLine(inl, x), tOut = tankLine(outl, x);
+      const pin = pAt(inl), pout = pAt(outl);
+      const msg = via => `${x.n} draws from ${inl} and delivers into ${outl}, which leads straight back to reservoir S via ${via.join(', ')}. Turn the arrow in the ${x.n} cell (e.g. ^ ↔ v). The other messages (cavitation at ${inl}, consumers, relief valve) follow from this.`;
+      if (tOut && !tIn) add('fail', 'pump', `${x.n}: orientation reversed – it pumps into its suction line`, msg(tOut), kOf(x.n));
+      else if (tOut && tIn && Number.isFinite(pin) && Number.isFinite(pout) && pin + pamb < PIN_MIN_ABS && -pin > Math.abs(pout)) add('fail', 'pump', `${x.n}: orientation probably reversed – it sucks through the restrictive line`, `Suction at ${inl} (${fmt(pin, 1)} bar) is stronger than the delivery pressure at ${outl} (${fmt(pout, 1)} bar): the pump draws through ${tIn.join(', ')} and delivers into ${tOut.join(', ')}. Turn the arrow in the ${x.n} cell (e.g. ^ ↔ v).`, kOf(x.n));
+    });
+    comps.filter(x => /^UPT\d*A$/i.test(x.n) && x.q < -1e-3).forEach(x => add('info', 'pump', `${x.n}: flow runs against the arrow of the PTU motor`, `Q = ${fmt(x.q, 3)} m³/h in the direction of the cell arrow, so the motor is driven from ${x.n2} to ${x.n1}. The model treats the PTU motor the same in both directions, so the results do not change – turn the arrow so that the drawing matches the flow.`, kOf(x.n)));
     pumps.forEach(x => {
       if (/^(P|UPM)$/.test(x.t) && x.q < -1e-6) add('fail', 'pump', `${x.n}: flow through the pump is reversed`, `Q = ${fmt(x.q, 4)} m³/h – a displacement pump cannot deliver backwards; check the orientation.`, kOf(x.n));
     });
@@ -989,29 +1039,49 @@
         if (Math.abs(b.q) < 0.1) add('warn', 'ptu', `${b.n.replace(/b$/i, '')}: PTU runs but transfers almost nothing`, `Q_b = ${fmt(Math.abs(b.q), 4)} m³/h, ${fmt(pw * 1000, 0)} W hydraulic power${a ? ` (motor side Q_a = ${fmt(Math.abs(a.q), 4)} m³/h)` : ''}. The B circuit is blocked or heavily restricted – check its lines.`, kOf(b.n));
       });
     }
+    const closedV = [];
+    if (typeof ValveRegistry !== 'undefined' && ValveRegistry.valves) ValveRegistry.valves.forEach((v, name) => { if (!v.open) closedV.push(name); });
+    closedV.forEach(name => {
+      const x = comps.find(y => y.n.toUpperCase() === name.toUpperCase());
+      if (!x) return;
+      const aq = Math.abs(x.q);
+      add('info', 'valve', `${name} is closed – leakage ${fmt(aq, 4)} m³/h`, `A closed valve is modelled as in the Excel sheet with the OFF resistance (Rl_off / Rk_off in Toggle Buttons), not as a hard zero. Remaining leakage ${fmt(aq, 4)} m³/h = ${fmt(aq * 1000 / 60, 3)} l/min at Δp = ${fmt(Math.abs(x.dp), 1)} bar – practically no flow. For a tight valve (Q ≈ 0 l/min) set Rl_off to 1e9 in Toggle Buttons – the solver handles it. Flow arrows below the low-flow cutoff (Toggle Buttons → Display) are hidden.`, kOf(name));
+    });
     if (typeof window.isoIsConsumer === 'function' && typeof window.isoPnomGet === 'function' && typeof window.isoPow === 'function') {
-      const pct = fnum('isoPmin', 80) / 100;
+      const pct = fnum('isoPmin', 80) / 100, slowC = [];
       r.components.filter(window.isoIsConsumer).forEach(c => {
         const pn = window.isoPnomGet(c.name);
         if (pn == null || !(pn > 0)) return;
         const pa = window.isoPow(c);
-        if (pa < pn * pct) add('warn', 'cons', `${String(c.name).trim()}: only ${fmt(pa / pn * 100, 0)} % of rated power`, `${fmt(pa, 3)} kW delivered, rated ${fmt(pn, 2)} kW, minimum ${fmt(pct * 100, 0)} % (ISO tab). The lines feeding this consumer lose too much pressure or flow.`, kOf(String(c.name).trim()));
+        if (pa < 0) { add('warn', 'cons', `${String(c.name).trim()}: delivers power instead of absorbing it`, `Pow = ${fmt(pa, 3)} kW – the consumer adds energy to the fluid like a pump. Check the sign of its ΔP_oc / Q values in the cell (a consumer needs a negative ΔP_oc, e.g. “${String(c.name).trim()} -5 0.01 999”).`, kOf(String(c.name).trim())); return; }
+        if (pct < 1 && pa >= pn * pct && pa < pn) slowC.push(String(c.name).trim() + ' ' + (window.bohemePct ? bohemePct(pa / pn * 100, 100) : fmt(pa / pn * 100, 0)) + ' %');
+        if (pa < pn * pct) add('warn', 'cons', `${String(c.name).trim()}: only ${window.bohemePctPair ? bohemePctPair(pa / pn * 100, pct * 100)[0] : fmt(pa / pn * 100, 0)} % of rated power`, `${fmt(pa, 3)} kW delivered, rated ${fmt(pn, 2)} kW, minimum ${window.bohemePctPair ? bohemePctPair(pa / pn * 100, pct * 100)[1] : fmt(pct * 100, 0)} % (ISO tab). ${closedV.length ? `Closed valve${closedV.length > 1 ? 's' : ''}: ${closedV.join(', ')} – if this consumer sits behind ${closedV.length > 1 ? 'one of them' : 'it'}, the low power is intended.` : 'The lines feeding this consumer lose too much pressure or flow.'}`, kOf(String(c.name).trim()));
       });
+      if (slowC.length) add('info', 'cons', `${slowC.length} consumer(s) between ${window.bohemeLim ? bohemeLim(pct * 100) : fmt(pct * 100, 0)} and 100 % of rated power`, `${slowC.slice(0, 8).join(', ')}${slowC.length > 8 ? ' …' : ''} – allowed (yellow): the actuator works but moves slower than rated.`, null);
+    }
+    const FL = window.BohemeFluid, Tf = fnum('fluidT', NaN);
+    if (FL && FL.state && FL.state.model && Number.isFinite(Tf)) {
+      const m = FL.state.model, lo = Number(m.Tmin), hi = Number(m.Tmax), ex = Tf < lo ? lo - Tf : Tf > hi ? Tf - hi : 0, sing = Number.isFinite(Number(m.C)) && Tf + 273.15 <= Number(m.C) + 5;
+      if (sing || ex > 0) add(sing || ex > 10 ? 'fail' : 'warn', 'fluid', `Fluid temperature ${fmt(Tf, 1)} °C is outside the fluid model (${fmt(lo, 0)} … ${fmt(hi, 0)} °C)`, `${fluidLabel()}: density and viscosity are extrapolated ${sing ? 'into the singularity of the viscosity law – the values are meaningless' : `${fmt(ex, 0)} K beyond the data`}. ${Tf > hi ? 'Above the upper limit the fluid can degrade or boil (check flash point and data sheet).' : 'Below the lower limit the fluid may gel or exceed the pump’s cold-start viscosity.'} ${sing || ex > 10 ? 'The results are not valid.' : 'Treat the results as an estimate.'} Change T in Toggle Buttons → Fluid, or enter a fluid model that covers this temperature.`, null);
     }
     (r.notes || []).forEach(t => add(/not reliable/.test(t) ? 'fail' : 'info', 'solver', 'Solver note', t, null));
-    const LIM = { s: fnum('isoUmaxS', 3), r: fnum('isoUmaxLP', 6), p: fnum('isoUmaxHP', 9) }, NAME = { s: 'suction', r: 'return', p: 'pressure' };
+    const LIM = { s: fnum('isoUmaxS', 3), r: fnum('isoUmaxLP', 6), p: fnum('isoUmaxHP', 9) }, NAME = { s: 'suction', r: 'return', p: 'pressure' }, nearV = [];
     const inlets = new Set(pumps.map(x => nodeName(inletOf(x))));
     const pTop = Math.max(...Object.values(P).filter(Number.isFinite), 1);
     comps.filter(x => /^(R|RZ|RR)$/.test(x.t) && x.d > 0 && x.d < 0.2 && Number.isFinite(x.u)).forEach(x => {
       const lo = Math.max(pAt(x.n1) || 0, pAt(x.n2) || 0) < 0.25 * pTop;
       const k = !lo ? 'p' : (inlets.has(nodeName(x.n1)) || inlets.has(nodeName(x.n2)) ? 's' : 'r');
+      if (x.u <= LIM[k] && x.u > 0.8 * LIM[k]) nearV.push(x.n + ' ' + fmt(x.u / LIM[k] * 100, 0) + ' %');
       if (x.u > LIM[k]) add('warn', 'vel', `${x.n}: velocity above the ${NAME[k]}-line limit`, `U = ${fmt(x.u, 2)} m/s > ${LIM[k]} m/s (limits from the ISO tab) at d = ${fmt(x.d * 1000, 1)} mm – size up the line (ISO tab shows the recommended tube).`, kOf(x.n));
     });
+    if (nearV.length) add('info', 'vel', `${nearV.length} pipe(s) at 80 – 100 % of the velocity limit`, `${nearV.slice(0, 8).join(', ')}${nearV.length > 8 ? ' …' : ''} – still allowed (yellow), but little margin.`, null);
     const trans = comps.filter(x => /^(R|RZ|RR)$/.test(x.t) && x.re > 2320 && x.re < 4000);
     if (trans.length) add('info', 'vel', `${trans.length} pipe(s) in the laminar–turbulent transition`, `${trans.slice(0, 6).map(x => x.n + ' Re ' + fmt(x.re, 0)).join(', ')}${trans.length > 6 ? ' …' : ''} – the friction factor is uncertain between Re 2320 and ≈ 4000.`, kOf(trans[0].n));
+    out.sort((a, b) => (/orientation (probably )?reversed/.test(b.item) ? 1 : 0) - (/orientation (probably )?reversed/.test(a.item) ? 1 : 0));
+    out.forEach(f => { f.amp = f.lvl === 'fail' ? 'r' : f.lvl === 'warn' ? ((f.cat === 'vel' || f.cat === 'cons' || /absolute pressure below/.test(f.item)) ? 'r' : 'y') : (/80 – 100 %|and 100 % of rated/.test(f.item) ? 'y' : null); });
     return out;
   }
-  const PCATS = { cav: 'Pump inlets and absolute pressure ≥ ' + PIN_MIN_ABS + ' bar (no cavitation)', press: 'Pressures ≤ design pressure', pump: 'Pumps deliver forward and hold their set pressure', ptu: 'PTU transfers power when running', cons: 'Consumers get their rated power (ISO tab)', vel: 'Pipe velocities within the ISO-tab limits', solver: 'Solver iteration notes' };
+  const PCATS = { cav: 'Pump inlets and absolute pressure ≥ ' + PIN_MIN_ABS + ' bar (no cavitation)', press: 'Pressures ≤ design pressure', pump: 'Pumps deliver forward and hold their set pressure', ptu: 'PTU transfers power when running', cons: 'Consumers get their rated power (ISO tab)', valve: 'Closed valves (leakage of the OFF resistance)', vel: 'Pipe velocities within the ISO-tab limits', fluid: 'Fluid temperature inside the validity range of the fluid model', solver: 'Solver iteration notes' };
   const VGROUPS = [['input', 'Input data'], ['topo', 'Topology'], ['conv', 'Solver convergence'], ['mass', 'Mass conservation (ΣQ = 0 at every node)'], ['law', 'Component laws'], ['derived', 'Derived quantities'], ['plaus', 'Physical plausibility'], ['display', 'Display ↔ solver values']];
   function validate() {
     const out = [];
@@ -1024,17 +1094,27 @@
     add('input', 'Fluid density ρ', rho > 500 && rho < 2000, `ρ = ${fmt(rho, 2)} kg/m³ (allowed 500 … 2000)`);
     add('input', 'Fluid dynamic viscosity μ', mue > 1e-5 && mue < 20, `μ = ${fmt(mue, 6)} Pa·s (allowed 1e-5 … 20)`);
     const names = {};
+    const NAME_OK = /^[A-Za-z][A-Za-z0-9_.+\-]*$/;
+    for (const n of M.nodes) {
+      if (!NAME_OK.test(String(n.name))) add('input', `${n.name} (Node)`, false, 'the name may only contain letters, digits and _ . + -', n.cell.key);
+      const t = String((typeof D !== 'undefined' && D[n.cell.key]) || '').trim().split(/\s+/);
+      if (t.length > 1 && !/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t[1])) add('input', `${n.name} (Node)`, false, `height z “${t[1]}” is not a plain decimal number`, n.cell.key);
+    }
     for (const c of M.comps) {
       const info = S.KIND[c.kk];
       names[c.name.toUpperCase()] = (names[c.name.toUpperCase()] || 0) + 1;
       if (!info) { add('input', c.name, false, 'unknown component type', c.cell.key); continue; }
       const v = S.fieldValues(c.kk, c.tok);
       const bad = [];
+      const junk = (c.tok && c.tok.rest || []).filter(t => !/^[<>^v]$/.test(t));
+      if (!NAME_OK.test(String(c.name))) bad.push('the name may only contain letters, digits and _ . + -');
+      if (junk.length) bad.push(`“${junk[0]}” is not a plain decimal number (use e.g. 28.2 or 1e-3)`);
       info.fields.forEach((f, i) => {
         const x = Number(v[i]), id = f[0];
-        if (!Number.isFinite(x)) { bad.push(`${f[1]} is not a number`); return; }
-        if (id === 'L' && !(x > 0 && x < 1000)) bad.push(`length ${x} m outside 0 … 1000 m`);
-        if (id === 'd' && x !== 999 && !(x > 0 && x <= 200)) bad.push(`diameter ${x} mm outside 0 … 200 mm (999 = no pipe diameter)`);
+        if (!Number.isFinite(x)) { if (!junk.length) bad.push(`${f[1]} is missing`); return; }
+        if (id === 'L' && !(x > 0 && x < 1000)) bad.push(`length ${x} m – must be greater than 0 and below 1000 m`);
+        if (id === 'd' && c.kk === 'R' && x === 999) bad.push('diameter 999 means “no pipe diameter” – a pipe needs a real inner diameter (at most 200 mm)');
+        if (id === 'd' && x !== 999 && !(x > 0 && x <= 200)) bad.push(`diameter ${x} mm – must be greater than 0 and at most 200 mm (999 = no pipe diameter)`);
         if (id === 'zeta' && x < 0) bad.push(`ζ = ${x} is negative`);
         if (id === 'kv' && !(x > 0)) bad.push(`kv = ${x} must be > 0`);
         if ((id === 'etaV' || id === 'etaHm') && !(x > 0 && x <= 1)) bad.push(`${f[1]} = ${x} outside (0, 1]`);
@@ -1102,8 +1182,8 @@
     const phys = physics(r);
     Object.keys(PCATS).forEach(cat => {
       const fs = phys.filter(f => f.cat === cat);
-      if (!fs.length) { if (cat !== 'solver') add('plaus', PCATS[cat], true, 'all components and nodes pass'); return; }
-      fs.forEach(f => out.push({ g: 'plaus', item: f.item, st: f.lvl === 'fail' ? 'fail' : f.lvl === 'warn' ? 'warn' : 'pass', detail: f.detail, key: f.key }));
+      if (!fs.length) { if (cat !== 'solver' && cat !== 'valve') add('plaus', PCATS[cat], true, 'all components and nodes pass'); return; }
+      fs.forEach(f => out.push({ g: 'plaus', item: f.item, st: f.lvl === 'fail' ? 'fail' : f.lvl === 'warn' ? 'warn' : 'pass', detail: f.detail, key: f.key, amp: f.amp }));
     });
     if (r.ptu && r.ptu.present && r.ptu.mode === 'OFF') { const pq = comps.filter(x => /^UPT/i.test(String(x.name).trim())).map(x => Math.abs(Number(x.q))); add('plaus', 'PTU switched off – no flow through the PTU', pq.every(v => v <= 1e-3), `|Q| = ${pq.map(v => fmt(v, 6)).join(', ')} m³/h (≤ 0.001 m³/h counts as zero – the solver blocks the motor with a very large resistance)`); }
     if (r.ptu && r.ptu.present) { const on = r.ptu.active, need = Number(r.ptu.dpOffPsi) >= Number(r.ptu.thresholdPsi); add('plaus', 'PTU switching logic', !r.ptu.enabled || on === need, `PTU ${on ? 'active' : 'off'}, Δp without PTU ${fmt(Number(r.ptu.dpOffPsi), 0)} psi vs threshold ${fmt(Number(r.ptu.thresholdPsi), 0)} psi`); }
@@ -1156,7 +1236,9 @@
       const open = gf || gw || W.vOpen === g;
       h += `<div class="wb-vg${open ? ' open' : ''}" data-vg="${g}"><div class="wb-vgh">${icon('chev', 12)}${gf ? STAT.err : gw ? STAT.need : STAT.ok}<b>${title}</b><em>${items.length - gf - gw}/${items.length} passed${gw ? ` · ${gw} warnings` : ''}${gf ? ` · ${gf} failed` : ''}</em></div><div class="wb-vgb">`;
       items.sort((x, y) => ({ fail: 0, warn: 1, pass: 2 }[x.st] - { fail: 0, warn: 1, pass: 2 }[y.st]));
-      h += items.map(x => `<div class="wb-vr ${x.st}"${x.key ? ` data-k="${x.key}"` : ''}>${ico[x.st]}<span>${esc(x.item)}</span><em title="${esc(x.detail || '')}">${esc(x.detail || '')}</em></div>`).join('');
+      const AMPC = (window.BohemeAmpel && BohemeAmpel.light) || { g: '#2e7d32', y: '#c88a00', r: '#c62828' };
+      const ampOf = x => x.g !== 'plaus' ? '' : (x.amp || (x.st === 'pass' ? 'g' : ''));
+      h += items.map(x => `<div class="wb-vr ${x.st}"${x.key ? ` data-k="${x.key}"` : ''}>${ico[x.st]}<span>${ampOf(x) ? `<i class="wb-amp" style="background:${AMPC[ampOf(x)]}" title="Traffic light (same limits as the ISO tab): ${{ g: 'green – ok', y: 'yellow – close to the limit or reduced performance', r: 'red – limit exceeded' }[ampOf(x)]}"></i>` : ''}${esc(x.item)}</span><em title="${esc(x.detail || '')}">${esc(x.detail || '')}</em></div>`).join('');
       h += '</div></div>';
     }
     box.innerHTML = h;
@@ -1247,8 +1329,8 @@
       const umax = Math.max(...pipes.map(c => c.u), 0.1) * 1.18;
       const above = [['suction', LIM.s], ['return', LIM.r], ['pressure', LIM.p]].filter(x => x[1] > umax * 0.995).map(x => x[0] + ' ' + x[1]);
       c1 = card('Flow velocity per pipe u [m/s]', '<span style="color:' + COL.p + '">■</span> pressure · <span style="color:' + COL.r + '">■</span> return · <span style="color:' + COL.s + '">■</span> suction line · dashed: limits from the ISO tab' + (above.length ? ' (above the chart: ' + above.join(', ') + ' m/s)' : ''), vbars(items, { unit: 'm/s', dec: 2, axDec: 1, max: umax, lines: [{ v: LIM.s, t: 'suction limit', c: COL.s }, { v: LIM.r, t: 'return limit', c: COL.r }, { v: LIM.p, t: 'pressure limit', c: COL.p }] }), 'wb-chart-1');
-      const rk = pipes.slice().sort((a, b) => b.ratio - a.ratio).slice(0, nMax).map(c => ({ n: c.n, v: c.ratio, col: c.ratio > 1 ? '#c62828' : COL[c.k], lab: fmt(100 * c.ratio, 0) + ' %  (' + fmt(c.u, 2) + ' m/s, ' + NAME[c.k] + ')', tip: fmt(c.u, 3) + ' m/s = ' + fmt(100 * c.ratio, 0) + ' % of the ' + NAME[c.k] + '-line limit ' + LIM[c.k] + ' m/s' }));
-      c2 = card('Velocity relative to limit', 'u / u<sub>max</sub> · red line = 100 %', hbars(rk, { unit: '', dec: 2, vw: 200, ref: 1, max: 1.05 }), 'wb-chart-2');
+      const rk = pipes.slice().sort((a, b) => b.ratio - a.ratio).slice(0, nMax).map(c => ({ n: c.n, v: c.ratio, col: c.ratio > 1 ? ((window.BohemeAmpel && BohemeAmpel.light.r) || '#c62828') : c.ratio > 0.8 ? ((window.BohemeAmpel && BohemeAmpel.light.y) || '#c88a00') : COL[c.k], lab: fmt(100 * c.ratio, 0) + ' %  (' + fmt(c.u, 2) + ' m/s, ' + NAME[c.k] + ')', tip: fmt(c.u, 3) + ' m/s = ' + fmt(100 * c.ratio, 0) + ' % of the ' + NAME[c.k] + '-line limit ' + LIM[c.k] + ' m/s' }));
+      c2 = card('Velocity relative to limit', 'u / u<sub>max</sub> · red line = 100 % · bars: red > 100 %, yellow 80 – 100 %', hbars(rk, { unit: '', dec: 2, vw: 200, ref: 1, max: 1.05 }), 'wb-chart-2');
       note = '<div class="wb-chart-note">Velocity limits are taken from the ISO tab (U max HP ' + LIM.p + ' / return ' + LIM.r + ' / suction ' + LIM.s + ' m/s; course values: b) aeronautical 9 / 6 / 3 m/s, a) standard hydraulics 6 / 4 / 1.5 m/s) – change them there. Line type from the solution: low-pressure pipes (both ends below 25 % of the highest system pressure) feeding a pump inlet = suction, other low-pressure pipes = return, all others = pressure.</div>';
     }
     const bar = `<div class="wb-chart-bar"><span class="wb-seg wb-cseg">${[['p', 'Pressure'], ['q', 'Flow'], ['u', 'Velocity']].map(([k, t]) => `<button data-cm="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</span></div>`;
@@ -1266,7 +1348,7 @@
     const st = W.S.state;
     const T = ($('#fluidT') || {}).value;
     const state = W.solving ? ['busy', 'Solving…'] : st.stale ? ['warn', 'Model changed – solve again'] : K ? (K.conv ? ['ok', 'Solved'] : ['bad', 'Not converged']) : ['idle', 'Ready'];
-    s.innerHTML = `<span class="wb-st ${state[0]}"><i></i>${state[1]}</span><span>${M ? M.comps.length : 0} components</span><span>${M ? M.nodes.length : 0} nodes</span><span>${M ? circuits().length : 0} circuits</span><span>${icon('fluid', 13)} ${esc(fluidLabel())} · ${esc(T)} °C</span>${K ? `<span>iterations ${K.it}</span><span>residual ${K.res.toExponential(2)}</span>` : ''}${(() => { const r = results(); const pf = r && !W.solving ? physics(r) : []; const nf = pf.filter(f => f.lvl === 'fail').length, nw = pf.filter(f => f.lvl === 'warn').length; return nf ? `<span class="wb-st-phys bad" title="${esc(pf.filter(f => f.lvl === 'fail').map(f => f.item).join(' · '))}">⚠ not physical (${nf})</span>` : nw ? `<span class="wb-st-phys warn" title="${esc(pf.filter(f => f.lvl === 'warn').map(f => f.item).join(' · '))}">⚠ ${nw} physics warning${nw > 1 ? 's' : ''}</span>` : ''; })()}<span class="wb-st-msg">${esc(W.lastStatus || '')}</span>${W.lastVal && W.lastVal.length ? `<span class="wb-st-val ${W.lastVal.some(x => x.st === 'fail') ? 'bad' : W.lastVal.some(x => x.st === 'warn') ? 'warn' : 'ok'}" title="Result of the validation loop – details in Model Check">Validation ${W.lastVal.filter(x => x.st === 'pass').length}/${W.lastVal.length}</span>` : ''}<span class="wb-st-r">Units: bar · m³/h · m/s · mm</span><span class="wb-st-v" title="Loaded version of the BOHEME modules">BOHEME v${esc(window.BOHEME_V || '?')}</span>`;
+    s.innerHTML = `<span class="wb-st ${state[0]}"><i></i>${state[1]}</span>${(() => { const nAll = M ? M.comps.length : 0, nOk = M ? M.comps.filter(c => !c.error && c.ends && c.ends.length === 2).length : 0; return `<span title="${nAll} component cells in the grid">${nOk} components${nAll > nOk ? ` <b style="color:#c62828">+ ${nAll - nOk} not connected</b>` : ''}</span>`; })()}${(() => { const nm = M ? [...new Set(M.nodes.map(n => String(n.name).toUpperCase()))] : []; const nS = nm.filter(x => /^S(_|$)/.test(x)).length; return `<span title="${M ? M.nodes.length : 0} node cells in the grid – a node can sit in several cells, and every S cell is the same reservoir (pressure reference). The solver counts the ${nm.length - nS} hydraulic nodes; the 3D tab draws one tank per circuit.">${nm.length - nS} nodes ${nS ? '+ reservoir S' : '· <b style="color:#c62828">no reservoir S</b>'}</span>`; })()}<span class="wb-st-ci">${M ? circuits().length : 0} circuits</span><span class="wb-st-fl" title="${esc(fluidLabel())} · ${esc(T)} °C">${icon('fluid', 13)} <em>${esc(fluidLabel())}</em> · ${esc(T)} °C</span>${K ? `<span>iterations ${K.it}</span><span class="wb-st-res">residual ${K.res.toExponential(2)}</span>` : ''}${(() => { const r = results(); const pf = r && !W.solving ? physics(r) : []; const nf = pf.filter(f => f.lvl === 'fail').length, nw = pf.filter(f => f.lvl === 'warn').length; return nf ? `<span class="wb-st-phys bad" title="${esc(pf.filter(f => f.lvl === 'fail').map(f => f.item).join(' · '))}">⚠ not physical (${nf})</span>` : nw ? `<span class="wb-st-phys warn" title="${esc(pf.filter(f => f.lvl === 'warn').map(f => f.item).join(' · '))}">⚠ ${nw} physics warning${nw > 1 ? 's' : ''}</span>` : ''; })()}<span class="wb-st-msg">${esc(W.lastStatus || '')}</span>${W.lastVal && W.lastVal.length ? `<span class="wb-st-val ${W.lastVal.some(x => x.st === 'fail') ? 'bad' : W.lastVal.some(x => x.st === 'warn') ? 'warn' : 'ok'}" title="Result of the validation loop – details in Model Check">Validation ${W.lastVal.filter(x => x.st === 'pass').length}/${W.lastVal.length}</span>` : ''}<span class="wb-st-r">Units: bar · m³/h · m/s · mm</span><span class="wb-st-v" title="Loaded version of the BOHEME modules">BOHEME v${esc(window.BOHEME_V || '?')}</span>`;
     const sb = $('#wbSolve');
     if (sb) sb.classList.toggle('busy', W.solving);
     renderAlert();
@@ -1310,7 +1392,7 @@
 
   const THEME = {
     bg: { '#0f0f1f': '#ffffff', '#1a1a2e': '#ffffff', '#16213e': '#eef1f5', '#0a0a1a': '#ffffff', '#15152a': '#fafafa', '#1a2a2a': '#f1f8f1', '#0f3460': '#e8e8e8', '#2a2a4a': '#f3f3f3', '#1a2a1a': '#e8f2e8', '#1f3a1f': '#e8f5e9', '#3a1f24': '#fdecea', '#2a1a3e': '#e5f1fb', '#1a4a80': '#e5f1fb', '#1a2a4a': '#eef1f5', '#2a1a1a': '#fdecea', '#2a2a1a': '#fff8e1', '#0a2a1a': '#e8f5e9', '#1a1a1a': '#f3f3f3', '#2a1a4a': '#f3e5f5', '#1a1a2a': '#f3f3f3', '#3a2a1a': '#fff3e0', '#1e2a3a': '#eef1f5', '#141428': '#fafafa', '#0d1b2a': '#ffffff', '#4472c4': '#e5f1fb', '#e94560': '#c62828', '#4caf50': '#2e7d32', '#2c3e50': '#eef1f5', '#2a2a3a': '#f3f3f3', '#0f2a1a': '#e8f5e9' },
-    fg: { '#ffffff': '#1f1f1f', '#e0e0e0': '#1f1f1f', '#aaaacc': '#333333', '#c8d2e0': '#333333', '#aab3cc': '#444444', '#ffdd44': '#8a6500', '#6fc3f7': '#1565c0', '#e94560': '#c62828', '#4caf50': '#2e7d32', '#9fe79f': '#2e7d32', '#5fd068': '#2e7d32', '#ff6b81': '#c62828', '#ff8844': '#b5520b', '#888888': '#5f6368', '#ffd740': '#8a6500', '#ff5252': '#c62828', '#ccc': '#333333', '#cccccc': '#333333', '#ddd': '#333333', '#dddddd': '#333333', '#8fa3bf': '#5f6368', '#ffcc00': '#8a6500', '#ff6b6b': '#c62828', '#66bb6a': '#2e7d32', '#81c784': '#2e7d32', '#ffb74d': '#b26a00', '#ffa726': '#b26a00', '#ff9800': '#b26a00', '#90caf9': '#1565c0', '#64b5f6': '#1565c0', '#aaa': '#555555', '#aaaaaa': '#555555', '#bbb': '#555555', '#999': '#5f6368', '#999999': '#5f6368', '#ccd': '#333333', '#ccccdd': '#333333', '#ffb347': '#b26a00', '#ecf0f1': '#333333' },
+    fg: { '#ffffff': '#1f1f1f', '#e0e0e0': '#1f1f1f', '#aaaacc': '#333333', '#c8d2e0': '#333333', '#aab3cc': '#444444', '#ffdd44': '#8a6500', '#6fc3f7': '#1565c0', '#e94560': '#c62828', '#4caf50': '#2e7d32', '#9fe79f': '#2e7d32', '#5fd068': '#2e7d32', '#ff6b81': '#c62828', '#ff8844': '#b5520b', '#888888': '#5f6368', '#ffd740': '#8a6500', '#ff5252': '#c62828', '#ccc': '#333333', '#cccccc': '#333333', '#ddd': '#333333', '#dddddd': '#333333', '#8fa3bf': '#5f6368', '#ffcc00': '#8a6500', '#ff6b6b': '#c62828', '#66bb6a': '#2e7d32', '#81c784': '#2e7d32', '#ffb300': '#c88a00', '#ffb74d': '#b26a00', '#ffa726': '#b26a00', '#ff9800': '#b26a00', '#90caf9': '#1565c0', '#64b5f6': '#1565c0', '#aaa': '#555555', '#aaaaaa': '#555555', '#bbb': '#555555', '#999': '#5f6368', '#999999': '#5f6368', '#ccd': '#333333', '#ccccdd': '#333333', '#ffb347': '#b26a00', '#ecf0f1': '#333333' },
     bd: { '#2a2a4a': '#c8c8c8', '#1a2a4a': '#dcdcdc', '#2a4a7a': '#b0b0b0', '#3b3b62': '#c8c8c8', '#2f6a2f': '#a5d6a7', '#6a2f3a': '#ef9a9a', '#ffdd44': '#d9a400', '#e94560': '#c62828', '#1a2a2a': '#e0e0e0', '#3a2a3a': '#e0c0c0', '#4caf50': '#66bb6a', '#4472c4': '#7eb4ea', '#0f3460': '#c8c8c8', '#16213e': '#c8c8c8', '#6fc3f7': '#7eb4ea' }
   };
   const PAPER = {
@@ -1518,6 +1600,8 @@
       while (lo > 0 && role[lo - 1] !== 'node' && role[lo - 1] !== 'comp') lo--;
       while (hi < last && role[hi + 1] !== 'node' && role[hi + 1] !== 'comp') hi++;
       const leftEnd = lo - 1 >= 0 ? role[lo - 1] : null, rightEnd = hi + 1 <= last ? role[hi + 1] : null;
+      const nameAt = i => nm(String(target[cells[i][0] + ',' + cells[i][1]] || '')).toUpperCase();
+      if (leftEnd === 'node' && rightEnd === 'node' && nameAt(lo - 1) === nameAt(hi + 1)) return fail(`Both ends are ${nm(String(target[cells[lo - 1][0] + ',' + cells[lo - 1][1]] || ''))} – the same hydraulic node. A pipe between them would carry nothing.`);
       if (leftEnd === 'node' && rightEnd === 'node') role[corner] = 'pipe';
       else newNode(corner);
     }
@@ -1530,7 +1614,7 @@
       if (ri === 'pipe' || rj === 'pipe') continue;
       if (ri === 'node' && rj === 'node') {
         const na = nm(target[cells[i][0] + ',' + cells[i][1]]), nb = nm(target[cells[j][0] + ',' + cells[j][1]]);
-        if (na.toUpperCase() === nb.toUpperCase()) continue;
+        if (na.toUpperCase() === nb.toUpperCase()) return fail(`Both ends are ${na} – the same hydraulic node. A pipe between them would carry nothing.`);
         const free = []; for (let x = i + 1; x < j; x++) if (role[x] === 'empty' || role[x] === 'wire') free.push(x);
         if (!free.length) return fail(`${na} and ${nb} would sit directly next to each other – drag at least one cell further so a pipe fits in between.`);
         const mid = (i + j) / 2; free.sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid));
@@ -1737,6 +1821,59 @@
     S.undo = () => { un(); const top = W.colorUndo[W.colorUndo.length - 1]; if (top && JSON.stringify(D) === top.snap && typeof customColors !== 'undefined') { for (const k in customColors) delete customColors[k]; Object.assign(customColors, top.colors); W.colorUndo.pop(); if (typeof updateUI === 'function') updateUI(); } valveSync(); };
   }
 
+  function rasterBigFor() {
+    if (W.tabB !== 'raster') return 0;
+    const cur = W.bottomH || 190; if (cur >= 260) return 0;
+    const wbH = ($('#wb') && $('#wb').clientHeight) || window.innerHeight;
+    const vp = $('#wbViewport'), vpH = vp ? vp.clientHeight + ($('#wbBottom') ? $('#wbBottom').offsetHeight - cur : 0) : wbH * 0.5;
+    const h = Math.round(Math.min(wbH * 0.45, 420, cur + vpH - 270));
+    return h > cur + 20 ? h : 0;
+  }
+  function install2DTools() {
+    let paint = null, down = null;
+    const in2D = e => { const vp = $('#wbViewport'); return vp && vp.classList.contains('wb-is-grid') && e.target.closest && e.target.closest('#wbViewport'); };
+    const cellAtPt = (x, y) => { const el = document.elementFromPoint(x, y); const td = el && el.closest && el.closest('#grid td[id^="t"]'); if (!td) return null; const m = td.id.match(/^t(\d+)_(\d+)$/); return m ? [+m[1], +m[2]] : null; };
+    const ghost = (cells, bad) => { $$('#grid td.wb-ghost').forEach(td => td.classList.remove('wb-ghost', 'bad')); (cells || []).forEach(([r, c]) => { const td = document.getElementById('t' + r + '_' + c); if (td) { td.classList.add('wb-ghost'); if (bad) td.classList.add('bad'); } }); };
+    document.addEventListener('pointerdown', e => {
+      const S = W.S; if (!S || !in2D(e) || e.button !== 0) return;
+      const t = S.state.tool; if (t === 'select') return;
+      const c = cellAtPt(e.clientX, e.clientY); if (!c) return;
+      down = { x: e.clientX, y: e.clientY, c };
+      if (t === 'wire') { paint = { r: c[0], c: c[1], cells: [c], axis: null }; ghost([c]); e.preventDefault(); }
+    }, true);
+    document.addEventListener('pointermove', e => {
+      if (!paint) return;
+      const c = cellAtPt(e.clientX, e.clientY); if (!c) return;
+      const w = paint;
+      if (c[0] === w.r && c[1] === w.c) w.axis = null;
+      else if (!w.axis) w.axis = Math.abs(c[0] - w.r) >= Math.abs(c[1] - w.c) ? 'v' : 'h';
+      w.cells = [[w.r, w.c]];
+      let r = w.r, cc = w.c;
+      const go = (tr, tc) => { while (r !== tr) { r += Math.sign(tr - r); w.cells.push([r, cc]); } while (cc !== tc) { cc += Math.sign(tc - cc); w.cells.push([r, cc]); } };
+      if (w.axis === 'h') { go(w.r, c[1]); go(c[0], c[1]); } else { go(c[0], w.c); go(c[0], c[1]); }
+      const pl = w.cells.length > 1 ? planWire(w.cells) : null;
+      if (pl) hint((pl.ok ? '✓ ' : '✕ ') + pl.msg);
+      ghost(w.cells, pl && !pl.ok);
+      e.preventDefault();
+    }, true);
+    document.addEventListener('pointerup', e => {
+      const S = W.S; if (!S) return;
+      if (paint) { const w = paint; paint = null; down = null; ghost([]); if (w.cells.length > 1) finishWire(w.cells, w.axis || 'v'); return; }
+      if (!down) return;
+      const d = down; down = null;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
+      const t = S.state.tool, [r, c] = d.c, k = r + ',' + c;
+      if (t === 'place' && S.state.place) S.placeComponent(S.state.place, r, c);
+      else if (t === 'node') S.placeNode(r, c);
+      else if (t === 'erase') { if (typeof D !== 'undefined' && D[k] != null) S.commit([[k, null]], 'Erased ' + String(D[k]).split(/\s+/)[0]); }
+    }, true);
+    document.addEventListener('pointercancel', () => { paint = null; down = null; ghost([]); }, true);
+    document.addEventListener('keydown', e => {
+      const S = W.S; if (!S || e.key !== 'Escape' || S.state.tool === 'select') return;
+      const el = document.activeElement; if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.id !== 'fi') return;
+      paint = null; down = null; ghost([]); S.setTool('select'); hint('');
+    });
+  }
   function init() {
     if (!window.BohemeStudio) return;
     W.S = window.BohemeStudio;
@@ -1744,6 +1881,10 @@
     if (!build()) return;
     try { themeInit(); } catch (e) { console.warn('BOHEME theme', e); }
     try { installLineInsert(); } catch (e) { console.warn('BOHEME line insert', e); }
+    try { install2DTools(); } catch (e) { console.warn('BOHEME 2D tools', e); }
+    try { if (W.tabB === 'raster') setTimeout(() => { W.rasterBig = rasterBigFor(); applyLayout(); }, 400); } catch (e) { }
+    try { W.S.on('change', () => { const n = document.getElementById('bhNotice'); if (n && n.style.display !== 'none' && n.dataset.kind === 'info' && /^Input fixed/.test(n.textContent) && inputErrors().length && typeof window.bohemeNotice === 'function') { window.bohemeNotice('Not solved yet – there is still invalid input: ' + inputErrors().slice(0, 3).map(x => esc(x.item) + ' (' + esc(x.detail) + ')').join(' · '), 'err'); return; } if (n && n.dataset.kind === 'err' && n.style.display !== 'none' && /invalid input/.test(n.textContent) && !inputErrors().length && typeof window.bohemeNotice === 'function') { window.bohemeNotice('<b>Input fixed</b> – press Solve.', 'info'); const si = document.getElementById('statusInfo'); if (si) { si.textContent = 'Input fixed – press Solve.'; si.style.color = ''; } } }); } catch (e) { }
+    try { const vp = $('#wbViewport'); if (vp && window.MutationObserver) new MutationObserver(() => { if (W.S && W.S.state) markTools(); }).observe(vp, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
     applyLayout();
     tabs();
     W.S.setColorMode(W.mode || 'p');
@@ -1751,5 +1892,9 @@
     setTimeout(() => { W.S.fit(); renderAll(); }, 120);
   }
 
-  window.BohemeWorkbench = { init, state: W, renderAll, circuits, checks, physics, recolorTree, validate, renderValidation, insertIntoLine };
+  function inputErrors() {
+    if (W.S && W.S.state && typeof W.S.analyse === 'function') W.S.state.model = W.S.analyse();
+    return validate().filter(x => x.g === 'input' && x.st === 'fail' && x.key);
+  }
+  window.BohemeWorkbench = { init, state: W, renderAll, circuits, checks, physics, recolorTree, validate, renderValidation, insertIntoLine, inputErrors };
 })();

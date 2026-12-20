@@ -88,7 +88,7 @@
     const rows = [['rho0', 'ρ0 at 0 °C [kg/m³]'], ['beta', 'β [1/K]'], ['A', 'A [Pa·s]'], ['B', 'B [K]'], ['C', 'C [K]'], ['Tmin', 'valid from [°C]'], ['Tmax', 'valid to [°C]']];
     box.innerHTML = '<div style="color:#ccd;margin-bottom:3px">ρ = ρ0·e<sup>−β·T</sup> · μ = A·e<sup>B/(T+273.15−C)</sup></div>' +
       rows.map(([k, l]) => `<div class="fm-row"><span>${l}</span><input data-k="${k}" value="${num(m[k])}"></div>`).join('') +
-      `<div class="fm-note">ν(T) = ${num(pr.nu, 4)} mm²/s${pr.valid ? '' : ' · <span class="fm-warn">⚠ T outside the validity range of this fluid model</span>'}<br>${m.note || ''}</div>` +
+      `<div class="fm-note">ν(T) = ${num(pr.nu, 4)} mm²/s${pr.valid ? '' : ' · <span class="fm-warn">⚠ T outside the validity range of this fluid model</span>'}<br>${String(m.note || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</div>` +
       '<button id="fluidFitBtn">Fit from datasheet (3 viscosity points)</button>';
     box.querySelectorAll('input[data-k]').forEach(inp => inp.addEventListener('change', () => {
       const v = Number(inp.value);

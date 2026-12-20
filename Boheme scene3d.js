@@ -29,6 +29,7 @@
   function col(css) { return new THREE.Color(css).convertSRGBToLinear(); }
   function band(t) { t = Math.max(0, Math.min(1, t)); return col(st.S.pcol(Math.min(8, Math.floor(t * 9)) / 8)); }
   function pos(r, c) { return new THREE.Vector3((c - 0.5) * U, Y, (r - 0.5) * U); }
+  function he(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function fmt(v, n) { return Number.isFinite(v) ? (Math.abs(v) >= 1e4 ? v.toFixed(0) : v.toFixed(n == null ? 3 : n)) : '–'; }
   function wb() { return (window.BohemeWorkbench && BohemeWorkbench.state) || {}; }
 
@@ -235,6 +236,8 @@
     st.renderer.setSize(w, h, false);
     st.camera.aspect = w / h;
     st.camera.updateProjectionMatrix();
+    const vp = st.wrap.closest('.wb-viewport') || st.wrap.parentElement;
+    if (vp) vp.classList.toggle('wb-vp-small', w < 560 || h < 520);
   }
 
   let schedT = 0;
@@ -495,7 +498,8 @@
           st.pick.push(joint);
         }
       }
-      const sp = r && sc && aq > 1e-3 && !closed ? 0.6 + 6 * Math.sqrt(aq / sc.qmax) : 0;
+      const qCut = Math.max(1e-3, (typeof bohemeFlowCut === 'function' ? bohemeFlowCut() : 0.01) * (sc ? sc.qmax : 0));
+      const sp = r && sc && aq > qCut && !closed ? 0.6 + 6 * Math.sqrt(aq / sc.qmax) : 0;
       const g = model(comp.kk || '?', closed, r, sp, !!vl, comp);
       g.position.copy(C);
       g.scale.setScalar(1.15);
@@ -513,7 +517,7 @@
       if (dim) g.visible = false;
       st.root.add(g);
       st.pick.push(g);
-      if (r && ends.length === 2 && aq > 1e-3 && !closed && !dim) {
+      if (r && ends.length === 2 && aq > qCut && !closed && !dim) {
         const n1 = String(r.n1 || '').trim().toUpperCase();
         let a = ends[0], b = ends[1];
         if (b.name.toUpperCase() === n1 && a.name.toUpperCase() !== n1) { const t = a; a = b; b = t; }
@@ -545,7 +549,7 @@
       shaft.raycast = () => { };
       st.root.add(shaft);
       const mid = A.clone().add(B).multiplyScalar(0.5).setY(lift + 0.3);
-      addLabel(mid, `PTU ${id || ''} – common shaft (mechanical, no fluid exchange)`.replace('  ', ' '), 'c', h.a.cell.key, 1);
+      if (!w.labelsOff) addLabel(mid, `PTU ${id || ''} – common shaft (mechanical, no fluid exchange)`.replace('  ', ' '), 'c', h.a.cell.key, 1);
     }
     const tankOf = tanksFor(M0);
     for (const nd of M0.nodes) {
@@ -704,7 +708,8 @@
     st.controls.mouseButtons.LEFT = t === 'select' ? (pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE) : null;
     st.controls.mouseButtons.RIGHT = pan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
     st.controls.mouseButtons.MIDDLE = THREE.MOUSE.DOLLY;
-    if (st.help) st.help.innerHTML = (pan ? 'Pan: left drag · Rotate: right drag · Zoom: wheel' : 'Rotate: left drag · Pan: right drag · Zoom: wheel') + '<br>Line thickness ∝ inner diameter d for pipes R / Rz / Rr (d sets the pressure loss) · other components keep the diameter of the connected pipe, their pressure changes inside the component body';
+    const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    if (st.help) st.help.innerHTML = (coarse ? 'Rotate: drag one finger · Zoom: pinch · Pan: drag two fingers' : pan ? 'Pan: left drag · Rotate: right drag · Zoom: wheel' : 'Rotate: left drag · Pan: right drag · Zoom: wheel') + '<br>Line thickness ∝ inner diameter d for pipes R / Rz / Rr (d sets the pressure loss) · other components keep the diameter of the connected pipe, their pressure changes inside the component body';
     document.querySelectorAll('[data-act="nav-pan"],[data-act="nav-rot"]').forEach(b => b.classList.toggle('on', (b.dataset.act === 'nav-pan') === pan));
     if (st.grid) st.grid.visible = t !== 'select';
     if (t === 'select') ghostCells([]);
@@ -776,7 +781,7 @@
     let h = '';
     if (S.isComponentText(t)) {
       const tok = S.parseTok(t), kk = S.kindKey(tok.name), rr = !S.state.stale && S.resultFor(tok.name);
-      h = `<b>${tok.name}</b> <small>${S.KIND[kk] ? S.KIND[kk].title : ''}</small>`;
+      h = `<b>${he(tok.name)}</b> <small>${S.KIND[kk] ? S.KIND[kk].title : ''}</small>`;
       const dI = S.KIND[kk] ? S.KIND[kk].fields.findIndex(f => f[0] === 'd') : -1;
       const fv = S.KIND[kk] ? S.fieldValues(kk, tok) : [], fi = id => S.KIND[kk] ? S.KIND[kk].fields.findIndex(f => f[0] === id) : -1;
       const rows = typeof window.bohemeTipRows === 'function' ? window.bohemeTipRows(tok.name, kk, rr || null, (S.state.results && S.state.results.nodes) || [], fi('L') >= 0 ? Number(fv[fi('L')]) : NaN, dI >= 0 ? Number(fv[dI]) : NaN) : [];
@@ -787,8 +792,8 @@
       const p = t.split(/\s+/);
       const rr = !S.state.stale && S.state.results && (S.state.results.nodes || []).find(n => String(n.id).trim().toUpperCase() === p[0].toUpperCase());
       const ni = typeof window.bohemeNodeInfo === 'function' ? window.bohemeNodeInfo(p[0], k) : null;
-      h = `<b>${ni && ni.label ? ni.label : p[0]}</b> <small>${p[0][0].toUpperCase() === 'S' ? 'reservoir' : /^nr/i.test(p[0]) ? 'pressure set-point' : 'node'}</small>` + (ni && ni.desc ? `<div style="margin-top:2px">${ni.desc}</div>` : '') + (rr ? `<div class="g"><span>Total pressure</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Static</span><b>${fmt(Number(rr.pstat), 3)} bar</b><span>Elevation</span><b>${fmt(Number(rr.z), 2)} m</b></div>` : '');
-    } else h = `<b>Connection</b> <small>${t}</small>`;
+      h = `<b>${he(ni && ni.label ? ni.label : p[0])}</b> <small>${p[0][0].toUpperCase() === 'S' ? 'reservoir' : /^nr/i.test(p[0]) ? 'pressure set-point' : 'node'}</small>` + (ni && ni.desc ? `<div style="margin-top:2px">${he(ni.desc)}</div>` : '') + (rr ? `<div class="g"><span>Total pressure</span><b>${fmt(Number(rr.ptot), 3)} bar</b><span>Static</span><b>${fmt(Number(rr.pstat), 3)} bar</b><span>Elevation</span><b>${fmt(Number(rr.z), 2)} m</b></div>` : '');
+    } else h = `<b>Connection</b> <small>${he(t)}</small>`;
     const rc = st.wrap.getBoundingClientRect();
     st.tip.innerHTML = h;
     st.tip.style.display = 'block';
@@ -832,12 +837,17 @@
     const w = st.wrap.clientWidth, h = st.wrap.clientHeight;
     const dist = st.camera.position.distanceTo(st.controls.target);
     const showC = dist < 30, showN = dist < 48, sel = st.S.state.sel;
+    let card = null;
+    const cEl = document.getElementById('wbCard');
+    if (cEl && cEl.offsetParent && st.labels.some(l => l.prio === 2)) { const a = cEl.getBoundingClientRect(), b = st.wrap.getBoundingClientRect(); if (a.width) card = { l: a.left - b.left, r: a.right - b.left, t: a.top - b.top, b: a.bottom - b.top }; }
     for (const l of st.labels) {
       proj.copy(l.P).project(st.camera);
       const vis = proj.z < 1 && Math.abs(proj.x) < 1.05 && Math.abs(proj.y) < 1.05 && (l.prio === 2 || l.key === sel || (l.prio === 1 ? showN : showC));
       if (!vis) { if (l.el.style.display !== 'none') l.el.style.display = 'none'; continue; }
       if (l.el.style.display === 'none') l.el.style.display = '';
-      const x = (proj.x + 1) / 2 * w, y = (1 - proj.y) / 2 * h;
+      let x = (proj.x + 1) / 2 * w;
+      const y = (1 - proj.y) / 2 * h;
+      if (card && l.prio === 2 && x + 6 < card.r && x + 6 + (l.el.offsetWidth || 120) > card.l && y - 22 < card.b && y > card.t) x = card.r + 2;
       l.el.style.transform = l.prio === 2 ? `translate(${(x + 6).toFixed(1)}px,${(y - 22).toFixed(1)}px)` : `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     }
   }

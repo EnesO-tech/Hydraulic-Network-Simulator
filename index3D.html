@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='55';window.BohemeAmpel={T:{vel:[0.8,1],pin:[1.0,0.8],press:[1.02,1.25,1.5],pow:[1,0.8]},vel:function(r){return r>1?'r':r>0.8?'y':'g';},pin:function(pa){return pa<0.8?'r':pa<1?'y':'g';},press:function(p,d){return p>1.5*d?'r':p>1.02*d?'y':'g';},pow:function(f,m){m=m||0.8;return f<m?'r':f<1?'y':'g';},dark:{g:'#4caf50',y:'#ffb300',r:'#e94560'},light:{g:'#2e7d32',y:'#c88a00',r:'#c62828'}};window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
+window.BOHEME_V='56';window.BohemeAmpel={T:{vel:[0.8,1],pin:[1.0,0.8],press:[1.02,1.25,1.5],pow:[1,0.8]},vel:function(r){return r>1?'r':r>0.8?'y':'g';},pin:function(pa){return pa<0.8?'r':pa<1?'y':'g';},press:function(p,d){return p>1.5*d?'r':p>1.02*d?'y':'g';},pow:function(f,m){m=m||0.8;return f<m?'r':f<1?'y':'g';},dark:{g:'#4caf50',y:'#ffb300',r:'#e94560'},light:{g:'#2e7d32',y:'#c88a00',r:'#c62828'}};window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0,rd=0;(function next(){if(i>=c.length){if(rd)return;rd=1;i=0;}var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V+(rd?'&r='+Date.now():'');l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -179,6 +179,15 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 #selectedPipePanel .rt-row input{width:54px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 3px;font-size:11px;font-family:Consolas,monospace}
 #selectedPipePanel .rt-btn{padding:5px 8px;background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:4px;cursor:pointer;font-size:11.5px}
 #selectedPipePanel .rt-btn:disabled{opacity:.4;cursor:default}
+#selectedPipePanel .rt-ax,#nodeEditor .rt-ax{display:flex;align-items:center;gap:5px;margin-bottom:5px}
+#selectedPipePanel .rt-ax .rt-l,#nodeEditor .rt-l{width:12px;font-weight:700}
+#selectedPipePanel .rt-ax .rt-e,#nodeEditor .rt-e{font-size:9.5px;color:#8a93b0;width:34px;text-align:center;line-height:1.1}
+#selectedPipePanel .rt-ax input[type=range]{flex:1;min-width:60px}
+#selectedPipePanel .rt-ax input[type=text]{width:56px!important;text-align:right}
+#selectedPipePanel .rt-nav{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+#selectedPipePanel .rt-nav #rtCur{color:#ffeb3b;font-weight:700;min-width:24px;text-align:center}
+#selectedPipePanel .rt-nav .rt-btn{padding:2px 9px}
+#selectedPipePanel .rt-hint{color:#6b7395;font-size:10.5px}
 #selectedPipePanel .rt-x{background:none;border:none;color:#e94560;cursor:pointer;font-size:13px;padding:0 4px}
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:#0f0f1f}
@@ -370,17 +379,17 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Edit Position</div>
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
 <span style="width:14px;color:#e94560;font-weight:700;">X</span>
-<input type="range" id="edX" min="-3" max="3" step="0.01" oninput="nodeEditLive('x',this.value)" style="flex:1;">
+<span class="rt-e">R wing</span><input type="range" id="edX" min="-3" max="3" step="0.01" oninput="nodeEditLive('x',this.value)" style="flex:1;"><span class="rt-e">L wing</span>
 <input type="text" inputmode="decimal" autocomplete="off" id="edXn" step="0.01" onchange="nodeEditLive('x',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
 </div>
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
 <span style="width:14px;color:#4caf50;font-weight:700;">Y</span>
-<input type="range" id="edY" min="-2" max="2" step="0.01" oninput="nodeEditLive('y',this.value)" style="flex:1;">
+<span class="rt-e">down</span><input type="range" id="edY" min="-2" max="2" step="0.01" oninput="nodeEditLive('y',this.value)" style="flex:1;"><span class="rt-e">up</span>
 <input type="text" inputmode="decimal" autocomplete="off" id="edYn" step="0.01" onchange="nodeEditLive('y',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
 </div>
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
 <span style="width:14px;color:#6fc3f7;font-weight:700;">Z</span>
-<input type="range" id="edZ" min="-3" max="3" step="0.01" oninput="nodeEditLive('z',this.value)" style="flex:1;">
+<span class="rt-e">tail</span><input type="range" id="edZ" min="-3" max="3" step="0.01" oninput="nodeEditLive('z',this.value)" style="flex:1;"><span class="rt-e">nose</span>
 <input type="text" inputmode="decimal" autocomplete="off" id="edZn" step="0.01" onchange="nodeEditLive('z',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
 </div>
 <button onclick="exportNodePositions()" style="width:100%;padding:6px;background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:4px;cursor:pointer;font-size:12px;">💾 Export a320_network.json</button>
@@ -395,9 +404,10 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Bend points (route in the aircraft)</div>
 <div id="rtList"></div>
 <div id="rtSliders" style="display:none;margin-top:6px;">
-<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;"><span style="width:14px;color:#e94560;font-weight:700;">X</span><input type="range" id="rtX" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,0,this.value,true)" style="flex:1;"></div>
-<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;"><span style="width:14px;color:#4caf50;font-weight:700;">Y</span><input type="range" id="rtY" min="-2" max="2" step="0.005" oninput="routeSet(routeActive,1,this.value,true)" style="flex:1;"></div>
-<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;"><span style="width:14px;color:#6fc3f7;font-weight:700;">Z</span><input type="range" id="rtZ" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,2,this.value,true)" style="flex:1;"></div>
+<div class="rt-nav"><button type="button" class="rt-btn" id="rtPrev" onclick="routeStep(-1)" title="Previous bend">◀</button><span id="rtCur">B1</span><button type="button" class="rt-btn" id="rtNext" onclick="routeStep(1)" title="Next bend">▶</button><span class="rt-hint">move the yellow marker</span></div>
+<div class="rt-ax"><span class="rt-l" style="color:#e94560;">X</span><span class="rt-e">R wing</span><input type="range" id="rtX" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,0,this.value,true)"><span class="rt-e">L wing</span><input type="text" inputmode="decimal" autocomplete="off" id="rtXn" onchange="routeSet(routeActive,0,this.value)"></div>
+<div class="rt-ax"><span class="rt-l" style="color:#4caf50;">Y</span><span class="rt-e">down</span><input type="range" id="rtY" min="-2" max="2" step="0.005" oninput="routeSet(routeActive,1,this.value,true)"><span class="rt-e">up</span><input type="text" inputmode="decimal" autocomplete="off" id="rtYn" onchange="routeSet(routeActive,1,this.value)"></div>
+<div class="rt-ax"><span class="rt-l" style="color:#6fc3f7;">Z</span><span class="rt-e">tail</span><input type="range" id="rtZ" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,2,this.value,true)"><span class="rt-e">nose</span><input type="text" inputmode="decimal" autocomplete="off" id="rtZn" onchange="routeSet(routeActive,2,this.value)"></div>
 </div>
 <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">
 <button class="rt-btn" id="rtAdd" onclick="routeAdd()">+ Add bend</button>
@@ -1570,8 +1580,7 @@ function routePanelRender(){
     const via=pipeVia(),f=v=>v.toFixed(3);
     if(routeActive>=via.length)routeActive=via.length-1;
     box.innerHTML=via.length?via.map((v,i)=>'<div class="rt-row'+(i===routeActive?' on':'')+'" data-i="'+i+'" onclick="if(event.target.tagName!==\'INPUT\'&&event.target.tagName!==\'BUTTON\')routePick('+i+')"><b>B'+(i+1)+'</b>'+[0,1,2].map(a=>'<input type="text" inputmode="decimal" autocomplete="off" id="rt'+i+'_'+a+'" value="'+f(v[a])+'" title="'+'XYZ'[a]+'" onfocus="routePick('+i+',true)" onchange="routeSet('+i+','+a+',this.value)">').join('')+'<button class="rt-x" title="Remove this bend" onclick="routeDel('+i+')">✕</button></div>').join(''):'<div style="color:#6b7395;font-size:11px;">Straight connection – no bend points. “+ Add bend” puts one in the middle of the longest straight part.</div>';
-    const sl=document.getElementById('rtSliders');
-    if(routeActive>=0&&via[routeActive]){sl.style.display='block';['rtX','rtY','rtZ'].forEach((id,a)=>{document.getElementById(id).value=via[routeActive][a];});}else sl.style.display='none';
+    routeSlidersSync(via);
     const e=routeEntry(selectedPipe.n1,selectedPipe.n2,false);
     document.getElementById('rtReset').disabled=!routeIsUser(e);
     document.getElementById('rtStraight').disabled=!via.length;
@@ -1582,7 +1591,7 @@ function showSelectedPipe(pick){
     clearSelectedNode();
     const ud=pick.userData,c=ud.comp,kind=String(c.type||'').toUpperCase(),nm=String(c.name).trim();
     selectedPipe={comp:c,n1:ud.n1,n2:ud.n2,radius:(ud.line&&ud.line.userData&&ud.line.userData.radius)||0.007};
-    routeActive=-1;
+    routeActive=pipeVia().length?0:-1;
     document.getElementById('rtName').textContent=nm+(COMP_ROLE[nm.toUpperCase()]?' – '+COMP_ROLE[nm.toUpperCase()]:'');
     document.getElementById('rtMeta').textContent=(COMP_KIND_LABEL[kind]||kind)+' · '+String(c.n1).trim()+' → '+String(c.n2).trim()+(Number(c.d)>0?' · d = '+(Number(c.d)*1000).toFixed(2)+' mm':'');
     const pp=document.getElementById('selectedPipePanel');pp.style.display='block';try{pp.scrollIntoView({block:'nearest'});}catch(e){}
@@ -1592,11 +1601,18 @@ function clearSelectedPipe(){
     selectedPipe=null;routeActive=-1;clearRouteMarkers();
     const p=document.getElementById('selectedPipePanel');if(p)p.style.display='none';
 }
+function routeSlidersSync(via){
+    via=via||pipeVia();
+    const sl=document.getElementById('rtSliders');if(!sl)return;
+    if(routeActive>=0&&via[routeActive]){sl.style.display='block';['X','Y','Z'].forEach((ax,a)=>{document.getElementById('rt'+ax).value=via[routeActive][a];const n=document.getElementById('rt'+ax+'n');if(n&&document.activeElement!==n)n.value=via[routeActive][a].toFixed(3);});document.getElementById('rtCur').textContent='B'+(routeActive+1)+' / '+via.length;document.getElementById('rtPrev').disabled=routeActive<=0;document.getElementById('rtNext').disabled=routeActive>=via.length-1;}
+    else sl.style.display='none';
+}
+function routeStep(d){const via=pipeVia();if(!via.length)return;routePick(Math.max(0,Math.min(via.length-1,routeActive+d)));}
 function routePick(i,keepFocus){
     if(!selectedPipe)return;
     if(routeActive===i&&keepFocus)return;
     routeActive=i;
-    if(keepFocus){document.querySelectorAll('#rtList .rt-row').forEach(r=>r.classList.toggle('on',Number(r.dataset.i)===i));const via=pipeVia(),sl=document.getElementById('rtSliders');if(via[i]){sl.style.display='block';['rtX','rtY','rtZ'].forEach((id,a)=>{document.getElementById(id).value=via[i][a];});}buildRouteMarkers();return;}
+    if(keepFocus){document.querySelectorAll('#rtList .rt-row').forEach(r=>r.classList.toggle('on',Number(r.dataset.i)===i));routeSlidersSync();buildRouteMarkers();return;}
     routePanelRender();buildRouteMarkers();
 }
 function routeSet(i,axis,val,live){
@@ -1608,8 +1624,8 @@ function routeSet(i,axis,val,live){
     if(inp){inp.style.borderColor='';inp.title='XYZ'[axis];}
     via[i][axis]=v;
     setPipeVia(selectedPipe.n1,selectedPipe.n2,via);
-    if(inp&&live)inp.value=v.toFixed(3);
-    if(!live){const sl=document.getElementById(['rtX','rtY','rtZ'][axis]);if(sl&&i===routeActive)sl.value=v;if(inp)inp.value=v.toFixed(3);}
+    if(inp)inp.value=v.toFixed(3);
+    if(i===routeActive){const sl=document.getElementById(['rtX','rtY','rtZ'][axis]);if(sl&&!live)sl.value=v;const n=document.getElementById(['rtXn','rtYn','rtZn'][axis]);if(n&&document.activeElement!==n)n.value=v.toFixed(3);}
     document.getElementById('rtReset').disabled=false;
     routeRedraw();
 }

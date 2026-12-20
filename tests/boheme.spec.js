@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(55);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(56);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -84,7 +84,7 @@ test('aircraft 3D view renders (or shows the clear no-WebGL note)', async () => 
   if (noGl) return;
   await page.waitForTimeout(1500);
   const g = await page.evaluate(() => { const c = document.getElementById('three-container'); return { cw: c.clientWidth, ch: c.clientHeight, vw: renderer.domElement.clientWidth, frames: renderer.info.render.frame, pipes: pickMeshes.length }; });
-  expect(g.pipes).toBeGreaterThanOrEqual(55);
+  expect(g.pipes).toBeGreaterThanOrEqual(56);
   expect(g.cw).toBeGreaterThan(200);
   expect(Math.abs(g.vw - g.cw)).toBeLessThanOrEqual(2);
   expect(g.frames).toBeGreaterThan(0);

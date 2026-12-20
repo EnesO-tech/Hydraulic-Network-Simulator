@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(45);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(55);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -84,7 +84,7 @@ test('aircraft 3D view renders (or shows the clear no-WebGL note)', async () => 
   if (noGl) return;
   await page.waitForTimeout(1500);
   const g = await page.evaluate(() => { const c = document.getElementById('three-container'); return { cw: c.clientWidth, ch: c.clientHeight, vw: renderer.domElement.clientWidth, frames: renderer.info.render.frame, pipes: pickMeshes.length }; });
-  expect(g.pipes).toBeGreaterThanOrEqual(50);
+  expect(g.pipes).toBeGreaterThanOrEqual(55);
   expect(g.cw).toBeGreaterThan(200);
   expect(Math.abs(g.vw - g.cw)).toBeLessThanOrEqual(2);
   expect(g.frames).toBeGreaterThan(0);
@@ -247,7 +247,7 @@ test('throttled PTU suction: no false zero, cavitation flagged everywhere', asyn
   await page.click('.tab-btn[onclick*="comp"]');
   await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'restore R40'), [key, orig]);
   await solve();
-  const b = await page.evaluate(() => ({ f: BohemeWorkbench.physics(loadedResults).length, al: document.getElementById('wbAlert').style.display }));
+  const b = await page.evaluate(() => ({ f: BohemeWorkbench.physics(loadedResults).filter(x => x.lvl !== 'info').length, al: document.getElementById('wbAlert').style.display }));
   expect(b.f).toBe(0);
   expect(b.al).toBe('none');
 });
@@ -256,7 +256,8 @@ test('node placed in the Comp 3D view appears in the 2D cell grid and Cell Grid 
   await page.click('#wbModes button[data-dim="3d"]');
   await page.waitForTimeout(800);
   const free = await page.evaluate(() => { for (let r = 3; r < 45; r++) for (let c = 3; c < 55; c++) { let ok = true; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (D[(r + a) + ',' + (c + b)]) ok = false; if (ok) return [r, c]; } return null; });
-  await page.evaluate(() => BohemeStudio.setTool('node'));
+  await page.evaluate(() => { BohemeStudio.setTool('node'); BohemeScene3D.fit(); });
+  await page.waitForTimeout(1000);
   const pt = await page.evaluate(([r, c]) => { const st = BohemeScene3D.state, U = st.U; const v = new THREE.Vector3((c - 0.5) * U, 0, (r - 0.5) * U); v.project(st.camera); const cv = st.renderer.domElement.getBoundingClientRect(); return { x: cv.left + (v.x + 1) / 2 * cv.width, y: cv.top + (1 - v.y) / 2 * cv.height }; }, free);
   await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await page.mouse.up();
   await page.waitForTimeout(400);
@@ -273,6 +274,343 @@ test('node placed in the Comp 3D view appears in the 2D cell grid and Cell Grid 
   await page.evaluate(() => { BohemeStudio.undo(); BohemeStudio.setTool('select'); });
   await page.waitForTimeout(300);
   expect(await page.evaluate(([r, c]) => document.getElementById('t' + r + '_' + c).textContent, free)).toBe('');
+});
+
+test('iPad review: page never scrolls, window buttons follow the panels', async () => {
+  await page.evaluate(() => window.scrollTo(0, 80));
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().top))).toBe(0);
+  const on = () => page.evaluate(() => [...document.querySelectorAll('.wb-ribbon [data-act="toggleL"], .wb-ribbon [data-act="toggleB"]')].map(b => b.classList.contains('on')));
+  await page.evaluate(() => { const b = [...document.querySelectorAll('.wb-ribbon [data-act="toggleL"]')][0]; b.click(); });
+  expect(await on()).toEqual([false, true]);
+  await page.evaluate(() => document.querySelector('.wb-restore-l').click());
+  expect(await on()).toEqual([true, true]);
+  await page.evaluate(() => document.querySelector('.wb-ribbon [data-act="focus"]').click());
+  expect(await on()).toEqual([false, false]);
+  await page.evaluate(() => document.querySelector('.wb-ribbon [data-act="toggleB"]').click());
+  expect(await on()).toEqual([false, true]);
+  await page.evaluate(() => document.querySelector('.wb-ribbon [data-act="toggleL"]').click());
+  expect(await on()).toEqual([true, true]);
+  expect(await page.evaluate(() => document.getElementById('wb').classList.contains('wb-focus'))).toBe(false);
+});
+
+test('iPad review: Cell Grid scrolls vertically and the name box jumps to a cell', async () => {
+  await page.click('#wbModes button[data-dim="3d"]');
+  await page.waitForTimeout(600);
+  await page.click('.wb-btabs [data-tb="raster"]');
+  await page.waitForTimeout(300);
+  const g = await page.evaluate(() => { const w = document.querySelector('#wbRaster .grid-wrap'); w.scrollTop = 200; const t = w.scrollTop; w.scrollTop = 0; return { c: w.clientHeight, s: w.scrollHeight, t }; });
+  expect(g.c).toBeLessThan(g.s);
+  expect(g.t).toBeGreaterThan(0);
+  await page.click('#cellRef');
+  await page.keyboard.type('H17');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => [sr, sc, document.getElementById('cellRef').value])).toEqual([17, 8, 'H17']);
+  await page.click('.wb-btabs [data-tb="results"]');
+  await page.click('#wbModes button[data-dim="2d"]');
+});
+
+test('iPad review: ISO shows one size table per tube class and IDs with two decimals', async () => {
+  await page.click('.tab-btn[onclick*="iso"]');
+  await page.waitForTimeout(400);
+  const t = await page.evaluate(() => document.getElementById('isoSizeWrap').innerText);
+  expect(t).toContain('HP – pressure lines');
+  expect(t).toContain('LP – suction and return lines');
+  expect(await page.evaluate(() => document.querySelectorAll('#isoSizeWrap table').length)).toBe(2);
+  await page.click('.tab-btn[onclick*="comp"]');
+});
+
+test('iPad review: a pipe from a node to itself is reported, dash picker sets the ID', async () => {
+  await page.evaluate(() => BohemeStudio.commit([['30,5', 'N12'], ['30,6', 'R62 2 28.2'], ['30,7', 'N12']], 'self loop'));
+  const e = await page.evaluate(() => BohemeWorkbench.checks().filter(c => c.lvl === 'err').map(c => c.text).join(' | '));
+  expect(e).toContain('connects a node to itself');
+  await page.evaluate(() => BohemeStudio.undo());
+  const key = await page.evaluate(() => Object.keys(D).find(k => /^R05\s/.test(String(D[k]))));
+  const orig = await page.evaluate(k => D[k], key);
+  await page.evaluate(k => BohemeStudio.select(k), key);
+  await page.waitForTimeout(300);
+  const opt = await page.evaluate(() => { const s = document.getElementById('wbDash'); const o = [...s.options].find(o => /dash 4 /.test(o.textContent)); s.value = o.value; s.dispatchEvent(new Event('change')); return o.value; });
+  await page.waitForTimeout(300);
+  expect((await page.evaluate(k => D[k], key)).split(/\s+/)[2]).toBe(String(Number(opt)));
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'restore'), [key, orig]);
+});
+
+test('iPad review: closed valve – leakage reported, arrows below the flow cutoff hidden, pump marker in 3D tab', async () => {
+  await page.evaluate(() => { const v = ValveRegistry.valves.get('Rl_F'); if (v && v.open) v.toggle(); });
+  await solve();
+  const info = await page.evaluate(() => BohemeWorkbench.physics(loadedResults).filter(f => f.cat === 'valve').map(f => f.item).join(' '));
+  expect(info).toContain('Rl_F is closed');
+  await page.click('#wbModes button[data-dim="3d"]');
+  await page.waitForTimeout(800);
+  const n1 = await page.evaluate(() => BohemeScene3D.state.adata.length);
+  await page.evaluate(() => { const e = document.getElementById('flowCut'); e.value = '0'; setFlowCut(e); });
+  const n0 = await page.evaluate(() => BohemeScene3D.state.adata.length);
+  expect(n0).toBeGreaterThan(n1);
+  await page.evaluate(() => { const e = document.getElementById('flowCut'); e.value = '1'; setFlowCut(e); const v = ValveRegistry.valves.get('Rl_F'); if (v && !v.open) v.toggle(); });
+  await page.click('#wbModes button[data-dim="2d"]');
+  await solve();
+  await page.click('.tab-btn[onclick*="view3d"]');
+  await page.waitForTimeout(3000);
+  expect(await page.evaluate(() => { let n = 0; pipeGroup.traverse(o => { if (o.userData && o.userData.name === 'Upm1' && o.userData.radius === 0.032) n++; }); return n; })).toBe(1);
+  await page.click('.tab-btn[onclick*="comp"]');
+});
+
+test('iPad review: ISO size tables show which dashes the model uses, an OD typed as d is explained', async () => {
+  await page.click('.tab-btn[onclick*="iso"]');
+  await page.waitForTimeout(400);
+  const used = await page.evaluate(() => [...document.querySelectorAll('#isoSizeWrap tr')].filter(r => /pipes? ·/.test(r.textContent)).length);
+  expect(used).toBeGreaterThan(0);
+  await page.click('.tab-btn[onclick*="comp"]');
+  const key = await page.evaluate(() => Object.keys(D).find(k => /^R05\s/.test(String(D[k]))));
+  const orig = await page.evaluate(k => D[k], key);
+  await page.evaluate(k => { const p = String(D[k]).trim().split(/\s+/); p[2] = '6.35'; BohemeStudio.commit([[k, p.join(' ')]], 'od'); }, key);
+  await solve();
+  await page.click('.tab-btn[onclick*="iso"]');
+  await page.waitForTimeout(400);
+  await expect(page.locator('#isoSummary')).toContainText('6.35 mm is the outside diameter of dash 4');
+  await page.click('.tab-btn[onclick*="comp"]');
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'restore'), [key, orig]);
+  await solve();
+});
+
+test('iPad review: tight shut-off – Rl_off 1e9 converges and gives practically zero flow', async () => {
+  await page.evaluate(() => { const e = document.getElementById('tglRlOff'); e.value = '1e9'; applyToggle(e); const v = ValveRegistry.valves.get('Rl_F'); if (v && v.open) v.toggle(); });
+  await solve();
+  const q = await page.evaluate(() => Math.abs(loadedResults.components.find(c => String(c.name).trim() === 'Rl_F').q) * 1000 / 60);
+  expect(q).toBeLessThan(1e-4);
+  expect(await page.evaluate(() => BohemeWorkbench.validate().filter(x => x.st === 'fail').length)).toBe(0);
+  await page.evaluate(() => { const e = document.getElementById('tglRlOff'); e.value = '9999'; applyToggle(e); const v = ValveRegistry.valves.get('Rl_F'); if (v && !v.open) v.toggle(); });
+  await solve();
+});
+
+test('iPad review: pipe routes can be edited in the 3D tab (bends, length check, reset)', async () => {
+  await page.evaluate(() => localStorage.removeItem('boheme_user_routes'));
+  await page.click('.tab-btn[onclick*="view3d"]');
+  await page.waitForTimeout(3000);
+  const xy = await page.evaluate(() => {
+    const seg = window.pipeSegments.find(s => String(s.pick.userData.comp.name).trim() === 'R05');
+    const P = seg.pick.userData.pts, m = P[0].clone().add(P[1]).multiplyScalar(0.5).project(camera), r = renderer.domElement.getBoundingClientRect();
+    return { x: r.left + (m.x + 1) / 2 * r.width, y: r.top + (1 - m.y) / 2 * r.height };
+  });
+  await page.mouse.click(xy.x, xy.y);
+  await expect(page.locator('#selectedPipePanel')).toBeVisible();
+  await expect(page.locator('#rtName')).toContainText('R05');
+  const n0 = await page.locator('#rtList .rt-row').count();
+  const L0 = await page.evaluate(() => routeLength());
+  await page.click('#rtAdd');
+  await expect(page.locator('#rtList .rt-row')).toHaveCount(n0 + 1);
+  const i = await page.evaluate(() => routeActive);
+  await page.fill('#rt' + i + '_1', '0.4');
+  await page.press('#rt' + i + '_1', 'Enter');
+  expect(await page.evaluate(() => routeLength())).toBeGreaterThan(L0);
+  await expect(page.locator('#rtLen')).toContainText('outside ±25 %');
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('boheme_user_routes') || '{}')).length)).toBe(1);
+  await page.click('#rtReset');
+  await expect(page.locator('#rtList .rt-row')).toHaveCount(n0);
+  expect(Math.abs(await page.evaluate(() => routeLength()) - L0)).toBeLessThan(1e-6);
+  await page.click('.tab-btn[onclick*="comp"]');
+});
+
+test('traffic lights: pump inlet yellow 0.8–1.0 bar abs, red below; consumers 80–100 % yellow', async () => {
+  const key = await page.evaluate(() => Object.keys(D).find(k => /^R40\s/.test(String(D[k]))));
+  const orig = await page.evaluate(k => D[k], key);
+  const at = async d => { await page.evaluate(([k, d]) => { const p = String(D[k]).trim().split(/\s+/); p[2] = d; BohemeStudio.commit([[k, p.join(' ')]], 't'); }, [key, d]); await solve(); return page.evaluate(() => BohemeWorkbench.physics(loadedResults).filter(f => f.cat === 'cav').map(f => f.lvl + ' ' + f.item).join(' | ')); };
+  expect(await at('13.8')).toContain('warn Upt1b: pump inlet N40 close to the cavitation limit');
+  expect(await at('13.6')).toContain('fail Upt1b: pump inlet N40 cavitates');
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'restore'), [key, orig]);
+  await solve();
+  expect(await page.evaluate(() => BohemeWorkbench.physics(loadedResults).filter(f => f.lvl !== 'info').length)).toBe(0);
+  expect(await page.evaluate(() => [BohemeAmpel.vel(0.5), BohemeAmpel.vel(0.9), BohemeAmpel.vel(1.1), BohemeAmpel.press(215, 206), BohemeAmpel.press(320, 206), BohemeAmpel.pow(0.9, 0.8)].join(''))).toBe('gyryry');
+  await page.click('.tab-btn[onclick*="iso"]');
+  await page.waitForTimeout(400);
+  await expect(page.locator('#isoAmpel')).toContainText('Traffic lights');
+  await expect(page.locator('#isoConsHint')).toContainText('between 80 and 100 %');
+  await page.click('.tab-btn[onclick*="comp"]');
+});
+
+test('loop 1: invalid input is named before solving, reversed pump is reported', async () => {
+  const key = await page.evaluate(() => Object.keys(D).find(k => /^R11\s/.test(String(D[k]))));
+  const orig = await page.evaluate(k => D[k], key);
+  for (const v of ['R11 0 28.2', 'R11 -5 28.2', 'R11 18 0', 'R11 x 1']) {
+    await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 't'), [key, v]);
+    await solve();
+    await expect(page.locator('#statusInfo')).toContainText('Not solved – invalid input');
+    await expect(page.locator('#statusInfo')).toContainText('R11');
+  }
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'r'), [key, orig]);
+  const uk = await page.evaluate(() => Object.keys(D).find(k => /^Upm1\s/.test(String(D[k]))));
+  const uo = await page.evaluate(k => D[k], uk);
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v.replace('^', 'v')]], 'rev'), [uk, uo]);
+  await solve();
+  expect(await page.evaluate(() => BohemeWorkbench.physics(loadedResults)[0].item)).toContain('Upm1: orientation reversed');
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'r'), [uk, uo]);
+  await solve();
+  await page.click('.tab-btn[onclick*="iso"]');
+  await page.waitForTimeout(400);
+  const big = await page.evaluate(() => [...document.querySelectorAll('#isoBody tr')].map(r => r.textContent).filter(t => /can reduce/.test(t)).map(t => Number((t.match(/→ ≈ ([\d.]+) bar/) || [0, 0])[1])));
+  expect(big.length).toBeGreaterThan(0);
+  expect(Math.max(...big)).toBeLessThanOrEqual(1.0001);
+  await page.click('.tab-btn[onclick*="comp"]');
+});
+
+test('loop 1: tools work in the 2D view', async () => {
+  await page.click('#wbModes button[data-dim="2d"]');
+  await page.waitForTimeout(500);
+  const free = await page.evaluate(() => { for (let r = 20; r < 45; r++) for (let c = 30; c < 55; c++) { let ok = true; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (D[(r + a) + ',' + (c + b)]) ok = false; if (ok) return [r, c]; } return null; });
+  await page.evaluate(([r, c]) => document.getElementById('t' + r + '_' + c).scrollIntoView({ block: 'center', inline: 'center' }), free);
+  await page.click('.wb-ribbon [data-act="node"]');
+  const box = await page.locator('#t' + free[0] + '_' + free[1]).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(([r, c]) => D[r + ',' + c] || '', free)).toMatch(/^N\d+ 0$/);
+  await page.click('.wb-ribbon [data-act="erase"]');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(([r, c]) => D[r + ',' + c] || '', free)).toBe('');
+  await page.click('.wb-ribbon [data-act="select"]');
+  expect(await page.evaluate(() => document.querySelector('.wb-ribbon [data-act="labels"]').disabled)).toBe(true);
+  await page.click('#wbModes button[data-dim="3d"]');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => document.querySelector('.wb-ribbon [data-act="labels"]').disabled)).toBe(false);
+});
+
+test('loop 1: the model, valve state and settings survive a reload, save file holds the settings', async () => {
+  const key = await page.evaluate(() => Object.keys(D).find(k => /^R12\s/.test(String(D[k]))));
+  const orig = await page.evaluate(k => D[k], key);
+  await page.evaluate(k => { BohemeStudio.commit([[k, 'R12 2 11']], 'p'); const v = ValveRegistry.valves.get('Rl_F'); if (v.open) v.toggle(); }, key);
+  const dl = page.waitForEvent('download');
+  await page.evaluate(() => saveDataToFile());
+  const f = await (await dl).path();
+  const j = JSON.parse(require('fs').readFileSync(f, 'utf8'));
+  expect(Object.keys(j.settings)).toContain('boheme_valves');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.BohemeWorkbench && !document.getElementById('bhSplash'), null, { timeout: 120000 });
+  expect(await page.evaluate(k => D[k], key)).toBe('R12 2 11');
+  expect(await page.evaluate(() => [ValveRegistry.valves.get('Rl_F').open, D[Object.keys(D).find(k => /^Rl_F/.test(D[k]))].split(/\s+/)[1]].join(' '))).toBe('false 9999');
+  await page.evaluate(k => { const v = ValveRegistry.valves.get('Rl_F'); if (!v.open) v.toggle(); }, key);
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'restore'), [key, orig]);
+  await solve();
+});
+
+test('loop 2: messages are visible, bad files and odd numbers are refused, PTU pump orientation, Escape, Cell Grid height', async () => {
+  const key = await page.evaluate(() => Object.keys(D).find(k => /^R11\s/.test(String(D[k]))));
+  const orig = await page.evaluate(k => D[k], key);
+  await page.evaluate(k => BohemeStudio.commit([[k, 'R11 0x12 28.2']], 't'), key);
+  await solve();
+  await expect(page.locator('#bhNotice')).toBeVisible();
+  await expect(page.locator('#bhNotice')).toContainText('“0x12” is not a plain decimal number');
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'r'), [key, orig]);
+  await solve();
+  await expect(page.locator('#bhNotice')).toBeHidden();
+  const f = require('path').join(require('os').tmpdir(), 'boheme_not_a_project.json');
+  require('fs').writeFileSync(f, JSON.stringify({ hello: 1 }));
+  const msg = new Promise(r => page.once('dialog', d => { r(d.message()); d.accept(); }));
+  await page.setInputFiles('#fileInput', f);
+  expect(await msg).toContain('not a BOHEME project');
+  expect(await page.evaluate(k => D[k], key)).toBe(orig);
+  const pk = await page.evaluate(() => Object.keys(D).find(k => /^Upt1b\s/.test(String(D[k]))));
+  const po = await page.evaluate(k => D[k], pk);
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v.replace(/\s[<>^v]$/, m => ' ' + ({ '<': '>', '>': '<', '^': 'v', 'v': '^' })[m.trim()])]], 'rev'), [pk, po]);
+  await solve();
+  expect(await page.evaluate(() => BohemeWorkbench.physics(loadedResults)[0].item)).toContain('Upt1b: orientation probably reversed');
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'r'), [pk, po]);
+  await solve();
+  await page.evaluate(() => BohemeStudio.setTool('node'));
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => BohemeStudio.state.tool)).toBe('select');
+  const h0 = await page.evaluate(() => document.getElementById('wbBottom').offsetHeight);
+  await page.click('.wb-btabs [data-tb="raster"]');
+  await page.waitForTimeout(300);
+  const h1 = await page.evaluate(() => document.getElementById('wbBottom').offsetHeight);
+  await page.click('.wb-btabs [data-tb="results"]');
+  await page.waitForTimeout(300);
+  const h2 = await page.evaluate(() => document.getElementById('wbBottom').offsetHeight);
+  if (h0 < 260) expect(h1).toBeGreaterThan(h0);
+  expect(h2).toBe(h0);
+});
+
+test('loop 3: odd inputs are refused and the previous value is kept (T, ISO inputs)', async () => {
+  await page.evaluate(() => { const e = document.getElementById('fluidT'); e.value = 'abc'; applyToggle(e); });
+  expect(await page.evaluate(() => document.getElementById('fluidT').value)).toBe('-40');
+  await expect(page.locator('#bhNotice')).toContainText('not a plain decimal number');
+  await page.click('.tab-btn[onclick*="iso"]');
+  await page.waitForTimeout(300);
+  await page.fill('#isoUmaxHP', '0');
+  await page.press('#isoUmaxHP', 'Tab');
+  await page.waitForTimeout(200);
+  expect(await page.inputValue('#isoUmaxHP')).toBe('9');
+  expect(await page.evaluate(() => localStorage.getItem('boheme_iso_inputs') || '')).not.toContain('"isoUmaxHP":"0"');
+  await page.click('.tab-btn[onclick*="comp"]');
+  expect(await page.evaluate(() => bohemeCleanGrid({ '4,2': 123, '5,2': 'N01', '6,2': null, 'x': 'y' }))).toEqual({ '4,2': '123', '5,2': 'N01' });
+});
+
+test('loop 4: parked variant names cannot run code, opening a project keeps local parked variants', async () => {
+  await page.evaluate(() => { localStorage.setItem('boheme_parking', JSON.stringify([{ name: "V');window.__pwn=1;//", note: '<img src=x onerror="window.__pwn2=1">', ts: Date.now(), D: { '4,2': 'N01', '5,2': 7 } }, { name: 'Mine', note: '', ts: Date.now(), D: { '4,2': 'N01' } }])); spRender(); });
+  await page.click('.tab-btn[onclick*="schematic"]');
+  await page.waitForTimeout(300);
+  page.once('dialog', d => d.dismiss());
+  await page.click('#spBody [data-sp-act="load"]');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => [window.__pwn, window.__pwn2].join(','))).toBe(',');
+  expect(await page.evaluate(() => document.querySelectorAll('#spBody [onclick]').length)).toBe(0);
+  await page.click('.tab-btn[onclick*="comp"]');
+  const raw = await page.evaluate(() => localStorage.getItem('boheme_data'));
+  const f = require('path').join(require('os').tmpdir(), 'boheme_v50_like.json');
+  require('fs').writeFileSync(f, JSON.stringify(Object.assign(JSON.parse(raw), { settings: { boheme_ptu_mode: 'AUTO', boheme_toggle_fluidT: '0x10' } })));
+  page.once('dialog', d => d.accept());
+  const nav = page.waitForEvent('load', { timeout: 60000 });
+  await page.setInputFiles('#fileInput', f);
+  await nav;
+  await page.waitForFunction(() => window.BohemeWorkbench && !document.getElementById('bhSplash'), null, { timeout: 120000 });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('boheme_parking') || '[]').map(v => v.name).join('|'))).toContain('Mine');
+  expect(await page.evaluate(() => document.getElementById('fluidT').value)).toBe('-40');
+  await page.evaluate(() => localStorage.removeItem('boheme_parking'));
+  await solve();
+});
+
+test('loop 5: names with markup are refused, settings outside their range are refused', async () => {
+  const key = await page.evaluate(() => Object.keys(D).find(k => /^UTS\s/.test(String(D[k]))));
+  const orig = await page.evaluate(k => D[k], key);
+  await page.evaluate(k => BohemeStudio.commit([[k, 'U<img/src=x/onerror=window.__x=1> -2.5 0.01 999']], 'x'), key);
+  await solve();
+  await expect(page.locator('#bhNotice')).toContainText('may only contain letters');
+  expect(await page.evaluate(() => window.__x)).toBeUndefined();
+  expect(await page.evaluate(() => document.querySelectorAll('#resultBody img, #isoConsBody img, #pipeLengthReport img').length)).toBe(0);
+  await page.evaluate(([k, v]) => BohemeStudio.commit([[k, v]], 'r'), [key, orig]);
+  await page.evaluate(() => { const e = document.getElementById('pamb'); e.value = '500'; applyToggle(e); });
+  expect(await page.evaluate(() => document.getElementById('pamb').value)).toBe('1.01325');
+  await solve();
+  expect(await page.evaluate(() => BohemeWorkbench.validate().filter(x => x.st === 'fail').length)).toBe(0);
+});
+
+test('loop 6: settings with markup or bad values from a file are refused', async () => {
+  expect(await page.evaluate(() => [
+    bohemeSettingOk('boheme_user_routes', JSON.stringify({ 'N05|N04': { name: 'R055', label: '<img src=x onerror=alert(1)>', type: 'R', via: [[0, 0, 0]], base: '[]' } })),
+    bohemeSettingOk('boheme_user_routes', JSON.stringify({ 'N05|N04': { name: 'R055', label: 'R05', type: 'R', via: [[0.1, 0.2, 0.3]], base: '[]' } })),
+    bohemeSettingOk('boheme_user_node_positions', JSON.stringify({ '<b>N</b>': { x: 0, y: 0, z: 0 } })),
+    bohemeSettingOk('boheme_pnom', JSON.stringify({ UTS: 'abc' })),
+    bohemeSettingOk('boheme_flowcut', '500'),
+    bohemeSettingOk('boheme_toggle_itNiter', '2.5'),
+    bohemeSettingOk('boheme_toggle_pamb', '1.01325')
+  ].join(','))).toBe('false,true,false,false,false,false,true');
+  expect(await page.evaluate(() => bohemePctPair(99.4799, 99.48).join(' < '))).toBe('99.4799 < 99.48');
+});
+
+test('loop 7: tooltips, fluid note and QR preview show markup as text', async () => {
+  const r = await page.evaluate(() => {
+    const out = [];
+    const fl = window.BohemeFluid; const keep = fl.state.model.note; fl.state.model.note = '<img src=x onerror="window.__fn=1">';
+    try { fl.init && fl.init(); } catch (e) { }
+    out.push(document.querySelectorAll('#fluidModel img, .fm-note img').length);
+    fl.state.model.note = keep; try { fl.init && fl.init(); } catch (e) { }
+    qrSetSyntax(['U<img src=x onerror="window.__q=1">']);
+    out.push(document.querySelectorAll('#qr-syntax img').length);
+    return out.join(',');
+  });
+  expect(r).toBe('0,0');
+  expect(await page.evaluate(() => [window.__fn, window.__q].join(','))).toBe(',');
 });
 
 test('3D: fuselage nodes sit below the cabin floor (N37)', async () => {

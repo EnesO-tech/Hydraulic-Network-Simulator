@@ -9,7 +9,7 @@ header h1 span{color:#6b6b6b!important;font-weight:400}
 #tab-comp.active{display:block;padding:0!important;margin:0!important;background:#f0f0f0}
 .wb-legacy{display:none!important}
 .wb{--bg:#f0f0f0;--panel:#fff;--line:#c8c8c8;--line2:#dcdcdc;--head:#ececec;--txt:#1f1f1f;--mut:#5f6368;--sel:#cce4f7;--selb:#7eb4ea;--hov:#e5f1fb;--acc:#d9a400;--ok:#2e7d32;--warn:#b26a00;--bad:#c62828;
-  position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) var(--wb-bottom-h,230px) 24px;height:calc(100vh - var(--wb-top,40px));background:var(--bg);color:var(--txt);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:12px;overflow:hidden;width:100%;max-width:100vw;min-width:0}
+  position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) var(--wb-bottom-h,230px) 24px;height:calc(100vh - var(--wb-top,40px));height:calc(100dvh - var(--wb-top,40px));height:calc(var(--app-h,100dvh) - var(--wb-top,40px));background:var(--bg);color:var(--txt);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:12px;overflow:hidden;width:100%;max-width:100vw;min-width:0}
 .wb *{box-sizing:border-box}
 .wb button{font-family:inherit}
 .wbi{display:block;flex:none}
@@ -229,7 +229,9 @@ header h1 span{color:#6b6b6b!important;font-weight:400}
 .wb #resultTable tbody tr{cursor:pointer}
 .wb #resultTable tbody tr:hover td{background:var(--hov)!important}
 .wb-raster-note{display:flex;gap:6px;align-items:center;padding:3px 8px;color:#6d4c00;background:#fff8e1;border-bottom:1px solid #ffe082;font-size:11.5px}
-#wbRaster .grid-wrap{max-height:none;overflow:auto}
+.wb-bpane#wbRaster.on{display:flex;flex-direction:column}
+#wbRaster .grid-wrap{max-height:none;overflow:auto;flex:1 1 0;min-height:0;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
+#wbRaster>*:not(.grid-wrap){flex:none}
 #wbRaster .formula-bar{margin:3px 6px}
 .wb-charts{display:flex;gap:8px;padding:6px;min-width:0}
 .wb-chart{min-width:0;padding:4px 8px 6px;border:1px solid var(--line2);background:#fff}
@@ -457,3 +459,27 @@ body.bh-light #qr-canvas{border:1px solid #d3d0c9;background:#fff}
 .wb-st-phys.bad{color:var(--bad)}.wb-st-phys.warn{color:var(--warn)}
 .wb-vr.fail em,.wb-vr.warn em{white-space:normal;overflow:visible;padding:2px 0;line-height:1.35}
 .wb-vr.fail,.wb-vr.warn{align-items:start}
+
+.wb-vp-small .wb-leg-h div:nth-child(n+3){display:none}
+.wb-vp-small .wb-leg{padding:4px 7px 5px}
+@media (max-width:1100px){.wb-gtool{position:relative}.wb-gtool .wb-hint.on{position:absolute;right:4px;top:calc(100% + 4px);z-index:7;max-width:72%;background:#fff8e1;border:1px solid #f0c48a;border-radius:3px;padding:4px 8px;line-height:1.3;box-shadow:0 1px 3px rgba(0,0,0,.15);pointer-events:none}}
+.wb-amp{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;margin:0 5px 0 2px;vertical-align:middle}
+#grid td.wb-ghost{outline:2px solid #2e9d48;outline-offset:-2px;background:rgba(46,157,72,.14)!important}
+#grid td.wb-ghost.bad{outline-color:#c62828;background:rgba(198,40,40,.12)!important}
+.wb-tool-on #wbGrid2d .grid-wrap{cursor:crosshair}
+.wb-tool-wire #wbGrid2d .grid-wrap{touch-action:none}
+.wb-status>span{flex:none}
+.wb-status>span.wb-st-msg{flex:1 1 0;min-width:30px;display:block;overflow:hidden;text-overflow:ellipsis;line-height:24px}
+@media (max-width:1500px){.wb-status>span.wb-st-r{display:none}}
+@media (max-width:1250px){.wb-status>span{padding:0 6px}}
+.wb-status>span.wb-st-fl em{font-style:normal;display:inline-block;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+@media (max-width:1250px){.wb-status>span.wb-st-fl em{max-width:110px}}
+@media (max-width:1100px){.wb-status>span.wb-st-res,.wb-status>span.wb-st-ci,.wb-status>span.wb-st-msg{display:none}.wb-status>span.wb-st-fl em{display:none}}
+.wb-rb:disabled{opacity:.4;cursor:default}
+#bhNotice{position:absolute;left:0;right:0;margin:0 auto;top:8px;width:max-content;z-index:9;display:flex;align-items:flex-start;gap:8px;max-width:min(760px,calc(100% - 16px));box-sizing:border-box;padding:7px 10px 7px 12px;border-radius:4px;font:12.5px/1.4 "Segoe UI",Tahoma,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.18);color:#1f2a37;background:#eef5ff;border:1px solid #9ec1ec}
+#bhNotice.bhn-fixed{position:fixed;top:48px}
+#bhNotice.bhn-err{background:#fdecea;border-color:#ef9a9a;color:#5f1010}
+#bhNotice a{color:#0b57d0;text-decoration:underline;font-weight:600}
+#bhNotice .bhn-x{flex:none;background:none;border:none;font-size:14px;line-height:1;cursor:pointer;color:inherit;opacity:.65;padding:2px 2px}
+#bhNotice .bhn-x:hover{opacity:1}
+.wb-vp-small #bhNotice{top:auto;bottom:46px}

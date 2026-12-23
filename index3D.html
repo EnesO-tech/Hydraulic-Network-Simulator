@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BOHEME – Berens Odobasic Hydraulic Environment</title>
 <script>
-window.BOHEME_V='56';window.BohemeAmpel={T:{vel:[0.8,1],pin:[1.0,0.8],press:[1.02,1.25,1.5],pow:[1,0.8]},vel:function(r){return r>1?'r':r>0.8?'y':'g';},pin:function(pa){return pa<0.8?'r':pa<1?'y':'g';},press:function(p,d){return p>1.5*d?'r':p>1.02*d?'y':'g';},pow:function(f,m){m=m||0.8;return f<m?'r':f<1?'y':'g';},dark:{g:'#4caf50',y:'#ffb300',r:'#e94560'},light:{g:'#2e7d32',y:'#c88a00',r:'#c62828'}};window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
+window.BOHEME_V='57';window.BohemeAmpel={T:{vel:[0.8,1],pin:[1.0,0.8],press:[1.02,1.25,1.5],pow:[1,0.8]},vel:function(r){return r>1?'r':r>0.8?'y':'g';},pin:function(pa){return pa<0.8?'r':pa<1?'y':'g';},press:function(p,d){return p>1.5*d?'r':p>1.02*d?'y':'g';},pow:function(f,m){m=m||0.8;return f<m?'r':f<1?'y':'g';},dark:{g:'#4caf50',y:'#ffb300',r:'#e94560'},light:{g:'#2e7d32',y:'#c88a00',r:'#c62828'}};window.bohemeNames=function(f){var a=f.replace('_','%20');return ['B'+a.slice(1),a,f,'B'+f.slice(1)];};
 ['boheme_studio.css','boheme_workbench.css'].forEach(function(f){var c=bohemeNames(f),i=0,rd=0;(function next(){if(i>=c.length){if(rd)return;rd=1;i=0;}var l=document.createElement('link');l.rel='stylesheet';l.href=c[i++]+'?v='+BOHEME_V+(rd?'&r='+Date.now():'');l.onerror=function(){l.remove();next();};document.head.appendChild(l);})();});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -188,6 +188,7 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 #selectedPipePanel .rt-nav #rtCur{color:#ffeb3b;font-weight:700;min-width:24px;text-align:center}
 #selectedPipePanel .rt-nav .rt-btn{padding:2px 9px}
 #selectedPipePanel .rt-hint{color:#6b7395;font-size:10.5px}
+#selectedPipePanel .rt-axes,#nodeEditor .rt-axes{color:#8a93b0;font-size:10.5px;line-height:1.35;margin:0 0 6px}
 #selectedPipePanel .rt-x{background:none;border:none;color:#e94560;cursor:pointer;font-size:13px;padding:0 4px}
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:#0f0f1f}
@@ -377,20 +378,21 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <div class="node-connections" id="selectedNodeConnections"></div>
 <div id="nodeEditor" style="margin-top:10px;padding-top:10px;border-top:1px solid #3b3b62;">
 <div style="color:#888;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Edit Position</div>
+<div class="rt-axes">Aircraft axes: <b>x</b> along the fuselage (tail +), <b>y</b> span (right wing +), <b>z</b> up – right-handed</div>
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
 <span style="width:14px;color:#e94560;font-weight:700;">X</span>
-<span class="rt-e">R wing</span><input type="range" id="edX" min="-3" max="3" step="0.01" oninput="nodeEditLive('x',this.value)" style="flex:1;"><span class="rt-e">L wing</span>
-<input type="text" inputmode="decimal" autocomplete="off" id="edXn" step="0.01" onchange="nodeEditLive('x',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
+<span class="rt-e">nose</span><input type="range" id="edX" min="-3" max="3" step="0.01" oninput="nodeEditAv(0,this.value)" style="flex:1;"><span class="rt-e">tail</span>
+<input type="text" inputmode="decimal" autocomplete="off" id="edXn" step="0.01" onchange="nodeEditAv(0,this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
 </div>
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
 <span style="width:14px;color:#4caf50;font-weight:700;">Y</span>
-<span class="rt-e">down</span><input type="range" id="edY" min="-2" max="2" step="0.01" oninput="nodeEditLive('y',this.value)" style="flex:1;"><span class="rt-e">up</span>
-<input type="text" inputmode="decimal" autocomplete="off" id="edYn" step="0.01" onchange="nodeEditLive('y',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
+<span class="rt-e">L wing</span><input type="range" id="edY" min="-3" max="3" step="0.01" oninput="nodeEditAv(1,this.value)" style="flex:1;"><span class="rt-e">R wing</span>
+<input type="text" inputmode="decimal" autocomplete="off" id="edYn" step="0.01" onchange="nodeEditAv(1,this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
 </div>
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
 <span style="width:14px;color:#6fc3f7;font-weight:700;">Z</span>
-<span class="rt-e">tail</span><input type="range" id="edZ" min="-3" max="3" step="0.01" oninput="nodeEditLive('z',this.value)" style="flex:1;"><span class="rt-e">nose</span>
-<input type="text" inputmode="decimal" autocomplete="off" id="edZn" step="0.01" onchange="nodeEditLive('z',this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
+<span class="rt-e">down</span><input type="range" id="edZ" min="-2" max="2" step="0.01" oninput="nodeEditAv(2,this.value)" style="flex:1;"><span class="rt-e">up</span>
+<input type="text" inputmode="decimal" autocomplete="off" id="edZn" step="0.01" onchange="nodeEditAv(2,this.value)" style="width:60px;background:#1a1a2e;color:#ffdd44;border:1px solid #2a2a4a;border-radius:3px;padding:2px 4px;font-size:11px;font-family:Consolas,monospace;text-align:right;">
 </div>
 <button onclick="exportNodePositions()" style="width:100%;padding:6px;background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:4px;cursor:pointer;font-size:12px;">💾 Export a320_network.json</button>
 </div>
@@ -405,16 +407,17 @@ body.bh-light #node3dTooltip .tt-v,body.bh-light #node3dTooltip .tt-sub{color:#1
 <div id="rtList"></div>
 <div id="rtSliders" style="display:none;margin-top:6px;">
 <div class="rt-nav"><button type="button" class="rt-btn" id="rtPrev" onclick="routeStep(-1)" title="Previous bend">◀</button><span id="rtCur">B1</span><button type="button" class="rt-btn" id="rtNext" onclick="routeStep(1)" title="Next bend">▶</button><span class="rt-hint">move the yellow marker</span></div>
-<div class="rt-ax"><span class="rt-l" style="color:#e94560;">X</span><span class="rt-e">R wing</span><input type="range" id="rtX" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,0,this.value,true)"><span class="rt-e">L wing</span><input type="text" inputmode="decimal" autocomplete="off" id="rtXn" onchange="routeSet(routeActive,0,this.value)"></div>
-<div class="rt-ax"><span class="rt-l" style="color:#4caf50;">Y</span><span class="rt-e">down</span><input type="range" id="rtY" min="-2" max="2" step="0.005" oninput="routeSet(routeActive,1,this.value,true)"><span class="rt-e">up</span><input type="text" inputmode="decimal" autocomplete="off" id="rtYn" onchange="routeSet(routeActive,1,this.value)"></div>
-<div class="rt-ax"><span class="rt-l" style="color:#6fc3f7;">Z</span><span class="rt-e">tail</span><input type="range" id="rtZ" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,2,this.value,true)"><span class="rt-e">nose</span><input type="text" inputmode="decimal" autocomplete="off" id="rtZn" onchange="routeSet(routeActive,2,this.value)"></div>
+<div class="rt-axes">Aircraft axes: <b>x</b> along the fuselage (tail +), <b>y</b> span (right wing +), <b>z</b> up – right-handed</div>
+<div class="rt-ax"><span class="rt-l" style="color:#e94560;">X</span><span class="rt-e">nose</span><input type="range" id="rtX" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,0,this.value,true)"><span class="rt-e">tail</span><input type="text" inputmode="decimal" autocomplete="off" id="rtXn" onchange="routeSet(routeActive,0,this.value)"></div>
+<div class="rt-ax"><span class="rt-l" style="color:#4caf50;">Y</span><span class="rt-e">L wing</span><input type="range" id="rtY" min="-3" max="3" step="0.005" oninput="routeSet(routeActive,1,this.value,true)"><span class="rt-e">R wing</span><input type="text" inputmode="decimal" autocomplete="off" id="rtYn" onchange="routeSet(routeActive,1,this.value)"></div>
+<div class="rt-ax"><span class="rt-l" style="color:#6fc3f7;">Z</span><span class="rt-e">down</span><input type="range" id="rtZ" min="-2" max="2" step="0.005" oninput="routeSet(routeActive,2,this.value,true)"><span class="rt-e">up</span><input type="text" inputmode="decimal" autocomplete="off" id="rtZn" onchange="routeSet(routeActive,2,this.value)"></div>
 </div>
 <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">
 <button class="rt-btn" id="rtAdd" onclick="routeAdd()">+ Add bend</button>
 <button class="rt-btn" id="rtStraight" onclick="routeStraight()">Straight line</button>
 <button class="rt-btn" id="rtReset" onclick="routeReset()">Reset to file route</button>
 </div>
-<div style="color:#6b7395;font-size:10.5px;margin-top:6px;line-height:1.4;">Click an orange marker in the view or a row to pick a bend. Same x/y/z frame as the nodes. Display only – the solver uses the schematic length L from the Comp sheet; the check flags routes outside ±25 % of it.</div>
+<div style="color:#6b7395;font-size:10.5px;margin-top:6px;line-height:1.4;">Click an orange marker in the view or a row to pick a bend. Rows show x / y / z in aircraft axes, the same as the node editor. Display only – the solver uses the schematic length L from the Comp sheet; the check flags routes outside ±25 % of it.</div>
 <button onclick="exportNodePositions()" style="width:100%;margin-top:8px;padding:6px;background:#0f3460;color:#fff;border:1px solid #2a4a7a;border-radius:4px;cursor:pointer;font-size:12px;">💾 Export a320_network.json (nodes + routes)</button>
 </div>
 </div>
@@ -1165,11 +1168,11 @@ function isoUpdate(){
     const dmin=absQ>0?(100/3)*Math.sqrt(absQ/(Math.PI*umax)):0;
     const idNow=fit?m.id:idmm, reN=Number(c.reD)||0;
     const dpAt=id=>dp*Math.pow(idNow/id,reN*idNow/id>2320?4.75:4);
-    let rec=isoRecommend(dmin,opt), recKeep=false;
+    let rec=isoRecommend(dmin,opt), recKeep=false, recNext=null;
     if(!excl&&okU&&fit&&rec.id<idNow-0.05){
       const lim=Math.max(ISO_DP_RED_MAX,dp);
       const cand=Object.keys(opt.wt).map(d=>({dash:+d,od:ISO_OD[d],wt:opt.wt[d],id:ISO_OD[d]-2*opt.wt[d]})).filter(t=>t.id>=dmin&&t.id<idNow-0.05&&dpAt(t.id)<=lim).sort((a,b)=>a.id-b.id);
-      if(cand.length) rec=cand[0]; else { rec={dash:m.dash,od:m.od,wt:m.wt,id:m.id}; recKeep=true; }
+      if(cand.length) rec=cand[0]; else { const nx=Object.keys(opt.wt).map(d=>({dash:+d,id:ISO_OD[d]-2*opt.wt[d]})).filter(t=>t.id>=dmin&&t.id<idNow-0.05).sort((a,b)=>b.id-a.id)[0]; recNext=nx?{dash:nx.dash,dp:dpAt(nx.id),lim}:null; rec={dash:m.dash,od:m.od,wt:m.wt,id:m.id}; recKeep=true; }
     }
     const matR=ISO_MAT[opt.mat];
     const recTreq=isoTreq(pdes,rec.od,rec.id,recKeep?mat:matR,sf), recOk=rec.wt>=recTreq && !rec.overflow;
@@ -1183,7 +1186,7 @@ function isoUpdate(){
     else if(!okU||rec.id>idNow+0.05){ act='INCREASE → '+(cross?(isHP?'HP ':'LP '):'')+'dash '+rec.dash+' (ID '+rec.id.toFixed(2)+' mm)'; actCol='#e94560'; nInc++; }
     else if(!fit){ act='use standard → dash '+rec.dash; actCol='#e94560'; }
     else if(!okWall){ act=cross?'wall too thin → use the '+(isHP?'HP':'LP')+' tube dash '+rec.dash:'wall too thin → thicker tube / other class'; actCol='#e94560'; }
-    else if(recKeep){ act='OK – a smaller tube would lose > '+Math.max(ISO_DP_RED_MAX,dp).toFixed(1)+' bar'; actCol='#4caf50'; }
+    else if(recKeep){ act=recNext?'OK – keep: the next smaller tube (dash '+recNext.dash+') would raise Δp from '+dp.toFixed(2)+' to ≈ '+recNext.dp.toFixed(2)+' bar'+(dp<ISO_DP_RED_MAX?' (limit '+ISO_DP_RED_MAX.toFixed(1)+' bar)':''):'OK – keep'; actCol='#4caf50'; }
     else if(rec.id<idNow-0.05){ const dpN=dpAt(rec.id); act='can reduce → dash '+rec.dash+' (Δp '+dp.toFixed(2)+' → ≈ '+dpN.toFixed(2)+' bar)'; actCol='#4caf50'; nRed++; }
     else { act='OK'; actCol='#4caf50'; }
     if(!okWall) warnW++; if(!okU) warnU++;
@@ -1443,21 +1446,22 @@ if (panel) { panel.style.display = 'block'; try { panel.scrollIntoView({block:'n
 const ex=document.getElementById('edX'),exn=document.getElementById('edXn');
 const ey=document.getElementById('edY'),eyn=document.getElementById('edYn');
 const ez=document.getElementById('edZ'),ezn=document.getElementById('edZn');
-if(ex){ex.value=p.x||0;exn.value=(p.x||0).toFixed(2);}
-if(ey){ey.value=p.y||0;eyn.value=(p.y||0).toFixed(2);}
-if(ez){ez.value=p.z||0;ezn.value=(p.z||0).toFixed(2);}
+nodeEdFill(p);
 }
+const AV_AXES=[{m:'z',i:2,s:-1},{m:'x',i:0,s:-1},{m:'y',i:1,s:1}];
+function toAv(p){return Array.isArray(p)?AV_AXES.map(a=>a.s*(Number(p[a.i])||0)):AV_AXES.map(a=>a.s*(Number(p[a.m])||0));}
+function nodeEdFill(p){const av=toAv(p);['X','Y','Z'].forEach((L,k)=>{const sl=document.getElementById('ed'+L),n=document.getElementById('ed'+L+'n');if(sl)sl.value=av[k];if(n&&document.activeElement!==n)n.value=av[k].toFixed(2);});}
+function nodeEditAv(k,val){const v=decNum(val);if(!Number.isFinite(v))return;const a=AV_AXES[k];nodeEditLive(a.m,a.s*v);}
 
 function nodeEditLive(axis,val){
     if(!selectedNodeMesh||!selectedNodeMesh.userData)return;
     const name=selectedNodeMesh.userData.name;
     if(!name||!nodePositions[name])return;
-    const v=decNum(val)||0;
+    const v=Number(decNum(val))||0;
     nodePositions[name][axis]=v;
     if(nodePositions[name].provisional){nodePositions[name].provisional=false;nodePositions[name].desc='User-placed node';}
     saveUserNodePosition(name);
-    document.getElementById('ed'+axis.toUpperCase()).value=v;
-    document.getElementById('ed'+axis.toUpperCase()+'n').value=v.toFixed(2);
+    nodeEdFill(nodePositions[name]);
     const np=nodePoint3D(nodePositions[name]);
     selectedNodeMesh.position.copy(np);
     if(selectedNodeMesh.userData.label)selectedNodeMesh.userData.label.position.set(np.x,np.y+0.08,np.z);
@@ -1579,7 +1583,7 @@ function routePanelRender(){
     const box=document.getElementById('rtList');if(!box||!selectedPipe)return;
     const via=pipeVia(),f=v=>v.toFixed(3);
     if(routeActive>=via.length)routeActive=via.length-1;
-    box.innerHTML=via.length?via.map((v,i)=>'<div class="rt-row'+(i===routeActive?' on':'')+'" data-i="'+i+'" onclick="if(event.target.tagName!==\'INPUT\'&&event.target.tagName!==\'BUTTON\')routePick('+i+')"><b>B'+(i+1)+'</b>'+[0,1,2].map(a=>'<input type="text" inputmode="decimal" autocomplete="off" id="rt'+i+'_'+a+'" value="'+f(v[a])+'" title="'+'XYZ'[a]+'" onfocus="routePick('+i+',true)" onchange="routeSet('+i+','+a+',this.value)">').join('')+'<button class="rt-x" title="Remove this bend" onclick="routeDel('+i+')">✕</button></div>').join(''):'<div style="color:#6b7395;font-size:11px;">Straight connection – no bend points. “+ Add bend” puts one in the middle of the longest straight part.</div>';
+    box.innerHTML=via.length?via.map((v,i)=>'<div class="rt-row'+(i===routeActive?' on':'')+'" data-i="'+i+'" onclick="if(event.target.tagName!==\'INPUT\'&&event.target.tagName!==\'BUTTON\')routePick('+i+')"><b>B'+(i+1)+'</b>'+toAv(v).map((w,a)=>'<input type="text" inputmode="decimal" autocomplete="off" id="rt'+i+'_'+a+'" value="'+f(w)+'" title="'+['x – along the fuselage (tail +)','y – span (right wing +)','z – up'][a]+'" onfocus="routePick('+i+',true)" onchange="routeSet('+i+','+a+',this.value)">').join('')+'<button class="rt-x" title="Remove this bend" onclick="routeDel('+i+')">✕</button></div>').join(''):'<div style="color:#6b7395;font-size:11px;">Straight connection – no bend points. “+ Add bend” puts one in the middle of the longest straight part.</div>';
     routeSlidersSync(via);
     const e=routeEntry(selectedPipe.n1,selectedPipe.n2,false);
     document.getElementById('rtReset').disabled=!routeIsUser(e);
@@ -1604,7 +1608,7 @@ function clearSelectedPipe(){
 function routeSlidersSync(via){
     via=via||pipeVia();
     const sl=document.getElementById('rtSliders');if(!sl)return;
-    if(routeActive>=0&&via[routeActive]){sl.style.display='block';['X','Y','Z'].forEach((ax,a)=>{document.getElementById('rt'+ax).value=via[routeActive][a];const n=document.getElementById('rt'+ax+'n');if(n&&document.activeElement!==n)n.value=via[routeActive][a].toFixed(3);});document.getElementById('rtCur').textContent='B'+(routeActive+1)+' / '+via.length;document.getElementById('rtPrev').disabled=routeActive<=0;document.getElementById('rtNext').disabled=routeActive>=via.length-1;}
+    if(routeActive>=0&&via[routeActive]){sl.style.display='block';const av=toAv(via[routeActive]);['X','Y','Z'].forEach((ax,a)=>{document.getElementById('rt'+ax).value=av[a];const n=document.getElementById('rt'+ax+'n');if(n&&document.activeElement!==n)n.value=av[a].toFixed(3);});document.getElementById('rtCur').textContent='B'+(routeActive+1)+' / '+via.length;document.getElementById('rtPrev').disabled=routeActive<=0;document.getElementById('rtNext').disabled=routeActive>=via.length-1;}
     else sl.style.display='none';
 }
 function routeStep(d){const via=pipeVia();if(!via.length)return;routePick(Math.max(0,Math.min(via.length-1,routeActive+d)));}
@@ -1621,8 +1625,9 @@ function routeSet(i,axis,val,live){
     const v=decNum(val);
     const inp=document.getElementById('rt'+i+'_'+axis);
     if(!Number.isFinite(v)){if(inp){inp.style.borderColor='#e94560';inp.title='Enter a number';}return;}
-    if(inp){inp.style.borderColor='';inp.title='XYZ'[axis];}
-    via[i][axis]=v;
+    if(inp){inp.style.borderColor='';inp.title='xyz'[axis];}
+    const a=AV_AXES[axis];
+    via[i][a.i]=a.s*v;
     setPipeVia(selectedPipe.n1,selectedPipe.n2,via);
     if(inp)inp.value=v.toFixed(3);
     if(i===routeActive){const sl=document.getElementById(['rtX','rtY','rtZ'][axis]);if(sl&&!live)sl.value=v;const n=document.getElementById(['rtXn','rtYn','rtZn'][axis]);if(n&&document.activeElement!==n)n.value=v.toFixed(3);}
@@ -2234,8 +2239,19 @@ if (kind === 'P' || kind === 'UPM' || kind === 'UPT') {
 const pts = pipePoints3D(k1, k2);
 let pp = pts[Math.floor(pts.length / 2)];
 if (kind !== 'UPT' && pts.length > 2) pp = pts.reduce((a, b) => b.y < a.y ? b : a, pts[0]);
-const body = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.07, 24), new THREE.MeshPhongMaterial({color: kind === 'UPT' ? 0xc070ff : 0xe94560, emissive: kind === 'UPT' ? 0x220033 : 0x330008}));
-body.rotation.z = Math.PI / 2;
+const body = new THREE.Group();
+const pMat = new THREE.MeshPhongMaterial({color: kind === 'UPT' ? 0xc070ff : 0xe94560, emissive: kind === 'UPT' ? 0x220033 : 0x330008, shininess: 60});
+const housing = new THREE.Mesh(new THREE.SphereGeometry(0.026, 24, 16), pMat);
+housing.scale.set(1, 0.8, 1);
+body.add(housing);
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.05, 12), new THREE.MeshPhongMaterial({color: 0x8a8f99}));
+shaft.rotation.z = Math.PI / 2;
+shaft.position.x = 0.03;
+body.add(shaft);
+const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.006, 20), new THREE.MeshPhongMaterial({color: 0x8a8f99}));
+flange.rotation.z = Math.PI / 2;
+flange.position.x = 0.026;
+body.add(flange);
 body.position.copy(pp);
 body.renderOrder = 3;
 body.userData = {kind: 'component', name: c.name, n1: k1, n2: k2, radius: 0.032};

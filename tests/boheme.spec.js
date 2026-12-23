@@ -31,7 +31,7 @@ const res = () => page.evaluate(() => {
 });
 
 test('page loads, version and no horizontal scrolling', async () => {
-  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(56);
+  expect(Number(await page.evaluate(() => window.BOHEME_V))).toBeGreaterThanOrEqual(57);
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
@@ -84,7 +84,7 @@ test('aircraft 3D view renders (or shows the clear no-WebGL note)', async () => 
   if (noGl) return;
   await page.waitForTimeout(1500);
   const g = await page.evaluate(() => { const c = document.getElementById('three-container'); return { cw: c.clientWidth, ch: c.clientHeight, vw: renderer.domElement.clientWidth, frames: renderer.info.render.frame, pipes: pickMeshes.length }; });
-  expect(g.pipes).toBeGreaterThanOrEqual(56);
+  expect(g.pipes).toBeGreaterThanOrEqual(57);
   expect(g.cw).toBeGreaterThan(200);
   expect(Math.abs(g.vw - g.cw)).toBeLessThanOrEqual(2);
   expect(g.frames).toBeGreaterThan(0);
@@ -401,8 +401,8 @@ test('iPad review: pipe routes can be edited in the 3D tab (bends, length check,
   await page.click('#rtAdd');
   await expect(page.locator('#rtList .rt-row')).toHaveCount(n0 + 1);
   const i = await page.evaluate(() => routeActive);
-  await page.fill('#rt' + i + '_1', '0.4');
-  await page.press('#rt' + i + '_1', 'Enter');
+  await page.fill('#rt' + i + '_2', '0.4');
+  await page.press('#rt' + i + '_2', 'Enter');
   expect(await page.evaluate(() => routeLength())).toBeGreaterThan(L0);
   await expect(page.locator('#rtLen')).toContainText('outside ±25 %');
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('boheme_user_routes') || '{}')).length)).toBe(1);

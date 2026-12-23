@@ -728,7 +728,18 @@
     if (st.particles.length && !st.raf) { st.last = performance.now(); st.raf = requestAnimationFrame(tick); }
   }
 
+  function svgHidden() {
+    if (document.hidden) return true;
+    const s3 = window.BohemeScene3D; if (s3 && typeof s3.active === 'function' && s3.active()) return true;
+    const vp = document.getElementById('wbViewport'); if (vp && vp.classList.contains('wb-is-grid')) return true;
+    return !st.svg || !st.svg.isConnected;
+  }
   function tick(t) {
+    if (svgHidden()) {
+      st.last = t; st.raf = 0; clearTimeout(st.idleT);
+      st.idleT = setTimeout(() => { st.idleT = 0; if (!st.raf && st.particles.length && st.on && st.anim) { st.last = performance.now(); st.raf = requestAnimationFrame(tick); } }, 300);
+      return;
+    }
     const dt = Math.min(0.05, (t - st.last) / 1000);
     st.last = t;
     for (const p of st.particles) {
@@ -739,7 +750,7 @@
       const tt = p.jump ? (p.s < p.jump ? p.pa : p.pb) : p.pa + (p.pb - p.pa) * (p.s / p.len);
       p.dot.setAttribute('cx', x.toFixed(1));
       p.dot.setAttribute('cy', y.toFixed(1));
-      p.dot.setAttribute('fill', pcol(tt));
+      const fc = pcol(tt); if (p.lf !== fc) { p.lf = fc; p.dot.setAttribute('fill', fc); }
     }
     st.raf = st.particles.length && st.on && st.anim ? requestAnimationFrame(tick) : 0;
   }

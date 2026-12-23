@@ -483,3 +483,20 @@ body.bh-light #qr-canvas{border:1px solid #d3d0c9;background:#fff}
 #bhNotice .bhn-x{flex:none;background:none;border:none;font-size:14px;line-height:1;cursor:pointer;color:inherit;opacity:.65;padding:2px 2px}
 #bhNotice .bhn-x:hover{opacity:1}
 .wb-vp-small #bhNotice{top:auto;bottom:46px}
+body.bh-light #selectedNodePanel,body.bh-light #selectedPipePanel{background:#e6e3dd!important;border:1px solid #c9c6bf!important;color:#2b2a27;box-shadow:inset 0 1px 0 #f3f1ed}
+body.bh-light #selectedNodePanel .node-title,body.bh-light #selectedPipePanel .node-title{color:#1f4e8c!important}
+body.bh-light #selectedNodePanel .node-meta,body.bh-light #selectedPipePanel .node-meta{color:#4a4740!important}
+body.bh-light #selectedNodePanel .node-connections{color:#1f4e8c!important}
+body.bh-light #selectedNodePanel div[style*="text-transform:uppercase"],body.bh-light #selectedPipePanel div[style*="text-transform:uppercase"]{color:#6b675f!important}
+body.bh-light #selectedNodePanel div[style*="border-top"],body.bh-light #selectedPipePanel div[style*="border-top"],body.bh-light #nodeEditor{border-top-color:#c9c6bf!important}
+body.bh-light #selectedNodePanel input[type=text],body.bh-light #selectedPipePanel input[type=text]{background:#fff!important;color:#222!important;border:1px solid #a9a59d!important}
+body.bh-light #selectedNodePanel button,body.bh-light #selectedPipePanel button.rt-btn,body.bh-light #selectedPipePanel button[onclick^="exportNodePositions"]{background:linear-gradient(#f6f5f2,#e4e2dd)!important;border:1px solid #a9a59d!important;color:#222!important;border-radius:2px!important}
+body.bh-light #selectedNodePanel button:hover,body.bh-light #selectedPipePanel button.rt-btn:hover:not(:disabled),body.bh-light #selectedPipePanel button[onclick^="exportNodePositions"]:hover{background:#f1efea!important;border-color:#8c877e!important}
+body.bh-light #selectedPipePanel .rt-row.on{background:#fff3cf!important;border-color:#d9a400!important}
+body.bh-light #selectedPipePanel .rt-row b,body.bh-light #selectedPipePanel .rt-nav #rtCur{color:#9a5b00!important}
+body.bh-light #selectedPipePanel .rt-x{color:#c62828!important;background:none!important;border:none!important}
+body.bh-light #selectedPipePanel .rt-e,body.bh-light #nodeEditor .rt-e,body.bh-light #selectedPipePanel .rt-hint,body.bh-light #selectedPipePanel div[style*="#6b7395"]{color:#6b675f!important}
+body.bh-light #selectedPipePanel #rtLen b[style*="#ffdd44"]{color:#9a5b00!important}
+body.bh-light #selectedNodePanel span[style*="#ffdd44"],body.bh-light #selectedNodePanel b[style*="#ffdd44"]{color:#9a5b00!important}
+body.bh-light #selectedNodePanel input[type=range],body.bh-light #selectedPipePanel input[type=range]{accent-color:#1f4e8c}
+body.bh-light #selectedPipePanel .rt-axes,body.bh-light #nodeEditor .rt-axes{color:#6b675f!important}

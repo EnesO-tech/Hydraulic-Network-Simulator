@@ -5,10 +5,31 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: boheme-tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   browsers:
+    name: ${{ matrix.project }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: Laptop Chrome
+            browser: chromium
+          - project: Small laptop Chrome
+            browser: chromium
+          - project: Laptop Firefox
+            browser: firefox
+          - project: Mac Safari
+            browser: webkit
+          - project: iPad landscape Safari
+            browser: webkit
+          - project: iPad portrait Safari
+            browser: webkit
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,15 +37,15 @@ jobs:
           node-version: 20
       - name: Install Playwright
         run: npm install --no-save --no-audit --no-fund @playwright/test@1.63.0
-      - name: Install browsers (Chrome, Firefox, Safari engine)
-        run: npx playwright install --with-deps chromium firefox webkit
-      - name: Run tests on laptop and iPad sizes
-        run: npx playwright test --config tests/playwright.config.js
+      - name: Install browser (${{ matrix.browser }})
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run tests (${{ matrix.project }})
+        run: npx playwright test --config tests/playwright.config.js --project="${{ matrix.project }}"
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: boheme-test-report
+          name: boheme-test-report-${{ matrix.browser }}-${{ strategy.job-index }}
           path: |
             tests/report
             tests/test-results

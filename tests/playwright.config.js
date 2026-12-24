@@ -8,7 +8,7 @@ module.exports = defineConfig({
   expect: { timeout: 20000 },
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: [['list'], ['html', { outputFolder: 'report', open: 'never' }]],
+  reporter: process.env.CI ? [['github'], ['list'], ['html', { outputFolder: 'report', open: 'never' }]] : [['list'], ['html', { outputFolder: 'report', open: 'never' }]],
   outputDir: 'test-results',
   use: { baseURL: `http://127.0.0.1:${PORT}/`, trace: 'retain-on-failure', screenshot: 'on' },
   webServer: process.env.BOHEME_NO_SERVER ? undefined : { command: `python3 -m http.server ${PORT} --bind 127.0.0.1`, cwd: require('path').join(__dirname, '..'), url: `http://127.0.0.1:${PORT}/index3D.html`, reuseExistingServer: true, timeout: 60000 },
